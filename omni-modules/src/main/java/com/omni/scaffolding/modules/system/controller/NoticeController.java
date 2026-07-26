@@ -8,8 +8,6 @@ import com.omni.scaffolding.modules.system.dto.notice.NoticeStatusRequest;
 import com.omni.scaffolding.modules.system.dto.notice.NoticeView;
 import com.omni.scaffolding.modules.system.service.NoticeService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -32,7 +30,6 @@ import java.util.Map;
  * <p>管理权限：{@code system:notice:query/add/edit/remove}；
  * 用户端 unread/inbox/read 仅需登录。
  */
-@Tag(name = "Notices")
 @RestController
 @RequestMapping("/api/system/notices")
 @RequiredArgsConstructor
@@ -45,7 +42,6 @@ public class NoticeController {
      *
      * @return 读模型列表
      */
-    @Operation(summary = "当前用户未读公告")
     @GetMapping("/unread")
     @PreAuthorize("isAuthenticated()")
     @RateLimiter(name = "api")
@@ -58,7 +54,6 @@ public class NoticeController {
      *
      * @return {@code count} 字段
      */
-    @Operation(summary = "当前用户未读数量")
     @GetMapping("/unread-count")
     @PreAuthorize("isAuthenticated()")
     @RateLimiter(name = "api")
@@ -71,7 +66,6 @@ public class NoticeController {
      *
      * @return 读模型列表
      */
-    @Operation(summary = "当前用户公告收件箱")
     @GetMapping("/inbox")
     @PreAuthorize("isAuthenticated()")
     @RateLimiter(name = "api")
@@ -84,7 +78,6 @@ public class NoticeController {
      *
      * @return 空成功响应
      */
-    @Operation(summary = "标记全部已读")
     @PutMapping("/read-all")
     @PreAuthorize("isAuthenticated()")
     @RateLimiter(name = "api")
@@ -99,7 +92,6 @@ public class NoticeController {
      * @param id 公告主键
      * @return 空成功响应
      */
-    @Operation(summary = "标记单条已读")
     @PutMapping("/{id}/read")
     @PreAuthorize("isAuthenticated()")
     @RateLimiter(name = "api")
@@ -118,7 +110,6 @@ public class NoticeController {
      * @param size    每页条数
      * @return 分页结果
      */
-    @Operation(summary = "公告分页列表")
     @GetMapping
     @PreAuthorize("hasAuthority('system:notice:query')")
     @RateLimiter(name = "api")
@@ -136,7 +127,6 @@ public class NoticeController {
      * @param id 公告主键
      * @return 读模型
      */
-    @Operation(summary = "公告详情")
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('system:notice:query')")
     @RateLimiter(name = "api")
@@ -150,7 +140,6 @@ public class NoticeController {
      * @param request 创建请求
      * @return 新建公告读模型
      */
-    @Operation(summary = "新增公告")
     @PostMapping
     @PreAuthorize("hasAuthority('system:notice:add')")
     @RateLimiter(name = "api")
@@ -166,7 +155,6 @@ public class NoticeController {
      * @param request 修改请求
      * @return 更新后的读模型
      */
-    @Operation(summary = "修改公告")
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('system:notice:edit')")
     @RateLimiter(name = "api")
@@ -182,7 +170,6 @@ public class NoticeController {
      * @param request 启停请求
      * @return 更新后的读模型
      */
-    @Operation(summary = "启用/停用公告")
     @PutMapping("/{id}/status")
     @PreAuthorize("hasAuthority('system:notice:edit')")
     @RateLimiter(name = "api")
@@ -197,7 +184,6 @@ public class NoticeController {
      * @param id 公告主键
      * @return 空成功响应
      */
-    @Operation(summary = "删除公告")
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('system:notice:remove')")
     @RateLimiter(name = "api")

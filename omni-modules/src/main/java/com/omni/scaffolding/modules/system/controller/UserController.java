@@ -13,8 +13,6 @@ import com.omni.scaffolding.modules.system.dto.user.UserEnabledRequest;
 import com.omni.scaffolding.modules.system.dto.excel.UserExportRow;
 import com.omni.scaffolding.modules.system.service.UserService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -35,7 +33,6 @@ import org.springframework.web.bind.annotation.RestController;
  * <p>权限码精确到按钮：{@code system:user:query/add/edit/remove/resetPwd/export}。
  * 创建走 JPA，详情与搜索走 MyBatis，并按角色数据范围过滤；头像存 {@code avatarFileId}，上传走统一文件 API。
  */
-@Tag(name = "Users")
 @RestController
 @RequestMapping("/api/system/users")
 @RequiredArgsConstructor
@@ -51,7 +48,6 @@ public class UserController {
      * @param size    每页条数
      * @return 分页结果
      */
-    @Operation(summary = "分页搜索用户（数据范围过滤）")
     @GetMapping
     @PreAuthorize("hasAuthority('system:user:query')")
     @RateLimiter(name = "api")
@@ -67,7 +63,6 @@ public class UserController {
      * @param keyword  可选，匹配关键字
      * @param response HTTP 响应，直接写入文件流
      */
-    @Operation(summary = "导出用户 Excel")
     @GetMapping("/export")
     @PreAuthorize("hasAuthority('system:user:export')")
     @RateLimiter(name = "api")
@@ -82,7 +77,6 @@ public class UserController {
      * @param id 用户主键
      * @return 详情读模型（明文，供编辑回填）
      */
-    @Operation(summary = "用户详情含角色权限（MyBatis 联查，明文回填编辑）")
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('system:user:query')")
     @RateLimiter(name = "api")
@@ -97,7 +91,6 @@ public class UserController {
      * @param request 创建请求
      * @return 新建用户详情
      */
-    @Operation(summary = "创建用户（JPA 写）")
     @PostMapping
     @PreAuthorize("hasAuthority('system:user:add')")
     @RateLimiter(name = "api")
@@ -114,7 +107,6 @@ public class UserController {
      * @param request 修改请求
      * @return 更新后详情
      */
-    @Operation(summary = "修改用户")
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('system:user:edit')")
     @RateLimiter(name = "api")
@@ -131,7 +123,6 @@ public class UserController {
      * @param request 启停请求
      * @return 更新后详情
      */
-    @Operation(summary = "启用/停用用户")
     @PutMapping("/{id}/status")
     @PreAuthorize("hasAuthority('system:user:edit')")
     @RateLimiter(name = "api")
@@ -148,7 +139,6 @@ public class UserController {
      * @param id 用户主键
      * @return 空成功响应
      */
-    @Operation(summary = "删除用户（逻辑删除）")
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('system:user:remove')")
     @RateLimiter(name = "api")
@@ -165,7 +155,6 @@ public class UserController {
      * @param request 新密码请求
      * @return 空成功响应
      */
-    @Operation(summary = "重置密码")
     @PutMapping("/{id}/password")
     @PreAuthorize("hasAuthority('system:user:resetPwd')")
     @RateLimiter(name = "api")

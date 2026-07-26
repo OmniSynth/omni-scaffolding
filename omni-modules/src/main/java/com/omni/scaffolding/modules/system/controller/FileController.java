@@ -8,8 +8,6 @@ import com.omni.scaffolding.modules.system.dto.file.FilePreviewUrlView;
 import com.omni.scaffolding.modules.system.dto.file.FileView;
 import com.omni.scaffolding.modules.system.service.FileService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.MediaType;
@@ -31,7 +29,6 @@ import org.springframework.web.multipart.MultipartFile;
  * <p>权限码：{@code system:file:list|query|upload|remove}；上传亦允许用户编辑权限以便头像场景。
  * {@code GET .../content} 在 security permit-all 中，由服务校验 JWT 或短时签名。
  */
-@Tag(name = "Files")
 @RestController
 @RequestMapping("/api/system/files")
 @RequiredArgsConstructor
@@ -50,7 +47,6 @@ public class FileController {
      * @param size              每页条数
      * @return 分页结果（含 previewUrl）
      */
-    @Operation(summary = "分页查询文件")
     @GetMapping
     @PreAuthorize("hasAuthority('system:file:list')")
     @RateLimiter(name = "api")
@@ -70,7 +66,6 @@ public class FileController {
      * @param id 文件主键
      * @return 元数据（含 previewUrl）
      */
-    @Operation(summary = "文件详情")
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('system:file:query')")
     @RateLimiter(name = "api")
@@ -85,7 +80,6 @@ public class FileController {
      * @param bizType 业务类型，默认 {@code common}；头像用 {@code avatar}
      * @return 含 id 与 previewUrl 的读模型
      */
-    @Operation(summary = "上传文件")
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAuthority('system:file:upload') or hasAnyAuthority('system:user:add','system:user:edit')")
     @OperLog(module = "文件管理", action = "上传")
@@ -101,7 +95,6 @@ public class FileController {
      * @param id 文件主键
      * @return 预览地址与过期时间
      */
-    @Operation(summary = "生成短时预览 URL")
     @GetMapping("/{id}/preview-url")
     @PreAuthorize("isAuthenticated()")
     @RateLimiter(name = "api")
@@ -117,7 +110,6 @@ public class FileController {
      * @param sign   HMAC 签名；与 JWT 二选一
      * @return 流式响应
      */
-    @Operation(summary = "下载/预览文件内容（JWT 或签名）")
     @GetMapping("/{id}/content")
     @RateLimiter(name = "api")
     public ResponseEntity<InputStreamResource> content(@PathVariable Long id,
@@ -132,7 +124,6 @@ public class FileController {
      * @param id 文件主键
      * @return 空成功响应
      */
-    @Operation(summary = "删除文件")
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('system:file:remove')")
     @OperLog(module = "文件管理", action = "删除")

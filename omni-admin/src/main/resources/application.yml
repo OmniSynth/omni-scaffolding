@@ -226,15 +226,6 @@ mybatis-plus:
       logic-delete-value: 1
       logic-not-delete-value: 0
 
-# ---------- OpenAPI / Swagger ----------
-springdoc:
-  api-docs:
-    path: /v3/api-docs
-  swagger-ui:
-    path: /swagger-ui.html
-    tags-sorter: alpha
-    operations-sorter: alpha
-
 # ---------- 业务自定义配置 ----------
 omni:
   # 统一文件存储（local / minio / oss）；内容经鉴权或短时签名访问
@@ -289,9 +280,6 @@ omni:
       - /actuator/health/**
       - /actuator/info
       - /actuator/prometheus
-      - /v3/api-docs/**
-      - /swagger-ui/**
-      - /swagger-ui.html
       # Druid 监控页自带登录；iframe 无法携带 Bearer
       - /druid/**
       # 文件内容：JWT 或短时签名由 FileService 自行校验
@@ -302,7 +290,7 @@ omni:
       - /api/open/**
     # ---------- 登录验证码 ----------
     captcha:
-      enabled: ${OMNI_SECURITY_CAPTCHA_ENABLED:true}
+      enabled: ${OMNI_SECURITY_CAPTCHA_ENABLED:false}
       ttl-seconds: ${OMNI_SECURITY_CAPTCHA_TTL_SECONDS:120}
       length: ${OMNI_SECURITY_CAPTCHA_LENGTH:4}
     # ---------- 登录失败锁定（按用户名）----------
@@ -350,9 +338,6 @@ omni:
       exclude-path-patterns:
         - /actuator/**
         - /druid/**
-        - /v3/api-docs/**
-        - /swagger-ui/**
-        - /swagger-ui.html
         # 登录体含密码明文，避免清洗误伤特殊字符
         - /api/auth/login
         - /api/auth/captcha

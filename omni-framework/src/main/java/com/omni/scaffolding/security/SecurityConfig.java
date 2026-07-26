@@ -65,7 +65,7 @@ public class SecurityConfig {
                         .frameOptions(frame -> frame.sameOrigin())
                         .referrerPolicy(referrer -> referrer.policy(
                                 ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
-                        // 兼顾本机 Swagger UI（需 self + 少量 inline）；纯 API 网关前可再收紧
+                        // Druid 监控页需要少量 inline；纯 API 网关前可再收紧
                         .contentSecurityPolicy(csp -> csp.policyDirectives(
                                 "default-src 'self'; "
                                         + "script-src 'self' 'unsafe-inline'; "

@@ -14,8 +14,6 @@ import com.omni.scaffolding.modules.system.dto.excel.DictDataExportRow;
 import com.omni.scaffolding.modules.system.dto.excel.DictTypeExportRow;
 import com.omni.scaffolding.modules.system.service.DictService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -38,7 +36,6 @@ import java.util.List;
  * <p>权限码：{@code system:dict:query/add/edit/remove/export}。
  * 业务下拉 {@code /options/{typeCode}} 仅需登录。
  */
-@Tag(name = "Dicts")
 @RestController
 @RequestMapping("/api/system/dicts")
 @RequiredArgsConstructor
@@ -56,7 +53,6 @@ public class DictController {
      * @param typeCode 字典类型编码
      * @return 选项列表
      */
-    @Operation(summary = "按类型编码获取启用中的下拉选项")
     @GetMapping("/options/{typeCode}")
     @PreAuthorize("isAuthenticated()")
     @RateLimiter(name = "api")
@@ -76,7 +72,6 @@ public class DictController {
      * @param size    每页条数
      * @return 分页结果
      */
-    @Operation(summary = "字典类型分页列表")
     @GetMapping("/types")
     @PreAuthorize("hasAuthority('system:dict:query')")
     @RateLimiter(name = "api")
@@ -92,7 +87,6 @@ public class DictController {
      * @param keyword  可选，匹配编码 / 名称
      * @param response HTTP 响应，直接写入文件流
      */
-    @Operation(summary = "导出字典类型 Excel")
     @GetMapping("/types/export")
     @PreAuthorize("hasAuthority('system:dict:export')")
     @RateLimiter(name = "api")
@@ -107,7 +101,6 @@ public class DictController {
      * @param id 类型主键
      * @return 读模型
      */
-    @Operation(summary = "字典类型详情")
     @GetMapping("/types/{id}")
     @PreAuthorize("hasAuthority('system:dict:query')")
     @RateLimiter(name = "api")
@@ -121,7 +114,6 @@ public class DictController {
      * @param request 保存请求
      * @return 新建读模型
      */
-    @Operation(summary = "新增字典类型")
     @PostMapping("/types")
     @PreAuthorize("hasAuthority('system:dict:add')")
     @RateLimiter(name = "api")
@@ -137,7 +129,6 @@ public class DictController {
      * @param request 保存请求
      * @return 更新后读模型
      */
-    @Operation(summary = "修改字典类型")
     @PutMapping("/types/{id}")
     @PreAuthorize("hasAuthority('system:dict:edit')")
     @RateLimiter(name = "api")
@@ -153,7 +144,6 @@ public class DictController {
      * @param request 状态请求
      * @return 更新后读模型
      */
-    @Operation(summary = "启用/停用字典类型")
     @PutMapping("/types/{id}/status")
     @PreAuthorize("hasAuthority('system:dict:edit')")
     @RateLimiter(name = "api")
@@ -169,7 +159,6 @@ public class DictController {
      * @param id 类型主键
      * @return 空成功响应
      */
-    @Operation(summary = "删除字典类型")
     @DeleteMapping("/types/{id}")
     @PreAuthorize("hasAuthority('system:dict:remove')")
     @RateLimiter(name = "api")
@@ -192,7 +181,6 @@ public class DictController {
      * @param size     每页条数
      * @return 分页结果
      */
-    @Operation(summary = "字典数据分页列表")
     @GetMapping("/data")
     @PreAuthorize("hasAuthority('system:dict:query')")
     @RateLimiter(name = "api")
@@ -210,7 +198,6 @@ public class DictController {
      * @param keyword  可选，匹配标签 / 键值
      * @param response HTTP 响应，直接写入文件流
      */
-    @Operation(summary = "导出字典数据 Excel")
     @GetMapping("/data/export")
     @PreAuthorize("hasAuthority('system:dict:export')")
     @RateLimiter(name = "api")
@@ -228,7 +215,6 @@ public class DictController {
      * @param id 数据主键
      * @return 读模型
      */
-    @Operation(summary = "字典数据详情")
     @GetMapping("/data/{id}")
     @PreAuthorize("hasAuthority('system:dict:query')")
     @RateLimiter(name = "api")
@@ -242,7 +228,6 @@ public class DictController {
      * @param request 保存请求
      * @return 新建读模型
      */
-    @Operation(summary = "新增字典数据")
     @PostMapping("/data")
     @PreAuthorize("hasAuthority('system:dict:add')")
     @RateLimiter(name = "api")
@@ -258,7 +243,6 @@ public class DictController {
      * @param request 保存请求
      * @return 更新后读模型
      */
-    @Operation(summary = "修改字典数据")
     @PutMapping("/data/{id}")
     @PreAuthorize("hasAuthority('system:dict:edit')")
     @RateLimiter(name = "api")
@@ -274,7 +258,6 @@ public class DictController {
      * @param request 状态请求
      * @return 更新后读模型
      */
-    @Operation(summary = "启用/停用字典数据")
     @PutMapping("/data/{id}/status")
     @PreAuthorize("hasAuthority('system:dict:edit')")
     @RateLimiter(name = "api")
@@ -290,7 +273,6 @@ public class DictController {
      * @param id 数据主键
      * @return 空成功响应
      */
-    @Operation(summary = "删除字典数据")
     @DeleteMapping("/data/{id}")
     @PreAuthorize("hasAuthority('system:dict:remove')")
     @RateLimiter(name = "api")

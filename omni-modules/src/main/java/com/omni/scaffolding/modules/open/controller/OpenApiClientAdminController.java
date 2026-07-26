@@ -8,8 +8,6 @@ import com.omni.scaffolding.modules.open.dto.client.OpenClientSaveRequest;
 import com.omni.scaffolding.modules.open.dto.client.OpenClientView;
 import com.omni.scaffolding.modules.open.service.OpenApiClientService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -29,7 +27,6 @@ import org.springframework.web.bind.annotation.RestController;
  * <p>权限码：{@code open:client:query/add/edit/remove/resetKey}。
  * 创建与重置密钥会一次性返回明文 {@code apiKey}/{@code accessSecret}。
  */
-@Tag(name = "Open API Clients")
 @RestController
 @RequestMapping("/api/open/admin/clients")
 @RequiredArgsConstructor
@@ -46,7 +43,6 @@ public class OpenApiClientAdminController {
      * @param size    每页条数
      * @return 分页结果
      */
-    @Operation(summary = "客户端分页列表")
     @GetMapping
     @PreAuthorize("hasAuthority('open:client:query')")
     @RateLimiter(name = "api")
@@ -63,7 +59,6 @@ public class OpenApiClientAdminController {
      * @param id 客户端主键
      * @return 读模型
      */
-    @Operation(summary = "客户端详情")
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('open:client:query')")
     @RateLimiter(name = "api")
@@ -77,7 +72,6 @@ public class OpenApiClientAdminController {
      * @param request 保存请求
      * @return 明文凭证
      */
-    @Operation(summary = "新增客户端（返回一次性明文密钥）")
     @PostMapping
     @PreAuthorize("hasAuthority('open:client:add')")
     @RateLimiter(name = "api")
@@ -93,7 +87,6 @@ public class OpenApiClientAdminController {
      * @param request 保存请求
      * @return 更新后读模型
      */
-    @Operation(summary = "修改客户端")
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('open:client:edit')")
     @RateLimiter(name = "api")
@@ -109,7 +102,6 @@ public class OpenApiClientAdminController {
      * @param id 客户端主键
      * @return 新明文凭证
      */
-    @Operation(summary = "重置 API Key / Secret（返回一次性明文）")
     @PostMapping("/{id}/reset-keys")
     @PreAuthorize("hasAuthority('open:client:resetKey')")
     @RateLimiter(name = "api")
@@ -124,7 +116,6 @@ public class OpenApiClientAdminController {
      * @param id 客户端主键
      * @return 空成功响应
      */
-    @Operation(summary = "删除客户端")
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('open:client:remove')")
     @RateLimiter(name = "api")

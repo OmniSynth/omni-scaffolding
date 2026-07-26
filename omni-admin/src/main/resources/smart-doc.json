@@ -1,0 +1,24 @@
+{
+  "serverUrl": "http://localhost:8080",
+  "isStrict": false,
+  "allInOne": true,
+  "outPath": "target/doc",
+  "createDebugPage": true,
+  "allInOneDocFileName": "index.html",
+  "projectName": "Omni Scaffolding API",
+  "packageFilters": "com.omni.scaffolding.modules..*.controller.*",
+  "coverOld": true,
+  "requestExample": true,
+  "responseExample": true,
+  "requestHeaders": [
+    {
+      "name": "Authorization",
+      "type": "string",
+      "desc": "Bearer JWT",
+      "value": "Bearer ",
+      "required": false,
+      "pathPatterns": "/api/**",
+      "excludePathPatterns": "/api/auth/login,/api/auth/captcha,/api/open/**"
+    }
+  ]
+}

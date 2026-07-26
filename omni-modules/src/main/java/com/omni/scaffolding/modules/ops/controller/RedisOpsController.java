@@ -10,8 +10,6 @@ import com.omni.scaffolding.modules.ops.dto.RedisKeyView;
 import com.omni.scaffolding.modules.ops.dto.RedisSetStringRequest;
 import com.omni.scaffolding.modules.ops.service.RedisOpsService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
@@ -33,7 +31,6 @@ import java.util.Map;
  *
  * <p>权限：{@code ops:redis:query/edit/remove}。不含 FLUSHDB。
  */
-@Tag(name = "Ops Redis")
 @RestController
 @RequestMapping("/api/ops/redis")
 @RequiredArgsConstructor
@@ -47,7 +44,6 @@ public class RedisOpsController {
      *
      * @return 版本、内存、连接数等
      */
-    @Operation(summary = "Redis 运行概览")
     @GetMapping("/info")
     @PreAuthorize("hasAuthority('ops:redis:query')")
     @RateLimiter(name = "api")
@@ -62,7 +58,6 @@ public class RedisOpsController {
      * @param limit   可选，返回条数上限
      * @return Key 列表
      */
-    @Operation(summary = "SCAN 浏览 Key")
     @GetMapping("/keys")
     @PreAuthorize("hasAuthority('ops:redis:query')")
     @RateLimiter(name = "api")
@@ -77,7 +72,6 @@ public class RedisOpsController {
      * @param key Key 名称
      * @return 类型、TTL、值（大 value 截断）
      */
-    @Operation(summary = "Key 详情")
     @GetMapping("/key")
     @PreAuthorize("hasAuthority('ops:redis:query')")
     @RateLimiter(name = "api")
@@ -91,7 +85,6 @@ public class RedisOpsController {
      * @param request 写入请求
      * @return 更新后的 Key 详情
      */
-    @Operation(summary = "写入 String Key")
     @PostMapping("/string")
     @PreAuthorize("hasAuthority('ops:redis:edit')")
     @RateLimiter(name = "api")
@@ -106,7 +99,6 @@ public class RedisOpsController {
      * @param request 过期请求
      * @return Key 摘要
      */
-    @Operation(summary = "设置 / 清除 TTL")
     @PutMapping("/expire")
     @PreAuthorize("hasAuthority('ops:redis:edit')")
     @RateLimiter(name = "api")
@@ -121,7 +113,6 @@ public class RedisOpsController {
      * @param request 待删除 Key 列表
      * @return 实际删除数量
      */
-    @Operation(summary = "批量删除 Key")
     @DeleteMapping("/keys")
     @PreAuthorize("hasAuthority('ops:redis:remove')")
     @RateLimiter(name = "api")

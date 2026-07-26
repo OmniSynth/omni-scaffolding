@@ -6,8 +6,6 @@ import com.omni.scaffolding.common.audit.OperLog;
 import com.omni.scaffolding.modules.system.dto.log.OperLogView;
 import com.omni.scaffolding.modules.system.service.OperLogService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -22,7 +20,6 @@ import org.springframework.web.bind.annotation.RestController;
  *
  * <p>权限码：{@code system:operLog:query/remove}。
  */
-@Tag(name = "OperLogs")
 @RestController
 @RequestMapping("/api/system/oper-logs")
 @RequiredArgsConstructor
@@ -40,7 +37,6 @@ public class OperLogController {
      * @param size     每页条数
      * @return 分页结果
      */
-    @Operation(summary = "分页搜索操作日志")
     @GetMapping
     @PreAuthorize("hasAuthority('system:operLog:query')")
     @RateLimiter(name = "api")
@@ -58,7 +54,6 @@ public class OperLogController {
      * @param id 日志主键
      * @return 空成功响应
      */
-    @Operation(summary = "删除操作日志")
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('system:operLog:remove')")
     @RateLimiter(name = "api")

@@ -5,8 +5,6 @@ import com.omni.scaffolding.common.audit.OperLog;
 import com.omni.scaffolding.modules.system.dto.user.OnlineUserView;
 import com.omni.scaffolding.modules.system.service.OnlineUserService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -23,7 +21,6 @@ import java.util.List;
  *
  * <p>权限码：{@code system:online:query} / {@code system:online:kick}。
  */
-@Tag(name = "Online Users")
 @RestController
 @RequestMapping("/api/system/online-users")
 @RequiredArgsConstructor
@@ -38,7 +35,6 @@ public class OnlineUserController {
      * @param ip       可选，模糊匹配 IP
      * @return 在线会话列表
      */
-    @Operation(summary = "在线用户列表")
     @GetMapping
     @PreAuthorize("hasAuthority('system:online:query')")
     @RateLimiter(name = "api")
@@ -53,7 +49,6 @@ public class OnlineUserController {
      * @param jti 会话 jti
      * @return 空成功响应
      */
-    @Operation(summary = "强制下线")
     @DeleteMapping("/{jti}")
     @PreAuthorize("hasAuthority('system:online:kick')")
     @RateLimiter(name = "api")

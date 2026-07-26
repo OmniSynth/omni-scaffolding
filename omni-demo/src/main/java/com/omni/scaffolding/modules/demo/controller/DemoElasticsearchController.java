@@ -4,8 +4,6 @@ import com.omni.scaffolding.common.api.ApiResponse;
 import com.omni.scaffolding.common.api.PageResult;
 import com.omni.scaffolding.modules.demo.dto.ProductView;
 import com.omni.scaffolding.modules.demo.service.DemoProductEsService;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -20,7 +18,6 @@ import java.util.Map;
 /**
  * Elasticsearch 演示 API：仅启用 ES 时注册该 Controller。
  */
-@Tag(name = "Demo Elasticsearch")
 @RestController
 @RequestMapping("/api/demo/es/products")
 @RequiredArgsConstructor
@@ -34,7 +31,6 @@ public class DemoElasticsearchController {
      *
      * @return 索引文档数
      */
-    @Operation(summary = "全量重建商品索引（MySQL → ES）")
     @PostMapping("/reindex")
     @PreAuthorize("hasAuthority('demo:product:write')")
     public ApiResponse<Map<String, Integer>> reindex() {
@@ -52,7 +48,6 @@ public class DemoElasticsearchController {
      * @param size     每页条数
      * @return 分页结果
      */
-    @Operation(summary = "ES 分页搜索商品（对照 MyBatis 动态查询）")
     @GetMapping("/search")
     @PreAuthorize("hasAuthority('demo:product:read')")
     public ApiResponse<PageResult<ProductView>> search(@RequestParam(required = false) String keyword,

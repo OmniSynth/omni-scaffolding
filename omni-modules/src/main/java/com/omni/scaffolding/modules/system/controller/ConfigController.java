@@ -10,8 +10,6 @@ import com.omni.scaffolding.modules.system.dto.config.ConfigView;
 import com.omni.scaffolding.modules.system.dto.excel.ConfigExportRow;
 import com.omni.scaffolding.modules.system.service.ConfigService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -32,7 +30,6 @@ import org.springframework.web.bind.annotation.RestController;
  * <p>权限码：{@code system:config:query/add/edit/remove/export/refresh}。
  * 按键取值 {@code /value/{configKey}} 仅需登录。
  */
-@Tag(name = "Configs")
 @RestController
 @RequestMapping("/api/system/configs")
 @RequiredArgsConstructor
@@ -46,7 +43,6 @@ public class ConfigController {
      * @param configKey 参数键
      * @return 参数值，不存在或停用则为 {@code null}
      */
-    @Operation(summary = "按键读取启用中的参数值")
     @GetMapping("/value/{configKey:.+}")
     @PreAuthorize("isAuthenticated()")
     @RateLimiter(name = "api")
@@ -59,7 +55,6 @@ public class ConfigController {
      *
      * @return 空成功响应
      */
-    @Operation(summary = "刷新系统参数缓存")
     @PostMapping("/cache/refresh")
     @PreAuthorize("hasAuthority('system:config:refresh')")
     @RateLimiter(name = "api")
@@ -77,7 +72,6 @@ public class ConfigController {
      * @param size    每页条数
      * @return 分页结果
      */
-    @Operation(summary = "系统参数分页列表")
     @GetMapping
     @PreAuthorize("hasAuthority('system:config:query')")
     @RateLimiter(name = "api")
@@ -93,7 +87,6 @@ public class ConfigController {
      * @param keyword  可选，匹配参数键 / 名称 / 值
      * @param response HTTP 响应，直接写入文件流
      */
-    @Operation(summary = "导出系统参数 Excel")
     @GetMapping("/export")
     @PreAuthorize("hasAuthority('system:config:export')")
     @RateLimiter(name = "api")
@@ -108,7 +101,6 @@ public class ConfigController {
      * @param id 参数主键
      * @return 读模型
      */
-    @Operation(summary = "系统参数详情")
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('system:config:query')")
     @RateLimiter(name = "api")
@@ -122,7 +114,6 @@ public class ConfigController {
      * @param request 创建请求
      * @return 新建参数读模型
      */
-    @Operation(summary = "新增系统参数")
     @PostMapping
     @PreAuthorize("hasAuthority('system:config:add')")
     @RateLimiter(name = "api")
@@ -138,7 +129,6 @@ public class ConfigController {
      * @param request 修改请求
      * @return 更新后的读模型
      */
-    @Operation(summary = "修改系统参数")
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('system:config:edit')")
     @RateLimiter(name = "api")
@@ -154,7 +144,6 @@ public class ConfigController {
      * @param request 启停请求
      * @return 更新后的读模型
      */
-    @Operation(summary = "启用/停用系统参数")
     @PutMapping("/{id}/status")
     @PreAuthorize("hasAuthority('system:config:edit')")
     @RateLimiter(name = "api")
@@ -169,7 +158,6 @@ public class ConfigController {
      * @param id 参数主键
      * @return 空成功响应
      */
-    @Operation(summary = "删除系统参数")
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('system:config:remove')")
     @RateLimiter(name = "api")

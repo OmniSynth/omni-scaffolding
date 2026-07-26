@@ -80,6 +80,22 @@
                     </execution>
                 </executions>
             </plugin>
+            <!-- 手动生成：mvn -pl omni-admin "-Dfile.encoding=UTF-8" smart-doc:html -->
+            <plugin>
+                <groupId>com.ly.smart-doc</groupId>
+                <artifactId>smart-doc-maven-plugin</artifactId>
+                <configuration>
+                    <configFile>./src/main/resources/smart-doc.json</configFile>
+                    <projectName>Omni Scaffolding API</projectName>
+                    <includes>
+                        <include>com.omni:omni-common</include>
+                        <include>com.omni:omni-framework</include>
+                        <include>com.omni:omni-modules</include>
+                        <include>com.omni:omni-demo</include>
+                        <include>com.omni:omni-quartz</include>
+                    </includes>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 </project>

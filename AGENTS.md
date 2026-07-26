@@ -132,13 +132,19 @@ DTO **按聚合分子包**（已有：`dto.user` / `dto.role` / `dto.post` / `dt
 ## 4. API / Controller 风格
 
 ```java
-@Tag(name = "Posts")
+/**
+ * 岗位管理接口。
+ *
+ * <p>权限码：{@code system:post:query/add/edit/remove/export}。
+ */
 @RestController
 @RequestMapping("/api/system/posts")
 @RequiredArgsConstructor
 public class PostController {
 
-    @Operation(summary = "岗位分页列表")
+    /**
+     * 岗位分页列表。
+     */
     @GetMapping
     @PreAuthorize("hasAuthority('system:post:query')")
     @RateLimiter(name = "api")
@@ -156,7 +162,8 @@ public class PostController {
 - 限流：对外 API 加 `@RateLimiter(name = "api")`
 - 写操作审计：`@OperLog(module = "岗位管理", action = "新增")`
 - 入参：`@Valid` + Jakarta Validation；分页用 `page`/`size`（Service 内 `PageQuery.of`）
-- 类与 public 方法写简短中文 Javadoc（说明权限码与职责）
+- 类与 public 方法写简短中文 Javadoc（说明权限码与职责）；**勿**加 Swagger/`@Tag`/`@Operation`
+- 接口文档：`mvn -pl omni-admin "-Dfile.encoding=UTF-8" smart-doc:html` → `omni-admin/target/doc/index.html`
 
 ---
 

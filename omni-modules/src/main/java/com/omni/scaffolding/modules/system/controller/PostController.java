@@ -9,8 +9,6 @@ import com.omni.scaffolding.modules.system.dto.post.PostView;
 import com.omni.scaffolding.modules.system.dto.excel.PostExportRow;
 import com.omni.scaffolding.modules.system.service.PostService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -31,7 +29,6 @@ import org.springframework.web.bind.annotation.RestController;
  * <p>权限码：{@code system:post:query/add/edit/remove/export}。
  * 列表接口额外允许用户新增/编辑场景下拉选型。
  */
-@Tag(name = "Posts")
 @RestController
 @RequestMapping("/api/system/posts")
 @RequiredArgsConstructor
@@ -47,7 +44,6 @@ public class PostController {
      * @param size    每页条数
      * @return 分页结果
      */
-    @Operation(summary = "岗位分页列表")
     @GetMapping
     @PreAuthorize("hasAnyAuthority('system:post:query','system:user:add','system:user:edit')")
     @RateLimiter(name = "api")
@@ -63,7 +59,6 @@ public class PostController {
      * @param keyword  可选，匹配编码 / 名称
      * @param response HTTP 响应，直接写入文件流
      */
-    @Operation(summary = "导出岗位 Excel")
     @GetMapping("/export")
     @PreAuthorize("hasAuthority('system:post:export')")
     @RateLimiter(name = "api")
@@ -78,7 +73,6 @@ public class PostController {
      * @param id 岗位主键
      * @return 读模型
      */
-    @Operation(summary = "岗位详情")
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('system:post:query')")
     @RateLimiter(name = "api")
@@ -92,7 +86,6 @@ public class PostController {
      * @param request 保存请求
      * @return 新建读模型
      */
-    @Operation(summary = "创建岗位")
     @PostMapping
     @PreAuthorize("hasAuthority('system:post:add')")
     @RateLimiter(name = "api")
@@ -108,7 +101,6 @@ public class PostController {
      * @param request 保存请求
      * @return 更新后读模型
      */
-    @Operation(summary = "修改岗位")
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('system:post:edit')")
     @RateLimiter(name = "api")
@@ -123,7 +115,6 @@ public class PostController {
      * @param id 岗位主键
      * @return 空成功响应
      */
-    @Operation(summary = "删除岗位")
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('system:post:remove')")
     @RateLimiter(name = "api")

@@ -10,8 +10,6 @@ import com.omni.scaffolding.modules.ops.dto.MysqlTableDetailView;
 import com.omni.scaffolding.modules.ops.dto.MysqlTableView;
 import com.omni.scaffolding.modules.ops.service.MysqlOpsService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
@@ -33,7 +31,6 @@ import java.util.Map;
  *
  * <p>权限：{@code ops:mysql:query/edit/remove}。不含任意 SQL / DROP TABLE。
  */
-@Tag(name = "Ops MySQL")
 @RestController
 @RequestMapping("/api/ops/mysql")
 @RequiredArgsConstructor
@@ -47,7 +44,6 @@ public class MysqlOpsController {
      *
      * @return 版本、表数量、空间占用等
      */
-    @Operation(summary = "当前库概览")
     @GetMapping("/overview")
     @PreAuthorize("hasAuthority('ops:mysql:query')")
     @RateLimiter(name = "api")
@@ -61,7 +57,6 @@ public class MysqlOpsController {
      * @param keyword 可选，表名模糊匹配
      * @return 表列表
      */
-    @Operation(summary = "表列表")
     @GetMapping("/tables")
     @PreAuthorize("hasAuthority('ops:mysql:query')")
     @RateLimiter(name = "api")
@@ -75,7 +70,6 @@ public class MysqlOpsController {
      * @param table 表名
      * @return 表详情
      */
-    @Operation(summary = "表详情（列/索引/DDL）")
     @GetMapping("/tables/{table}")
     @PreAuthorize("hasAuthority('ops:mysql:query')")
     @RateLimiter(name = "api")
@@ -89,7 +83,6 @@ public class MysqlOpsController {
      * @param request 创建索引请求
      * @return 更新后的表详情
      */
-    @Operation(summary = "创建索引")
     @PostMapping("/indexes")
     @PreAuthorize("hasAuthority('ops:mysql:edit')")
     @RateLimiter(name = "api")
@@ -104,7 +97,6 @@ public class MysqlOpsController {
      * @param request 删除索引请求
      * @return 更新后的表详情
      */
-    @Operation(summary = "删除索引")
     @DeleteMapping("/indexes")
     @PreAuthorize("hasAuthority('ops:mysql:remove')")
     @RateLimiter(name = "api")
@@ -119,7 +111,6 @@ public class MysqlOpsController {
      * @param table 表名
      * @return 执行结果消息
      */
-    @Operation(summary = "ANALYZE TABLE")
     @PostMapping("/tables/{table}/analyze")
     @PreAuthorize("hasAuthority('ops:mysql:edit')")
     @RateLimiter(name = "api")
@@ -133,7 +124,6 @@ public class MysqlOpsController {
      *
      * @return 连接进程列表
      */
-    @Operation(summary = "进程列表")
     @GetMapping("/processes")
     @PreAuthorize("hasAuthority('ops:mysql:query')")
     @RateLimiter(name = "api")
@@ -147,7 +137,6 @@ public class MysqlOpsController {
      * @param id 进程 ID
      * @return 执行结果
      */
-    @Operation(summary = "Kill 连接")
     @DeleteMapping("/processes/{id}")
     @PreAuthorize("hasAuthority('ops:mysql:remove')")
     @RateLimiter(name = "api")

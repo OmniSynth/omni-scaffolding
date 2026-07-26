@@ -6,8 +6,6 @@ import com.omni.scaffolding.modules.system.dto.menu.MenuSaveRequest;
 import com.omni.scaffolding.modules.system.dto.menu.MenuTreeNode;
 import com.omni.scaffolding.modules.system.service.MenuService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -28,7 +26,6 @@ import java.util.List;
  * <p>权限码：{@code system:menu:query/add/edit/remove}。
  * 角色分配菜单时也可凭 role:add/edit 拉取完整树。
  */
-@Tag(name = "Menus")
 @RestController
 @RequestMapping("/api/system/menus")
 @RequiredArgsConstructor
@@ -41,7 +38,6 @@ public class MenuController {
      *
      * @return 树形节点列表
      */
-    @Operation(summary = "菜单树（含按钮）")
     @GetMapping("/tree")
     @PreAuthorize("hasAnyAuthority('system:menu:query','system:role:add','system:role:edit')")
     @RateLimiter(name = "api")
@@ -55,7 +51,6 @@ public class MenuController {
      * @param request 保存请求
      * @return 新建节点
      */
-    @Operation(summary = "创建菜单")
     @PostMapping
     @PreAuthorize("hasAuthority('system:menu:add')")
     @RateLimiter(name = "api")
@@ -71,7 +66,6 @@ public class MenuController {
      * @param request 保存请求
      * @return 更新后节点
      */
-    @Operation(summary = "修改菜单")
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('system:menu:edit')")
     @RateLimiter(name = "api")
@@ -86,7 +80,6 @@ public class MenuController {
      * @param id 菜单主键
      * @return 空成功响应
      */
-    @Operation(summary = "删除菜单")
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('system:menu:remove')")
     @RateLimiter(name = "api")

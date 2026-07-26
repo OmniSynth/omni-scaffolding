@@ -21,7 +21,7 @@ public class OmniSecurityProperties {
     private Jwt jwt = new Jwt();
 
     /**
-     * 匿名可访问路径（登录、健康检查、Swagger 等）。
+     * 匿名可访问路径（登录、健康检查、开放 API 等）。
      */
     private List<String> permitAll = new ArrayList<>();
 
@@ -110,10 +110,7 @@ public class OmniSecurityProperties {
          */
         private List<String> excludePathPatterns = new ArrayList<>(List.of(
                 "/actuator/**",
-                "/druid/**",
-                "/v3/api-docs/**",
-                "/swagger-ui/**",
-                "/swagger-ui.html"
+                "/druid/**"
         ));
     }
 

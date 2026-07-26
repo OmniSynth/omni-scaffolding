@@ -5,7 +5,7 @@ Java 21 + Spring Boot 3.4 单体脚手架，面向高并发、高可用业务场
 | 项 | 说明 |
 |----|------|
 | 形态 | 单体多模块（Maven），后端 `omni-admin` 启动；前端独立 `omni-web`（Vue 3） |
-| API 前缀 | `/api/**`（JWT）；文档 `/swagger-ui.html` |
+| API 前缀 | `/api/**`（JWT）；接口文档用 smart-doc 本地生成 |
 | 默认账号 | `admin` / `admin123` |
 | AI / 协作者规范 | **[AGENTS.md](./AGENTS.md)**（强制）；Cursor 规则见 [`.cursor/rules/`](./.cursor/rules/) |
 
@@ -38,7 +38,7 @@ Java 21 + Spring Boot 3.4 单体脚手架，面向高并发、高可用业务场
 | Resilience | Resilience4j RateLimiter + Redis 分布式限流 |
 | Observability | Actuator + Micrometer/Prometheus + TraceId 日志 |
 | Frontend | Vue 3 + Vite + Element Plus + Pinia + Vue Router |
-| Docs | springdoc-openapi (Swagger UI) |
+| Docs | smart-doc（编译期 HTML，无运行时侵入） |
 
 ---
 
@@ -405,7 +405,12 @@ curl -X POST http://localhost:8080/api/auth/login \
   -d "{\"username\":\"admin\",\"password\":\"admin123\"}"
 ```
 
-Swagger UI: [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html)
+接口文档（smart-doc，本地打开生成结果即可）：
+
+```bash
+mvn -pl omni-admin "-Dfile.encoding=UTF-8" smart-doc:html
+# 打开 omni-admin/target/doc/index.html（调试页为 debug-all.html）
+```
 
 **3. 启动前端**
 
@@ -466,7 +471,7 @@ docker compose up -d --build
 5. **前端**：`npm run build` 产物由 Nginx/CDN 托管，反代 `/api`、`/druid` 到后端。  
 6. **CORS**：配置 `OMNI_CORS_ORIGINS` 与浏览器访问 Origin 一致（含协议）。  
 7. **探针**：使用 liveness + readiness，勿仅探测根路径。  
-8. **管理端点**：生产关闭 Swagger；Prometheus 不匿名开放；Druid 默认关闭，开启时同时配置内网路由、`DRUID_ALLOW` 与独立强密码。
+8. **管理端点**：API 文档由 smart-doc 本地生成，不挂运行时；Prometheus 不匿名开放；Druid 默认关闭，开启时同时配置内网路由、`DRUID_ALLOW` 与独立强密码。
 
 完整 Nginx 配置与 Jenkins 启动脚本见 **[docs/DEPLOY.md](./docs/DEPLOY.md)**。
 

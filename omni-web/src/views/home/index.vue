@@ -178,8 +178,9 @@ onMounted(async () => {
       <p class="tip">
         <el-icon><Link /></el-icon>
         二次开发请遵循仓库根目录 <code>AGENTS.md</code>
-        ；接口文档见
-        <a href="http://localhost:8080/swagger-ui.html" target="_blank" rel="noopener">Swagger UI</a>
+        ；接口文档用 smart-doc 本地生成（
+        <code>mvn -pl omni-admin "-Dfile.encoding=UTF-8" smart-doc:html</code>
+        ）
       </p>
     </el-card>
 

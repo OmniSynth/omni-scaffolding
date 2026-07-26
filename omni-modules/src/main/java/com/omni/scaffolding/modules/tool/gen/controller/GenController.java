@@ -11,8 +11,6 @@ import com.omni.scaffolding.modules.tool.gen.dto.GenFileView;
 import com.omni.scaffolding.modules.tool.gen.dto.GenTableConfig;
 import com.omni.scaffolding.modules.tool.gen.service.GenService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -35,7 +33,6 @@ import java.util.List;
  *
  * <p>权限：{@code tool:gen:query/preview/code}。仅预览/下载 ZIP，不写服务器磁盘。
  */
-@Tag(name = "Tool Gen")
 @RestController
 @RequestMapping("/api/tool/gen")
 @RequiredArgsConstructor
@@ -53,7 +50,6 @@ public class GenController {
      * @param size    每页条数
      * @return 分页表列表
      */
-    @Operation(summary = "可生成表列表")
     @GetMapping("/tables")
     @PreAuthorize("hasAuthority('tool:gen:query')")
     @RateLimiter(name = "api")
@@ -68,7 +64,6 @@ public class GenController {
      *
      * @return 启用字典类型列表
      */
-    @Operation(summary = "可选字典类型")
     @GetMapping("/dict-types")
     @PreAuthorize("hasAuthority('tool:gen:query')")
     @RateLimiter(name = "api")
@@ -85,7 +80,6 @@ public class GenController {
      * @param table 表名
      * @return 默认配置
      */
-    @Operation(summary = "表默认生成配置")
     @GetMapping("/tables/{table}/columns")
     @PreAuthorize("hasAuthority('tool:gen:query')")
     @RateLimiter(name = "api")
@@ -99,7 +93,6 @@ public class GenController {
      * @param config 表与列配置
      * @return 文件路径与内容
      */
-    @Operation(summary = "预览生成代码")
     @PostMapping("/preview")
     @PreAuthorize("hasAuthority('tool:gen:preview')")
     @RateLimiter(name = "api")
@@ -113,7 +106,6 @@ public class GenController {
      * @param config   表与列配置
      * @param response HTTP 响应
      */
-    @Operation(summary = "下载生成代码 ZIP")
     @PostMapping("/download")
     @PreAuthorize("hasAuthority('tool:gen:code')")
     @RateLimiter(name = "api")

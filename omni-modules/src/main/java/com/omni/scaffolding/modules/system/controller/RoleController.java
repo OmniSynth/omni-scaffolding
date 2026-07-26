@@ -10,8 +10,6 @@ import com.omni.scaffolding.modules.system.dto.role.RoleView;
 import com.omni.scaffolding.modules.system.dto.excel.RoleExportRow;
 import com.omni.scaffolding.modules.system.service.RoleService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -33,7 +31,6 @@ import org.springframework.web.bind.annotation.RestController;
  * 列表接口额外允许用户新增/编辑场景下拉选型。
  * 角色挂载数据范围与菜单（含按钮）权限。
  */
-@Tag(name = "Roles")
 @RestController
 @RequestMapping("/api/system/roles")
 @RequiredArgsConstructor
@@ -48,7 +45,6 @@ public class RoleController {
      * @param size 每页条数
      * @return 分页结果
      */
-    @Operation(summary = "角色分页列表")
     @GetMapping
     @PreAuthorize("hasAnyAuthority('system:role:query','system:user:add','system:user:edit')")
     @RateLimiter(name = "api")
@@ -62,7 +58,6 @@ public class RoleController {
      *
      * @param response HTTP 响应，直接写入文件流
      */
-    @Operation(summary = "导出角色 Excel")
     @GetMapping("/export")
     @PreAuthorize("hasAuthority('system:role:export')")
     @RateLimiter(name = "api")
@@ -77,7 +72,6 @@ public class RoleController {
      * @param id 角色主键
      * @return 读模型
      */
-    @Operation(summary = "角色详情")
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('system:role:query')")
     @RateLimiter(name = "api")
@@ -91,7 +85,6 @@ public class RoleController {
      * @param request 保存请求
      * @return 新建读模型
      */
-    @Operation(summary = "创建角色")
     @PostMapping
     @PreAuthorize("hasAuthority('system:role:add')")
     @RateLimiter(name = "api")
@@ -107,7 +100,6 @@ public class RoleController {
      * @param request 保存请求
      * @return 更新后读模型
      */
-    @Operation(summary = "修改角色")
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('system:role:edit')")
     @RateLimiter(name = "api")
@@ -123,7 +115,6 @@ public class RoleController {
      * @param request 状态请求
      * @return 更新后读模型
      */
-    @Operation(summary = "启用/停用角色")
     @PutMapping("/{id}/status")
     @PreAuthorize("hasAuthority('system:role:edit')")
     @RateLimiter(name = "api")
@@ -138,7 +129,6 @@ public class RoleController {
      * @param id 角色主键
      * @return 空成功响应
      */
-    @Operation(summary = "删除角色")
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('system:role:remove')")
     @RateLimiter(name = "api")

@@ -8,8 +8,6 @@ import com.omni.scaffolding.modules.system.dto.dept.DeptView;
 import com.omni.scaffolding.modules.system.dto.excel.DeptExportRow;
 import com.omni.scaffolding.modules.system.service.DeptService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -31,7 +29,6 @@ import java.util.List;
  * <p>权限码：{@code system:dept:query/add/edit/remove/export}。
  * 树查询按当前用户数据范围裁剪；用户表单也可凭 user 权限拉取。
  */
-@Tag(name = "Departments")
 @RestController
 @RequestMapping("/api/system/depts")
 @RequiredArgsConstructor
@@ -44,7 +41,6 @@ public class DeptController {
      *
      * @return 树形读模型列表
      */
-    @Operation(summary = "部门树（按数据范围裁剪）")
     @GetMapping("/tree")
     @PreAuthorize("hasAnyAuthority('system:dept:query','system:user:query','system:user:add','system:user:edit')")
     @RateLimiter(name = "api")
@@ -57,7 +53,6 @@ public class DeptController {
      *
      * @param response HTTP 响应，直接写入文件流
      */
-    @Operation(summary = "导出部门 Excel")
     @GetMapping("/export")
     @PreAuthorize("hasAuthority('system:dept:export')")
     @RateLimiter(name = "api")
@@ -72,7 +67,6 @@ public class DeptController {
      * @param request 保存请求
      * @return 新建读模型
      */
-    @Operation(summary = "创建部门")
     @PostMapping
     @PreAuthorize("hasAuthority('system:dept:add')")
     @RateLimiter(name = "api")
@@ -88,7 +82,6 @@ public class DeptController {
      * @param request 保存请求
      * @return 更新后读模型
      */
-    @Operation(summary = "修改部门")
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('system:dept:edit')")
     @RateLimiter(name = "api")
@@ -103,7 +96,6 @@ public class DeptController {
      * @param id 部门主键
      * @return 空成功响应
      */
-    @Operation(summary = "删除部门")
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('system:dept:remove')")
     @RateLimiter(name = "api")

@@ -9,8 +9,6 @@ import com.omni.scaffolding.modules.system.dto.ip.IpWhitelistStatusRequest;
 import com.omni.scaffolding.modules.system.dto.ip.IpWhitelistView;
 import com.omni.scaffolding.modules.system.service.IpWhitelistService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -30,7 +28,6 @@ import org.springframework.web.bind.annotation.RestController;
  * <p>权限码：{@code system:ipWhitelist:query/add/edit/remove/refresh}。
  * 运行时校验由 {@link com.omni.scaffolding.common.security.IpWhitelist} 注解 + 切面完成。
  */
-@Tag(name = "IP Whitelist")
 @RestController
 @RequestMapping("/api/system/ip-whitelist")
 @RequiredArgsConstructor
@@ -47,7 +44,6 @@ public class IpWhitelistController {
      * @param size    每页条数
      * @return 分页结果
      */
-    @Operation(summary = "IP 白名单分页列表")
     @GetMapping
     @PreAuthorize("hasAuthority('system:ipWhitelist:query')")
     @RateLimiter(name = "api")
@@ -63,7 +59,6 @@ public class IpWhitelistController {
      *
      * @return 合计与按 IP 明细
      */
-    @Operation(summary = "今日白名单接口访问统计")
     @GetMapping("/visits/today")
     @PreAuthorize("hasAuthority('system:ipWhitelist:query')")
     @RateLimiter(name = "api")
@@ -76,7 +71,6 @@ public class IpWhitelistController {
      *
      * @return 空成功响应
      */
-    @Operation(summary = "刷新 IP 白名单缓存")
     @PostMapping("/cache/refresh")
     @PreAuthorize("hasAuthority('system:ipWhitelist:refresh')")
     @RateLimiter(name = "api")
@@ -92,7 +86,6 @@ public class IpWhitelistController {
      * @param id 主键
      * @return 读模型
      */
-    @Operation(summary = "IP 白名单详情")
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('system:ipWhitelist:query')")
     @RateLimiter(name = "api")
@@ -106,7 +99,6 @@ public class IpWhitelistController {
      * @param request 保存请求
      * @return 新建读模型
      */
-    @Operation(summary = "新增 IP 白名单")
     @PostMapping
     @PreAuthorize("hasAuthority('system:ipWhitelist:add')")
     @RateLimiter(name = "api")
@@ -122,7 +114,6 @@ public class IpWhitelistController {
      * @param request 保存请求
      * @return 更新后读模型
      */
-    @Operation(summary = "修改 IP 白名单")
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('system:ipWhitelist:edit')")
     @RateLimiter(name = "api")
@@ -138,7 +129,6 @@ public class IpWhitelistController {
      * @param request 状态请求
      * @return 更新后读模型
      */
-    @Operation(summary = "启用/停用 IP 白名单")
     @PutMapping("/{id}/status")
     @PreAuthorize("hasAuthority('system:ipWhitelist:edit')")
     @RateLimiter(name = "api")
@@ -154,7 +144,6 @@ public class IpWhitelistController {
      * @param id 主键
      * @return 空成功响应
      */
-    @Operation(summary = "删除 IP 白名单")
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('system:ipWhitelist:remove')")
     @RateLimiter(name = "api")

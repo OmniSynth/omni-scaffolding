@@ -11,8 +11,6 @@ import com.omni.scaffolding.modules.system.dto.job.JobStatusRequest;
 import com.omni.scaffolding.modules.system.dto.job.JobView;
 import com.omni.scaffolding.modules.system.service.JobService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -31,7 +29,6 @@ import org.springframework.web.bind.annotation.RestController;
  *
  * <p>权限：{@code system:job:query/add/edit/remove/run}。
  */
-@Tag(name = "Jobs")
 @RestController
 @RequestMapping("/api/system/jobs")
 @RequiredArgsConstructor
@@ -48,7 +45,6 @@ public class JobController {
      * @param size    每页条数
      * @return 分页结果
      */
-    @Operation(summary = "定时任务分页列表")
     @GetMapping
     @PreAuthorize("hasAuthority('system:job:query')")
     @RateLimiter(name = "api")
@@ -65,7 +61,6 @@ public class JobController {
      * @param request Cron 校验请求
      * @return 校验结果
      */
-    @Operation(summary = "校验 Cron 并预览下次触发")
     @PostMapping("/cron/validate")
     @PreAuthorize("hasAuthority('system:job:query')")
     @RateLimiter(name = "api")
@@ -79,7 +74,6 @@ public class JobController {
      * @param id 任务主键
      * @return 读模型
      */
-    @Operation(summary = "定时任务详情")
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('system:job:query')")
     @RateLimiter(name = "api")
@@ -93,7 +87,6 @@ public class JobController {
      * @param request 创建请求
      * @return 新建任务读模型
      */
-    @Operation(summary = "新增定时任务")
     @PostMapping
     @PreAuthorize("hasAuthority('system:job:add')")
     @RateLimiter(name = "api")
@@ -109,7 +102,6 @@ public class JobController {
      * @param request 修改请求
      * @return 更新后的读模型
      */
-    @Operation(summary = "修改定时任务")
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('system:job:edit')")
     @RateLimiter(name = "api")
@@ -125,7 +117,6 @@ public class JobController {
      * @param request 启停请求
      * @return 更新后的读模型
      */
-    @Operation(summary = "启用/停用定时任务")
     @PutMapping("/{id}/status")
     @PreAuthorize("hasAuthority('system:job:edit')")
     @RateLimiter(name = "api")
@@ -140,7 +131,6 @@ public class JobController {
      * @param id 任务主键
      * @return 空成功响应
      */
-    @Operation(summary = "删除定时任务")
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('system:job:remove')")
     @RateLimiter(name = "api")
@@ -156,7 +146,6 @@ public class JobController {
      * @param id 任务主键
      * @return 空成功响应
      */
-    @Operation(summary = "立即执行一次")
     @PostMapping("/{id}/run")
     @PreAuthorize("hasAuthority('system:job:run')")
     @RateLimiter(name = "api")
@@ -174,7 +163,6 @@ public class JobController {
      * @param size 每页条数
      * @return 分页结果
      */
-    @Operation(summary = "任务执行日志")
     @GetMapping("/{id}/logs")
     @PreAuthorize("hasAuthority('system:job:query')")
     @RateLimiter(name = "api")
@@ -190,7 +178,6 @@ public class JobController {
      * @param id 任务主键
      * @return 空成功响应
      */
-    @Operation(summary = "清空任务执行日志")
     @DeleteMapping("/{id}/logs")
     @PreAuthorize("hasAuthority('system:job:remove')")
     @RateLimiter(name = "api")
