@@ -32,4 +32,28 @@ public class KafkaConfig {
                 .replicas(1)
                 .build();
     }
+
+    /**
+     * 埋点事件 Topic。
+     */
+    @Bean
+    @ConditionalOnProperty(prefix = "omni.kafka", name = "auto-create-topic", havingValue = "true", matchIfMissing = true)
+    public NewTopic omniAnalyticsTopic(OmniKafkaProperties properties) {
+        return TopicBuilder.name(properties.getAnalyticsTopic())
+                .partitions(Math.max(1, properties.getAnalyticsPartitions()))
+                .replicas(1)
+                .build();
+    }
+
+    /**
+     * 埋点死信 Topic。
+     */
+    @Bean
+    @ConditionalOnProperty(prefix = "omni.kafka", name = "auto-create-topic", havingValue = "true", matchIfMissing = true)
+    public NewTopic omniAnalyticsDlqTopic(OmniKafkaProperties properties) {
+        return TopicBuilder.name(properties.getAnalyticsDlqTopic())
+                .partitions(3)
+                .replicas(1)
+                .build();
+    }
 }

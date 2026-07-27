@@ -72,6 +72,41 @@ public final class RedisKeys {
      */
     public static final String OPEN_API_DAY_PREFIX = "open:day:";
 
+    /**
+     * 埋点事件幂等：{@code analytics:dedup:{envId}:{eventId}}。
+     */
+    public static final String ANALYTICS_DEDUP_PREFIX = "analytics:dedup:";
+
+    /**
+     * 埋点当日 PV：{@code analytics:pv:{envId}:{eventName}:{yyyyMMdd}}。
+     */
+    public static final String ANALYTICS_PV_PREFIX = "analytics:pv:";
+
+    /**
+     * 埋点当日 UV HLL：{@code analytics:uv:{envId}:{eventName}:{yyyyMMdd}}。
+     */
+    public static final String ANALYTICS_UV_PREFIX = "analytics:uv:";
+
+    /**
+     * 小时预聚合 PV Hash：{@code analytics:rh:{envId}:{yyyyMMddHH}}。
+     */
+    public static final String ANALYTICS_ROLLUP_HOUR_PREFIX = "analytics:rh:";
+
+    /**
+     * 小时预聚合 UV HLL：{@code analytics:rhll:{envId}:{yyyyMMddHH}:{event}:{dimKey}:{dimValue}}。
+     */
+    public static final String ANALYTICS_ROLLUP_HOUR_HLL_PREFIX = "analytics:rhll:";
+
+    /**
+     * 待刷入 MySQL 的小时桶集合。
+     */
+    public static final String ANALYTICS_ROLLUP_DIRTY = "analytics:rh:dirty";
+
+    /**
+     * 全量维度占位键（无维度拆解时的合计行）。
+     */
+    public static final String ANALYTICS_DIM_TOTAL = "_total_";
+
     private RedisKeys() {
     }
 
@@ -215,5 +250,76 @@ public final class RedisKeys {
      */
     public static String openApiDay(Long clientId, String day) {
         return OPEN_API_DAY_PREFIX + clientId + ":" + day;
+    }
+
+    /**
+     * 埋点幂等 Key。
+     *
+     * @param envId   环境 ID
+     * @param eventId 客户端事件 ID
+     * @return Redis Key
+     */
+    public static String analyticsDedup(Long envId, String eventId) {
+        return ANALYTICS_DEDUP_PREFIX + envId + ":" + eventId;
+    }
+
+    /**
+     * 当日事件 PV Key。
+     *
+     * @param envId     环境 ID
+     * @param eventName 事件名
+     * @param day       {@code yyyyMMdd}
+     * @return Redis Key
+     */
+    public static String analyticsPv(Long envId, String eventName, String day) {
+        return ANALYTICS_PV_PREFIX + envId + ":" + eventName + ":" + day;
+    }
+
+    /**
+     * 当日事件 UV HLL Key。
+     *
+     * @param envId     环境 ID
+     * @param eventName 事件名
+     * @param day       {@code yyyyMMdd}
+     * @return Redis Key
+     */
+    public static String analyticsUv(Long envId, String eventName, String day) {
+        return ANALYTICS_UV_PREFIX + envId + ":" + eventName + ":" + day;
+    }
+
+    /**
+     * 小时预聚合 PV Hash Key。
+     *
+     * @param envId 环境 ID
+     * @param hour  {@code yyyyMMddHH}
+     * @return Redis Key
+     */
+    public static String analyticsRollupHour(Long envId, String hour) {
+        return ANALYTICS_ROLLUP_HOUR_PREFIX + envId + ":" + hour;
+    }
+
+    /**
+     * 小时预聚合 UV HLL Key。
+     *
+     * @param envId     环境 ID
+     * @param hour      {@code yyyyMMddHH}
+     * @param eventName 事件名
+     * @param dimKey    维度键
+     * @param dimValue  维度值
+     * @return Redis Key
+     */
+    public static String analyticsRollupHourHll(Long envId, String hour, String eventName, String dimKey, String dimValue) {
+        return ANALYTICS_ROLLUP_HOUR_HLL_PREFIX + envId + ":" + hour + ":" + eventName + ":" + dimKey + ":" + dimValue;
+    }
+
+    /**
+     * 脏小时桶成员：{@code envId:yyyyMMddHH}。
+     *
+     * @param envId 环境 ID
+     * @param hour  {@code yyyyMMddHH}
+     * @return 集合成员
+     */
+    public static String analyticsRollupDirtyMember(Long envId, String hour) {
+        return envId + ":" + hour;
     }
 }

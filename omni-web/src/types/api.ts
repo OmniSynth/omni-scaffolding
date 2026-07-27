@@ -492,3 +492,88 @@ export interface ServerRuntimeView {
   systemProperties: Record<string, string>
   environment: Record<string, string>
 }
+
+export interface AnalyticsAppView {
+  id: number
+  code: string
+  name: string
+  remark?: string
+  status: boolean
+  envCount?: number
+}
+
+export interface AnalyticsAppKeyView {
+  id: number
+  envId: number
+  openClientId: number
+  openClientName?: string
+  accessKey?: string
+  remark?: string
+  status: boolean
+}
+
+export interface AnalyticsEnvView {
+  id: number
+  appId: number
+  envCode: string
+  name: string
+  remark?: string
+  status: boolean
+  keys?: AnalyticsAppKeyView[]
+}
+
+export interface AnalyticsEventDefView {
+  id: number
+  envId: number
+  eventName: string
+  displayName: string
+  remark?: string
+  status: boolean
+}
+
+export interface AnalyticsDimDefView {
+  id: number
+  envId: number
+  dimKey: string
+  displayName: string
+  remark?: string
+  status: boolean
+}
+
+export interface AnalyticsOverviewView {
+  envId: number
+  eventName: string
+  pv: number
+  uvApprox: number
+  uvApproximate?: boolean
+}
+
+export interface AnalyticsTrendPointView {
+  bucket: string
+  pv: number
+  uvApprox: number
+}
+
+export interface AnalyticsTopNView {
+  dimKey: string
+  dimValue: string
+  pv: number
+  uvApprox: number
+}
+
+export interface AnalyticsEventDetailView {
+  eventId: string
+  eventName: string
+  eventTime: string
+  ingestTime?: string
+  appId: number
+  envId: number
+  userId?: string
+  anonymousId?: string
+  sessionId?: string
+  channel?: string
+  os?: string
+  platform?: string
+  appVersion?: string
+  props?: Record<string, unknown>
+}

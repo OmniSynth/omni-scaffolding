@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.omni.scaffolding.modules.analytics.mapper.AnalyticsRollupQueryMapper">
+
+    <insert id="upsertHourly">
+        INSERT INTO analytics_rollup_hourly
+            (id, env_id, event_name, bucket_hour, dim_key, dim_value, pv, uv_approx, updated_at)
+        VALUES
+            (#{id}, #{envId}, #{eventName}, #{bucketHour}, #{dimKey}, #{dimValue}, #{pv}, #{uvApprox}, CURRENT_TIMESTAMP)
+        ON DUPLICATE KEY UPDATE
+            pv = VALUES(pv),
+            uv_approx = VALUES(uv_approx),
+            updated_at = CURRENT_TIMESTAMP
+    </insert>
+
+    <insert id="upsertDaily">
+        INSERT INTO analytics_rollup_daily
+            (id, env_id, event_name, bucket_day, dim_key, dim_value, pv, uv_approx, updated_at)
+        VALUES
+            (#{id}, #{envId}, #{eventName}, #{bucketDay}, #{dimKey}, #{dimValue}, #{pv}, #{uvApprox}, CURRENT_TIMESTAMP)
+        ON DUPLICATE KEY UPDATE
+            pv = VALUES(pv),
+            uv_approx = VALUES(uv_approx),
+            updated_at = CURRENT_TIMESTAMP
+    </insert>
+
+    <select id="sumDailyPv" resultType="java.lang.Long">
+        SELECT COALESCE(SUM(pv), 0)
+        FROM analytics_rollup_daily
+        WHERE env_id = #{envId}
+          AND event_name = #{eventName}
+          AND dim_key = '_total_'
+          AND bucket_day &gt;= #{fromDay}
+          AND bucket_day &lt;= #{toDay}
+    </select>
+
+    <select id="sumDailyUv" resultType="java.lang.Long">
+        SELECT COALESCE(SUM(uv_approx), 0)
+        FROM analytics_rollup_daily
+        WHERE env_id = #{envId}
+          AND event_name = #{eventName}
+          AND dim_key = '_total_'
+          AND bucket_day &gt;= #{fromDay}
+          AND bucket_day &lt;= #{toDay}
+    </select>
+
+    <select id="listDailyTrend" resultType="com.omni.scaffolding.modules.analytics.dto.report.AnalyticsTrendPointView">
+        SELECT CAST(bucket_day AS CHAR) AS bucket, pv, uv_approx AS uvApprox
+        FROM analytics_rollup_daily
+        WHERE env_id = #{envId}
+          AND event_name = #{eventName}
+          AND dim_key = '_total_'
+          AND bucket_day &gt;= #{fromDay}
+          AND bucket_day &lt;= #{toDay}
+        ORDER BY bucket_day
+    </select>
+
+    <select id="listHourlyTrend" resultType="com.omni.scaffolding.modules.analytics.dto.report.AnalyticsTrendPointView">
+        SELECT DATE_FORMAT(bucket_hour, '%Y-%m-%d %H:00') AS bucket, pv, uv_approx AS uvApprox
+        FROM analytics_rollup_hourly
+        WHERE env_id = #{envId}
+          AND event_name = #{eventName}
+          AND dim_key = '_total_'
+          AND bucket_hour &gt;= #{fromHour}
+          AND bucket_hour &lt;= #{toHour}
+        ORDER BY bucket_hour
+    </select>
+
+    <select id="listDailyTopN" resultType="com.omni.scaffolding.modules.analytics.dto.report.AnalyticsTopNView">
+        SELECT dim_key AS dimKey, dim_value AS dimValue, SUM(pv) AS pv, SUM(uv_approx) AS uvApprox
+        FROM analytics_rollup_hourly
+        WHERE env_id = #{envId}
+          AND event_name = #{eventName}
+          AND dim_key = #{dimKey}
+          AND bucket_hour &gt;= #{fromHour}
+          AND bucket_hour &lt; #{toHour}
+        GROUP BY dim_key, dim_value
+        ORDER BY pv DESC
+        LIMIT #{limit}
+    </select>
+</mapper>

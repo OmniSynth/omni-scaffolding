@@ -26,4 +26,9 @@ public class OmniElasticsearchProperties {
      * 演示商品索引名（需与 {@code DemoProductDocument} 的 {@code @Document} 一致）。
      */
     private String productIndex = "omni_demo_product";
+
+    /**
+     * 埋点明细索引前缀；实际索引为 {@code {prefix}-{envId}-{yyyy.MM.dd}}。
+     */
+    private String analyticsEventsIndexPrefix = "analytics-events";
 }
