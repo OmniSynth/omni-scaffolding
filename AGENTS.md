@@ -291,6 +291,7 @@ boolean existsByCodeAndDeleted(String code, Integer deleted);
 | 树形 | `Dept*` / `Menu*` |
 | 主表 + 关联表 | `UserService`（角色/岗位）+ `RoleService`（菜单） |
 | 开放 API | `modules/open/**` + `OpenApiAuthFilter` + `omni-web/views/open/` |
+| 埋点统计 | `modules/analytics/**` + [docs/ANALYTICS.md](./docs/ANALYTICS.md) + `omni-web/views/analytics/` |
 | Redis 读写 | `RedisService`；限流 `RedisRateLimiter`；锁 `DistributedLockService` |
 | 字典/参数缓存 | `DictService` / `ConfigService`；前端 `useDict` + `DictTag` |
 | 通知通道 SPI | `common.notify.NotifyChannel` + `infra.notify.NotifyDispatcher`（公告发布接入） |

@@ -16,6 +16,7 @@ Java 21 + Spring Boot 3.4 单体脚手架，面向高并发、高可用业务场
 | [AGENTS.md](./AGENTS.md) | **AI / 贡献者强制规范**：模块边界、双轨持久化、`saveAndFlush`、CRUD 清单、权限与前端约定 |
 | [docs/ADOPT.md](./docs/ADOPT.md) | **换皮 / 裁剪清单**：改包名、去 demo、生产安全配置 |
 | [docs/DEPLOY.md](./docs/DEPLOY.md) | **生产部署**：Nginx 反代、Jenkins 脚本、CORS / 环境变量 |
+| [docs/ANALYTICS.md](./docs/ANALYTICS.md) | **数据统计使用说明**：启用开关、管理端配置、开放上报、报表/明细、FAQ |
 | [omni-web/README.md](./omni-web/README.md) | 管理端前端启动与目录说明 |
 | `.env.example` | Compose / 生产环境变量模板 |
 | `omni-admin/.../application*.yml` | 运行时配置（dev / prod / 公共） |
@@ -50,7 +51,7 @@ Java 21 + Spring Boot 3.4 单体脚手架，面向高并发、高可用业务场
 omni-scaffolding/                 # 父 POM（packaging=pom）
 ├── omni-common                   # 统一响应、异常、审计基类、缓存/Redis Key、Excel、文件 SPI 等
 ├── omni-framework                # VT、Security/JWT、Redis、限流、锁、XSS、可选 Kafka/ES、JPA/MyBatis、存储实现
-├── omni-modules                  # 业务模块：system / open（开放 API）/ ops / tool.gen
+├── omni-modules                  # 业务模块：system / open / analytics（埋点）/ ops / tool.gen
 ├── omni-demo                     # 双轨持久化 / Kafka / ES 演示（可从 omni-admin 去掉依赖）
 ├── omni-quartz                   # Quartz JDBC 集群定时任务
 ├── omni-admin                    # 启动入口 + application.yml + Flyway + fat jar

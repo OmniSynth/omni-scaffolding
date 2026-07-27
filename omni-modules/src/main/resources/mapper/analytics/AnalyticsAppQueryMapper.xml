@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.omni.scaffolding.modules.analytics.mapper.AnalyticsAppQueryMapper">
+
+    <sql id="AppSearchWhere">
+        WHERE a.deleted = 0
+        <if test="keyword != null and keyword != ''">
+            AND (a.code LIKE CONCAT('%', #{keyword}, '%') OR a.name LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+    </sql>
+
+    <select id="countApps" resultType="long">
+        SELECT COUNT(1) FROM analytics_app a
+        <include refid="AppSearchWhere"/>
+    </select>
+
+    <select id="listApps" resultType="com.omni.scaffolding.modules.analytics.dto.app.AnalyticsAppView">
+        SELECT a.id, a.code, a.name, a.remark, a.status,
+               (SELECT COUNT(1) FROM analytics_app_env e WHERE e.app_id = a.id AND e.deleted = 0) AS envCount
+        FROM analytics_app a
+        <include refid="AppSearchWhere"/>
+        ORDER BY a.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="findAppById" resultType="com.omni.scaffolding.modules.analytics.dto.app.AnalyticsAppView">
+        SELECT a.id, a.code, a.name, a.remark, a.status,
+               (SELECT COUNT(1) FROM analytics_app_env e WHERE e.app_id = a.id AND e.deleted = 0) AS envCount
+        FROM analytics_app a
+        WHERE a.id = #{id} AND a.deleted = 0
+    </select>
+
+    <select id="listEnvsByAppId" resultType="com.omni.scaffolding.modules.analytics.dto.env.AnalyticsEnvView">
+        SELECT id, app_id AS appId, env_code AS envCode, name, remark, status
+        FROM analytics_app_env
+        WHERE app_id = #{appId} AND deleted = 0
+        ORDER BY env_code
+    </select>
+
+    <select id="findEnvById" resultType="com.omni.scaffolding.modules.analytics.dto.env.AnalyticsEnvView">
+        SELECT id, app_id AS appId, env_code AS envCode, name, remark, status
+        FROM analytics_app_env
+        WHERE id = #{envId} AND deleted = 0
+    </select>
+
+    <select id="listKeysByEnvId" resultType="com.omni.scaffolding.modules.analytics.dto.env.AnalyticsAppKeyView">
+        SELECT k.id, k.env_id AS envId, k.open_client_id AS openClientId,
+               c.name AS openClientName, c.access_key AS accessKey,
+               k.remark, k.status
+        FROM analytics_app_key k
+        LEFT JOIN open_api_client c ON c.id = k.open_client_id AND c.deleted = 0
+        WHERE k.env_id = #{envId} AND k.deleted = 0
+        ORDER BY k.id
+    </select>
+</mapper>

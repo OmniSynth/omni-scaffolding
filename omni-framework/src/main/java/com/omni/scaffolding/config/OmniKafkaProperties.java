@@ -28,6 +28,21 @@ public class OmniKafkaProperties {
     private String demoTopic = "omni.demo.events";
 
     /**
+     * 埋点事件 Topic。
+     */
+    private String analyticsTopic = "omni.analytics.events";
+
+    /**
+     * 埋点死信 Topic。
+     */
+    private String analyticsDlqTopic = "omni.analytics.events.dlq";
+
+    /**
+     * 埋点 Topic 分区数（自动建 Topic 时使用）。
+     */
+    private int analyticsPartitions = 12;
+
+    /**
      * 是否由脚手架自动声明演示 Topic（{@link org.apache.kafka.clients.admin.NewTopic}）。
      * <p>外部集群无建 Topic 权限时设为 false。
      */

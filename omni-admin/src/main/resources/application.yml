@@ -360,6 +360,10 @@ omni:
     enabled: ${OMNI_KAFKA_ENABLED:false}
     # 演示 Topic（启用时会尝试自动创建）
     demo-topic: ${OMNI_KAFKA_DEMO_TOPIC:omni.demo.events}
+    # 埋点事件 Topic / 死信 Topic（启用 Kafka 时自动创建）
+    analytics-topic: ${OMNI_KAFKA_ANALYTICS_TOPIC:omni.analytics.events}
+    analytics-dlq-topic: ${OMNI_KAFKA_ANALYTICS_DLQ_TOPIC:omni.analytics.events.dlq}
+    analytics-partitions: ${OMNI_KAFKA_ANALYTICS_PARTITIONS:12}
 
   # ---------- Elasticsearch（可选，默认关闭）----------
   elasticsearch:
@@ -368,6 +372,8 @@ omni:
     enabled: ${OMNI_ELASTICSEARCH_ENABLED:false}
     # 演示商品索引名（需与 DemoProductDocument @Document 一致）
     product-index: ${OMNI_ELASTICSEARCH_PRODUCT_INDEX:omni_demo_product}
+    # 埋点明细索引前缀：analytics-events-{envId}-{yyyy.MM.dd}
+    analytics-events-index-prefix: ${OMNI_ELASTICSEARCH_ANALYTICS_PREFIX:analytics-events}
 
   # ---------- Quartz（默认开启；多实例共享 DB 防重复执行）----------
   quartz:

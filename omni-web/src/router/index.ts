@@ -153,6 +153,24 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/open/client/index.vue'),
         meta: { title: '客户端管理', permission: 'open:client:list' },
       },
+      {
+        path: 'analytics/app',
+        name: 'AnalyticsApp',
+        component: () => import('@/views/analytics/app/index.vue'),
+        meta: { title: '应用管理', permission: 'analytics:app:list' },
+      },
+      {
+        path: 'analytics/report',
+        name: 'AnalyticsReport',
+        component: () => import('@/views/analytics/report/index.vue'),
+        meta: { title: '数据报表', permission: 'analytics:report:list' },
+      },
+      {
+        path: 'analytics/event',
+        name: 'AnalyticsEvent',
+        component: () => import('@/views/analytics/event/index.vue'),
+        meta: { title: '事件明细', permission: 'analytics:event:list' },
+      },
     ],
   },
 ]

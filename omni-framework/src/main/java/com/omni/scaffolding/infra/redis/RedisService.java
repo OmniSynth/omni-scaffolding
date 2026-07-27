@@ -347,6 +347,52 @@ public class RedisService {
         return n == null ? 0L : n;
     }
 
+    /**
+     * Hash 字段自增。
+     *
+     * @param key   Redis Key
+     * @param field 字段
+     * @param delta 步长
+     * @return 自增后的值
+     */
+    public long hIncrBy(String key, String field, long delta) {
+        Long v = stringRedisTemplate.opsForHash().increment(key, field, delta);
+        return v == null ? 0L : v;
+    }
+
+    // -------------------------------------------------------------------------
+    // HyperLogLog
+    // -------------------------------------------------------------------------
+
+    /**
+     * HyperLogLog 添加元素。
+     *
+     * @param key     Redis Key
+     * @param values  元素
+     * @return 内部寄存器是否有变更
+     */
+    public boolean pfAdd(String key, String... values) {
+        if (values == null || values.length == 0) {
+            return false;
+        }
+        Long n = stringRedisTemplate.opsForHyperLogLog().add(key, values);
+        return n != null && n > 0L;
+    }
+
+    /**
+     * HyperLogLog 基数估算。
+     *
+     * @param keys 一个或多个 HLL Key
+     * @return 近似基数
+     */
+    public long pfCount(String... keys) {
+        if (keys == null || keys.length == 0) {
+            return 0L;
+        }
+        Long n = stringRedisTemplate.opsForHyperLogLog().size(keys);
+        return n == null ? 0L : n;
+    }
+
     // -------------------------------------------------------------------------
     // 脚本 / SCAN
     // -------------------------------------------------------------------------
