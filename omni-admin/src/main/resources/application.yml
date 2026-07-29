@@ -36,8 +36,8 @@ spring:
     # 关闭 OSIV，避免懒加载把事务拖到 Controller 之外
     open-in-view: false
     hibernate:
-      # 生产/开发均以 Flyway 为准；启动时校验实体与表结构是否一致
-      ddl-auto: validate
+      # Schema 由 JPA 维护：改 Entity 后重启自动建表/补列（不删列、不改类型）
+      ddl-auto: update
     properties:
       hibernate:
         jdbc:
@@ -56,13 +56,6 @@ spring:
           min-idle: 4
           max-wait: 2s
 
-  # ---------- Flyway ----------
-  flyway:
-    enabled: true
-    # 多模块场景用 classpath:；脚本在 omni-admin/src/main/resources/db/migration
-    locations: classpath:db/migration
-    baseline-on-migrate: true
-
   # ---------- 缓存 ----------
   cache:
     type: redis
@@ -78,7 +71,7 @@ spring:
       - com.alibaba.druid.spring.boot3.autoconfigure.DruidDataSourceAutoConfigure
 
   # ---------- 数据源（主从读写分离 + Druid）----------
-  # primary=master：JPA / Flyway / Quartz 默认走主库
+  # primary=master：JPA / Quartz 默认走主库
   # slave：MyBatis *QueryMapper 复杂读走从库（JPA 读仍走主库，避免复制延迟）
   # 单库部署：不要注册与 master 同址的 slave（会再开一整池，启动可多卡十几秒）；
   #           strict=false 时未配置的 slave 会回落 master（见 application-dev / application-test）
@@ -123,9 +116,8 @@ spring:
             enabled: true
             log-slow-sql: true
             slow-sql-millis: 2000
-            # Flyway DDL 等语句 merge 易报解析噪音，关闭即可
             merge-sql: false
-          # Wall 对 Flyway DDL / 部分方言解析不友好，默认关闭；需要时可单独开启并调白名单
+          # Wall 对部分方言解析不友好，默认关闭；需要时可单独开启并调白名单
           wall:
             enabled: false
 
@@ -159,8 +151,8 @@ spring:
     # 任务持久化到 MySQL QRTZ_*，多实例靠 DB 行锁互斥触发
     job-store-type: jdbc
     jdbc:
-      # 禁止 Boot 自动建/删表；表结构只走 Flyway V3
-      initialize-schema: never
+      # 启用 Quartz 时由 Boot 自动建 QRTZ_*（业务表仍由 JPA ddl-auto 维护）
+      initialize-schema: always
     overwrite-existing-jobs: true
     properties:
       org.quartz.scheduler.instanceName: omni-cluster
@@ -401,9 +393,7 @@ logging:
   level:
     root: INFO
     com.omni.scaffolding: INFO
-    # Flyway 执行旧迁移里 TINYINT(1) 时 MySQL 8 刷屏告警（Error 1681），已发布脚本不可改
-    org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor: ERROR
-    # Actuator 指标后处理器与 Flyway 初始化顺序导致的框架噪音
+    # Actuator 指标后处理器初始化顺序导致的框架噪音
     org.springframework.context.support.PostProcessorRegistrationDelegate: ERROR
   pattern:
     # [%X{traceId}] 输出 MDC 中的链路 ID（由 TraceIdFilter 写入）

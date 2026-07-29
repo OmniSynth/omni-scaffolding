@@ -75,9 +75,9 @@ public class RedisService {
     /**
      * 写入字符串并设置 TTL（秒）。
      *
-     * @param key         Redis Key
-     * @param value       值
-     * @param ttlSeconds  过期秒数；≤0 则永不过期
+     * @param key        Redis Key
+     * @param value      值
+     * @param ttlSeconds 过期秒数；≤0 则永不过期
      */
     public void set(String key, String value, long ttlSeconds) {
         if (ttlSeconds > 0) {

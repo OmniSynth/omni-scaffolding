@@ -30,6 +30,7 @@ dist-ssr/
 .pnpm-store/
 
 # Local / temp
+.tools/
 .tmp-jar/
 .tmp/
 temp/

@@ -38,7 +38,7 @@ cd omni-web && npm run build
 | Elasticsearch | `OMNI_ELASTICSEARCH_ENABLED=false`（默认） | 同上 |
 | Quartz | `OMNI_QUARTZ_ENABLED=false` | 可去掉 `omni-quartz` 依赖与菜单 |
 | 代码生成 | 非 prod 才注册；prod 自然不可用 | `modules/tool/gen` |
-| 开放 API | 不用第三方调用时可删 `modules/open`、Flyway V4 菜单与 `OpenApiAuthFilter` 相关配置 | 管理端 `views/open/` |
+| 开放 API | 不用第三方调用时可删 `modules/open`、相关菜单与 `OpenApiAuthFilter` 配置 | 管理端 `views/open/` |
 
 依赖方向仍须：`admin → modules/demo/quartz → framework → common`。
 
@@ -80,14 +80,15 @@ omni:
 
 ## 4. 数据库
 
-- Schema **只**走 Flyway：`omni-admin/src/main/resources/db/migration/`
-- 改表只新增 `V{n}__xxx.sql`，并同步 `src/test/resources/db/migration-h2/`
+- Schema 由 JPA `ddl-auto=update` 维护（改 Entity 后重启）
+- 空库种子：`omni-admin/src/main/resources/db/seed.sql`（`DataSeedRunner` 仅在无用户时执行）
+- 关联表也需有轻量 Entity；Quartz 表由 `initialize-schema=always` 创建
 - 单库开发只注册 `master`，勿配同址 slave
 
 ## 5. 前端
 
 - API 基路径由 `omni-web/src/utils/request.ts` 处理
-- 菜单 `component` 与 Flyway 一致；权限码与 `v-permission` / `@PreAuthorize` 同名
+- 菜单 `component` 与菜单表一致；权限码与 `v-permission` / `@PreAuthorize` 同名
 - 登录加签密钥：`VITE_OMNI_SIGN_SECRET` 与后端 `OMNI_SIGN_SECRET` 一致
 
 ## 6. 自检
@@ -96,7 +97,7 @@ omni:
 [ ] 包名/应用名已替换且能编译
 [ ] 已去掉不需要的 demo / 中间件
 [ ] 生产密钥已外置
-[ ] Flyway + H2 同步
+[ ] Entity / seed 可空库启动
 [ ] CI 绿（`.github/workflows/ci.yml`）
 [ ] 登录：验证码 / 锁定 / 并发设备上限 / 改密策略符合环境预期
 ```

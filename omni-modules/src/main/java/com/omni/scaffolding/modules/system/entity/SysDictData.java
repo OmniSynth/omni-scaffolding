@@ -36,9 +36,9 @@ public class SysDictData extends BaseAuditableEntity {
     private String label;
 
     /**
-     * 存储值。
+     * 存储值（列名 value 为保留字，须引号包裹以便 H2/MySQL ddl-auto）。
      */
-    @Column(nullable = false, length = 128)
+    @Column(name = "`value`", nullable = false, length = 128)
     private String value;
 
     /**

@@ -11,7 +11,8 @@ import lombok.Setter;
 /**
  * 角色实体（JPA）。
  *
- * <p>与用户的多对多关系表 {@code sys_user_role}、与菜单的多对多 {@code sys_role_menu} 由 Flyway 维护；
+ * <p>与用户的多对多关系表 {@code sys_user_role}、与菜单的多对多 {@code sys_role_menu}
+ * 由轻量 Entity + JPA ddl-auto 建表，关联写路径走 MyBatis；
  * 数据范围挂在角色上，用户多角色时取最宽松范围。
  */
 @Getter

@@ -14,7 +14,7 @@ spring:
       # 未配置的数据源名在 strict=false 时回落 primary（见 ReadWriteDataSourceAspect）
       strict: false
       datasource:
-        # 写库（主）；Flyway / JPA / Quartz 走此库
+        # 写库（主）；JPA / Quartz 走此库
         master:
           # openTelemetry=DISABLED：Connector/J 9 默认 PREFERRED，有 OTel API 时会对 IP 做 reverse DNS，单连接可卡数秒
           url: jdbc:mysql://${DB_HOST:192.168.3.10}:${DB_PORT:40785}/${DB_NAME:omni-scaffolding}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false&connectTimeout=3000&socketTimeout=30000&openTelemetry=DISABLED
@@ -30,7 +30,7 @@ spring:
         #   driver-class-name: com.mysql.cj.jdbc.Driver
       druid:
         # 开发只需预热 1 条连接；公共配置 initial-size=5 在远程库上会明显拖慢启动
-        # 勿开 async-init：Flyway/JPA 启动即取连接，异步建连易触发 max-wait 超时
+        # 勿开 async-init：JPA 启动即取连接，异步建连易触发 max-wait 超时
         initial-size: 1
         min-idle: 1
         max-wait: 10000
@@ -51,8 +51,8 @@ spring:
     # 开发环境打印 SQL，便于对照双轨持久化
     show-sql: true
     hibernate:
-      # 仅校验，不自动改表；Schema 变更走 Flyway
-      ddl-auto: validate
+      # 与公共配置一致：改 Entity 后重启自动建表/补列
+      ddl-auto: update
   # Kafka Broker（仅 omni.kafka.enabled=true 时连接）
   kafka:
     bootstrap-servers: ${KAFKA_HOSTS:192.168.6.80}:${KAFKA_PORT:9092}
@@ -60,8 +60,8 @@ spring:
 # Nginx 站点联调时放行浏览器 Origin（可被 OMNI_CORS_ORIGINS 覆盖）
 omni:
   security:
-    # 未设 OMNI_ADMIN_INITIAL_PASSWORD 时保留 Flyway 种子 admin/admin123；
-    # 设了则仅当仍为演示口令时由 AdminPasswordBootstrapInitializer 替换（不改 V1 SQL）
+    # 未设 OMNI_ADMIN_INITIAL_PASSWORD 时保留 seed.sql 演示口令 admin/admin123；
+    # 设了则仅当仍为演示口令时由 AdminPasswordBootstrapInitializer 替换
     bootstrap-admin-password: ${OMNI_ADMIN_INITIAL_PASSWORD:}
     cors:
       allowed-origin-patterns:

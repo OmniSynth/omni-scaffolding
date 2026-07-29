@@ -9,7 +9,7 @@
 
 ## 0. 一句话心智模型
 
-单体多模块 Spring Boot：**写用 JPA（主库）· 复杂读用 MyBatis（从库）· Schema 只走 Flyway · Redis 统一 `RedisService` · API 统一 `ApiResponse` · 权限码进菜单表 · 前端 Vue3 跟后端权限同名。**
+单体多模块 Spring Boot：**写用 JPA（主库）· 复杂读用 MyBatis（从库）· Schema 由 JPA `ddl-auto=update` 维护 · Redis 统一 `RedisService` · API 统一 `ApiResponse` · 权限码进菜单表 · 前端 Vue3 跟后端权限同名。**
 
 禁止把本仓库当成微服务拆分；禁止引入与现有栈冲突的新持久化/安全框架。
 
@@ -23,7 +23,7 @@ omni-framework   # Spring 装配、Security、infra 实现；禁止依赖 omni-m
 omni-modules     # 业务：modules.system / modules.ops / modules.tool.gen
 omni-demo        # 演示；可从 omni-admin 去掉依赖
 omni-quartz      # 可选定时任务
-omni-admin       # 启动入口 + application*.yml + Flyway
+omni-admin       # 启动入口 + application*.yml + db/seed.sql
 omni-web         # Vue3 管理端（独立 npm，不进 Maven）
 ```
 
@@ -38,7 +38,7 @@ omni-admin → omni-modules / omni-demo / omni-quartz → omni-framework → omn
 | `omni-common` | `ApiResponse`、`ErrorCode`、`BusinessException`、`BaseAuditableEntity`、`IdGenerator`、缓存/`RedisKeys`、文件 SPI、通知 SPI、纯工具 |
 | `omni-framework` | Security/JWT、**`RedisService`**、限流、锁、Druid/读写切面、Local/MinIO/OSS 实现、全局异常、Jackson 扩展、开放 API 过滤器 |
 | `omni-modules` | 具体业务 Controller/Service/Entity/Mapper/DTO（含 `modules.open`） |
-| `omni-admin` | 仅启动类、配置、`db/migration`、测试 profile |
+| `omni-admin` | 仅启动类、配置、`db/seed.sql`、测试 profile |
 
 包名：`com.omni.scaffolding...`。业务包在 `com.omni.scaffolding.modules.<域>.*`。
 
@@ -48,16 +48,17 @@ omni-admin → omni-modules / omni-demo / omni-quartz → omni-framework → omn
 
 以「岗位 Post」为蓝本，新增类似 CRUD 时按顺序做：
 
-### A. 数据库（必须）
+### A. 数据库 / Schema（必须）
 
-1. 新脚本：`omni-admin/src/main/resources/db/migration/V{n}__xxx.sql`（**禁止改已发布的 V1/V2…**）
-2. 同步 H2 测试脚本：`omni-admin/src/test/resources/db/migration-h2/`（同版本语义）
+1. 新增或修改 JPA Entity（继承 `BaseAuditableEntity`）；重启后由 `ddl-auto=update` 建表/补列
+2. **仅 MyBatis 使用的关联表**也要有轻量 `@Entity`（如 `SysUserRole`），否则 update 建不出表
 3. 表字段惯例：
    - 主键 `id` BIGINT（业务侧用 `IdGenerator.nextId()`，不用 DB 自增）
    - `created_at` / `updated_at` / `version`（对齐 `BaseAuditableEntity`）
    - 逻辑删除 `deleted` TINYINT：`0` 正常 / `1` 删除
-4. 菜单 + 按钮权限：`INSERT INTO sys_menu (...)`，并给 ADMIN 角色授权（对照 V1/V2 写法）
+4. 菜单 + 按钮权限：优先在管理端「菜单管理」录入；若需空库默认数据，追加到 [`omni-admin/.../db/seed.sql`](omni-admin/src/main/resources/db/seed.sql)（仅空库执行一次）并为 ADMIN 写 `sys_role_menu`
 5. 权限码格式：`{域}:{资源}:{动作}`，如 `system:post:query|add|edit|remove|export`
+6. `update` **不会**可靠删列/改类型；破坏性变更需手工 SQL
 
 ### B. 后端（`omni-modules`）
 
@@ -81,7 +82,7 @@ DTO **按聚合分子包**（已有：`dto.user` / `dto.role` / `dto.post` / `dt
 1. `src/api/<域>/xxx.ts` — 用 `@/utils/request` 的 `getData/postData/putData/deleteData`
 2. `src/views/<域>/xxx/index.vue` — Element Plus + `<script setup>`
 3. `src/types/api.ts` — 补类型（与后端 View 字段对齐，驼峰）
-4. 菜单 `component` 路径与 Flyway 一致，如 `system/post/index`
+4. 菜单 `component` 路径与菜单表一致，如 `system/post/index`
 5. 按钮用 `v-permission="'system:post:add'"`（与 `perms` 一致）
 
 ### D. 验证
@@ -124,7 +125,7 @@ DTO **按聚合分子包**（已有：`dto.user` / `dto.role` / `dto.post` / `dt
 
 - 禁止用 JPA Entity 直接当复杂列表 DTO 返回（用 `*View`）
 - 禁止在 MyBatis 里更新审计字段替代 JPA 写主路径（除非明确是日志类物理删除）
-- 禁止 `ddl-auto=update`；Schema **只** Flyway
+- 禁止重新引入 Flyway/Liquibase 作为 Schema 主路径；业务表以 Entity + `ddl-auto=update` 为准
 - 单库开发：**不要**注册与 master 同址的 slave（会双池拖慢启动）；`strict=false` 时缺省回落 master
 
 ---
@@ -252,12 +253,13 @@ boolean existsByCodeAndDeleted(String code, Integer deleted);
 |----|----------|
 | `save` 后立刻插关联表 | `saveAndFlush` |
 | 所有 `*QueryMapper` 方法都切从库 | 写方法留主库；读方法才切 slave |
-| 改旧 Flyway 脚本 | 只新增 `V{n+1}__...sql`，并同步 H2 |
+| 关联表无 Entity，空库缺表 | 为 `sys_user_role` 等补轻量 `@Entity`，靠 ddl-auto 建表 |
+| 只改表结构忘菜单 | 菜单管理 UI 录入，或追加 `db/seed.sql`（仅空库生效） |
 | DTO 平铺在 `dto` 根包 | 按聚合分子包 |
 | framework 依赖 modules | 禁止；SPI 放 common，实现放 framework |
 | 业务直接 `StringRedisTemplate` | 注入 `RedisService`；复杂运维才用 `template()` |
 | 新模块放错 Maven | 业务进 `omni-modules`，不要新建微服务模块除非用户明确要求 |
-| 前端 path 与菜单 component 不一致 | 与 Flyway `component` 字段对齐 |
+| 前端 path 与菜单 component 不一致 | 与菜单表 `component` 字段对齐 |
 | 为 VT 把连接池开到很大 | 按 DB `max_connections` 与实例数核算 |
 
 ---
@@ -265,7 +267,7 @@ boolean existsByCodeAndDeleted(String code, Integer deleted);
 ## 12. 给 AI 的工作流程建议
 
 1. **先定位模板**：`Post*` / `Config*` / `User*`（含关联）三选一对照  
-2. **列出文件清单** 再改，避免漏 Flyway / 菜单 / 前端权限  
+2. **列出文件清单** 再改，避免漏 Entity / 菜单 / 前端权限  
 3. **编译**：`mvn -pl omni-admin -am compile -DskipTests`  
 4. **说明**：用中文向用户简述改了什么、如何验证  
 5. **提交**：仅在用户明确要求时 `git commit`；不要擅自 push  
@@ -273,12 +275,12 @@ boolean existsByCodeAndDeleted(String code, Integer deleted);
 开始任务前可用自检：
 
 ```text
-[ ] Flyway + H2 迁移
+[ ] Entity（含关联表）+ ddl-auto 可建表
 [ ] Entity + Repository + QueryMapper/XML
 [ ] DTO 分包 + Service（saveAndFlush）+ Controller（权限/限流/OperLog）
-[ ] 菜单权限 + ADMIN 授权
+[ ] 菜单权限 + ADMIN 授权（UI 或 seed.sql）
 [ ] 前端 api + view + types + v-permission
-[ ] 未引入反向依赖 / 未改已发布迁移
+[ ] 未引入反向依赖 / 未重新引入 Flyway
 ```
 
 ---

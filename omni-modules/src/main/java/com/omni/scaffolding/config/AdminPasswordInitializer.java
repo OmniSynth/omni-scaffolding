@@ -16,7 +16,7 @@ import org.springframework.util.StringUtils;
 import java.util.List;
 
 /**
- * 开发便利：确保演示账号密码与 Flyway V1 种子一致（明文 {@code admin123}）。
+ * 开发便利：确保演示账号密码与 seed.sql 种子一致（明文 {@code admin123}）。
  *
  * <p>在 {@link AdminPasswordBootstrapInitializer} 之前执行。若已配置
  * {@code omni.security.bootstrap-admin-password}，则<strong>不改写 admin</strong>，
@@ -29,10 +29,14 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AdminPasswordInitializer implements ApplicationRunner {
 
-    /** 先于 {@link AdminPasswordBootstrapInitializer} */
+    /**
+     * 先于 {@link AdminPasswordBootstrapInitializer}
+     */
     public static final int ORDER = 100;
 
-    /** 与 V1__init_schema.sql 中 password_hash 对应的明文 */
+    /**
+     * 与 db/seed.sql 中 password_hash 对应的明文
+     */
     private static final String DEMO_PASSWORD = "admin123";
 
     private static final List<String> DEMO_USERS = List.of("admin", "rd_mgr", "sales1", "rd_dev");
@@ -58,7 +62,7 @@ public class AdminPasswordInitializer implements ApplicationRunner {
         if (!passwordEncoder.matches(DEMO_PASSWORD, user.getPasswordHash())) {
             user.setPasswordHash(passwordEncoder.encode(DEMO_PASSWORD));
             userRepository.saveAndFlush(user);
-            log.info("已将用户 {} 密码对齐为 Flyway 演示口令 admin123", user.getUsername());
+            log.info("已将用户 {} 密码对齐为演示口令 admin123", user.getUsername());
         }
     }
 }

@@ -58,7 +58,7 @@ public final class AesUtils {
      * AES-GCM 加密，返回 Base64(IV + ciphertext)。
      *
      * @param plainText 明文
-     * @param key      16/24/32 字节密钥（UTF-8）
+     * @param key       16/24/32 字节密钥（UTF-8）
      * @return Base64 密文
      */
     public static String encryptGcm(String plainText, String key) {
@@ -149,7 +149,7 @@ public final class AesUtils {
      * AES-CBC 加密，返回 Base64(IV + ciphertext)。兼容旧系统时使用。
      *
      * @param plainText 明文
-     * @param key      16/24/32 字节密钥（UTF-8）
+     * @param key       16/24/32 字节密钥（UTF-8）
      * @return Base64 密文
      */
     public static String encryptCbc(String plainText, String key) {

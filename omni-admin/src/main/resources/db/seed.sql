@@ -1,101 +1,18 @@
-CREATE TABLE sys_user (
-    id              BIGINT PRIMARY KEY,
-    username        VARCHAR(64)  NOT NULL UNIQUE,
-    password_hash   VARCHAR(255) NOT NULL,
-    nickname        VARCHAR(64)  NOT NULL,
-    real_name       VARCHAR(64),
-    mobile          VARCHAR(32),
-    email           VARCHAR(128),
-    gender          VARCHAR(16)  NOT NULL DEFAULT 'UNKNOWN',
-    avatar          VARCHAR(512),
-    dept_id         BIGINT       NOT NULL,
-    enabled         BOOLEAN      NOT NULL DEFAULT TRUE,
-    deleted         INT          NOT NULL DEFAULT 0,
-    created_at      TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at      TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    version         BIGINT       NOT NULL DEFAULT 0
-);
+-- Omni empty-DB seed (INSERT only). Tables are created by JPA ddl-auto=update.
+-- Executed once by DataSeedRunner when sys_user has no rows.
 
-CREATE TABLE sys_role (
-    id          BIGINT PRIMARY KEY,
-    code        VARCHAR(64)  NOT NULL UNIQUE,
-    name        VARCHAR(64)  NOT NULL,
-    data_scope  VARCHAR(32)  NOT NULL DEFAULT 'SELF',
-    status      BOOLEAN      NOT NULL DEFAULT TRUE,
-    deleted     INT          NOT NULL DEFAULT 0,
-    created_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    version     BIGINT       NOT NULL DEFAULT 0
-);
-
-CREATE TABLE sys_user_role (
-    user_id BIGINT NOT NULL,
-    role_id BIGINT NOT NULL,
-    PRIMARY KEY (user_id, role_id)
-);
-
-CREATE TABLE demo_product (
-    id          BIGINT PRIMARY KEY,
-    sku         VARCHAR(64)  NOT NULL UNIQUE,
-    name        VARCHAR(128) NOT NULL,
-    category    VARCHAR(64)  NOT NULL,
-    price_cents BIGINT       NOT NULL,
-    stock       INT          NOT NULL DEFAULT 0,
-    status      VARCHAR(32)  NOT NULL DEFAULT 'ACTIVE',
-    deleted     INT          NOT NULL DEFAULT 0,
-    created_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    version     BIGINT       NOT NULL DEFAULT 0
-);
-
-INSERT INTO sys_user (id, username, password_hash, nickname, real_name, mobile, email, gender, avatar, dept_id, enabled, deleted, created_at, updated_at, version)
-VALUES (1, 'admin', '$2a$10$7JB720yubVSZvUI0rEqK/.VqGOZTH.ulu33dHOiBE8ByOhJIrdAu2', 'Administrator', '系统管理员', '13800000001', 'admin@omni.local', 'MALE', NULL, 1, TRUE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0);
+INSERT INTO sys_user (id, username, password_hash, nickname, real_name, mobile, email, gender, avatar_file_id, dept_id, enabled, must_change_pwd, pwd_changed_at, deleted, created_at, updated_at, version)
+VALUES (1, 'admin', '$2a$10$7JB720yubVSZvUI0rEqK/.VqGOZTH.ulu33dHOiBE8ByOhJIrdAu2', 'Administrator', '系统管理员', '13800000001', 'admin@omni.local', 'MALE', NULL, 1, TRUE, FALSE, NULL, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0);
 
 INSERT INTO sys_role (id, code, name, data_scope, status, deleted, created_at, updated_at, version)
 VALUES (1, 'ADMIN', 'Administrator', 'ALL', TRUE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0);
 
 INSERT INTO sys_user_role (user_id, role_id) VALUES (1, 1);
+
 INSERT INTO demo_product (id, sku, name, category, price_cents, stock, status, deleted, created_at, updated_at, version)
 VALUES
     (1001, 'SKU-BOOK-001', 'Java Concurrency in Practice', 'BOOK', 5999, 100, 'ACTIVE', 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
     (1002, 'SKU-BOOK-002', 'Effective Java', 'BOOK', 4999, 80, 'ACTIVE', 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0);
-
-CREATE TABLE sys_dept (
-    id          BIGINT PRIMARY KEY,
-    parent_id   BIGINT       NOT NULL DEFAULT 0,
-    name        VARCHAR(64)  NOT NULL,
-    sort        INT          NOT NULL DEFAULT 0,
-    ancestors   VARCHAR(512) NOT NULL DEFAULT '0',
-    status      BOOLEAN      NOT NULL DEFAULT TRUE,
-    deleted     INT          NOT NULL DEFAULT 0,
-    created_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    version     BIGINT       NOT NULL DEFAULT 0
-);
-
-CREATE TABLE sys_menu (
-    id          BIGINT PRIMARY KEY,
-    parent_id   BIGINT       NOT NULL DEFAULT 0,
-    type        VARCHAR(16)  NOT NULL,
-    name        VARCHAR(64)  NOT NULL,
-    path        VARCHAR(128) NULL,
-    component   VARCHAR(128) NULL,
-    icon        VARCHAR(64)  NULL,
-    perms       VARCHAR(128) NULL,
-    sort        INT          NOT NULL DEFAULT 0,
-    visible     BOOLEAN      NOT NULL DEFAULT TRUE,
-    status      BOOLEAN      NOT NULL DEFAULT TRUE,
-    deleted     INT          NOT NULL DEFAULT 0,
-    created_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    version     BIGINT       NOT NULL DEFAULT 0
-);
-
-CREATE TABLE sys_role_menu (
-    role_id BIGINT NOT NULL,
-    menu_id BIGINT NOT NULL,
-    PRIMARY KEY (role_id, menu_id)
-);
 
 INSERT INTO sys_dept (id, parent_id, name, sort, ancestors, status, deleted, created_at, updated_at, version)
 VALUES
@@ -136,43 +53,22 @@ VALUES
 INSERT INTO sys_role_menu (role_id, menu_id)
 SELECT 1, id FROM sys_menu WHERE deleted = 0;
 
-INSERT INTO sys_role (id, code, name, data_scope, deleted, created_at, updated_at, version)
+INSERT INTO sys_role (id, code, name, data_scope, status, deleted, created_at, updated_at, version)
 VALUES
-    (2, 'RD_MANAGER', '研发经理', 'DEPT_AND_CHILD', 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
-    (3, 'SALES', '销售员', 'SELF', 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0);
+    (2, 'RD_MANAGER', '研发经理', 'DEPT_AND_CHILD', TRUE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+    (3, 'SALES', '销售员', 'SELF', TRUE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0);
 
 INSERT INTO sys_role_menu (role_id, menu_id) VALUES
     (2, 1), (2, 10), (2, 11), (2, 12), (2, 13),
     (3, 1), (3, 10), (3, 11);
 
-INSERT INTO sys_user (id, username, password_hash, nickname, real_name, mobile, email, gender, avatar, dept_id, enabled, deleted, created_at, updated_at, version)
+INSERT INTO sys_user (id, username, password_hash, nickname, real_name, mobile, email, gender, avatar_file_id, dept_id, enabled, must_change_pwd, pwd_changed_at, deleted, created_at, updated_at, version)
 VALUES
-    (2, 'rd_mgr', '$2a$10$7JB720yubVSZvUI0rEqK/.VqGOZTH.ulu33dHOiBE8ByOhJIrdAu2', '研发经理', '研发经理', '13800000002', 'rd_mgr@omni.local', 'MALE', NULL, 2, TRUE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
-    (3, 'sales1', '$2a$10$7JB720yubVSZvUI0rEqK/.VqGOZTH.ulu33dHOiBE8ByOhJIrdAu2', '销售甲', '销售甲', '13800000003', 'sales1@omni.local', 'FEMALE', NULL, 3, TRUE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
-    (4, 'rd_dev', '$2a$10$7JB720yubVSZvUI0rEqK/.VqGOZTH.ulu33dHOiBE8ByOhJIrdAu2', '研发开发', '研发开发', '13800000004', 'rd_dev@omni.local', 'MALE', NULL, 2, TRUE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0);
+    (2, 'rd_mgr', '$2a$10$7JB720yubVSZvUI0rEqK/.VqGOZTH.ulu33dHOiBE8ByOhJIrdAu2', '研发经理', '研发经理', '13800000002', 'rd_mgr@omni.local', 'MALE', NULL, 2, TRUE, FALSE, NULL, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+    (3, 'sales1', '$2a$10$7JB720yubVSZvUI0rEqK/.VqGOZTH.ulu33dHOiBE8ByOhJIrdAu2', '销售甲', '销售甲', '13800000003', 'sales1@omni.local', 'FEMALE', NULL, 3, TRUE, FALSE, NULL, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+    (4, 'rd_dev', '$2a$10$7JB720yubVSZvUI0rEqK/.VqGOZTH.ulu33dHOiBE8ByOhJIrdAu2', '研发开发', '研发开发', '13800000004', 'rd_dev@omni.local', 'MALE', NULL, 2, TRUE, FALSE, NULL, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0);
 
 INSERT INTO sys_user_role (user_id, role_id) VALUES (2, 2), (3, 3), (4, 3);
-
-CREATE TABLE sys_post (
-    id          BIGINT PRIMARY KEY,
-    code        VARCHAR(64)  NOT NULL UNIQUE,
-    name        VARCHAR(64)  NOT NULL,
-    sort        INT          NOT NULL DEFAULT 0,
-    status      BOOLEAN      NOT NULL DEFAULT TRUE,
-    deleted     INT          NOT NULL DEFAULT 0,
-    created_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    version     BIGINT       NOT NULL DEFAULT 0
-);
-
-CREATE TABLE sys_user_post (
-    user_id BIGINT NOT NULL,
-    post_id BIGINT NOT NULL,
-    PRIMARY KEY (user_id, post_id)
-);
-
-CREATE UNIQUE INDEX uk_sys_user_mobile ON sys_user (mobile);
-CREATE UNIQUE INDEX uk_sys_user_email ON sys_user (email);
 
 INSERT INTO sys_post (id, code, name, sort, status, deleted, created_at, updated_at, version)
 VALUES
@@ -192,36 +88,6 @@ VALUES
 
 INSERT INTO sys_role_menu (role_id, menu_id)
 VALUES (1, 50), (1, 51), (1, 52), (1, 53), (1, 54);
-
-CREATE TABLE sys_login_log (
-    id          BIGINT PRIMARY KEY,
-    user_id     BIGINT,
-    username    VARCHAR(64)  NOT NULL,
-    ip          VARCHAR(64),
-    user_agent  VARCHAR(512),
-    status      VARCHAR(16)  NOT NULL,
-    message     VARCHAR(255),
-    trace_id    VARCHAR(64),
-    login_time  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE sys_oper_log (
-    id              BIGINT PRIMARY KEY,
-    user_id         BIGINT,
-    username        VARCHAR(64),
-    module          VARCHAR(64),
-    action          VARCHAR(64),
-    method          VARCHAR(200),
-    request_uri     VARCHAR(255),
-    request_method  VARCHAR(16),
-    ip              VARCHAR(64),
-    status          VARCHAR(16)   NOT NULL,
-    error_msg       VARCHAR(1000),
-    cost_ms         INT,
-    params          VARCHAR(2000),
-    trace_id        VARCHAR(64),
-    oper_time       TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
 
 INSERT INTO sys_menu (id, parent_id, type, name, path, component, icon, perms, sort, visible, status, deleted, created_at, updated_at, version)
 VALUES
@@ -245,38 +111,6 @@ VALUES
 
 INSERT INTO sys_role_menu (role_id, menu_id)
 VALUES (1, 16), (1, 25), (1, 35), (1, 55);
-
-CREATE TABLE sys_dict_type (
-    id          BIGINT PRIMARY KEY,
-    code        VARCHAR(64)  NOT NULL UNIQUE,
-    name        VARCHAR(64)  NOT NULL,
-    remark      VARCHAR(255),
-    sort        INT          NOT NULL DEFAULT 0,
-    status      BOOLEAN      NOT NULL DEFAULT TRUE,
-    deleted     INT          NOT NULL DEFAULT 0,
-    created_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    version     BIGINT       NOT NULL DEFAULT 0
-);
-
-CREATE TABLE sys_dict_data (
-    id           BIGINT PRIMARY KEY,
-    type_code    VARCHAR(64)  NOT NULL,
-    label        VARCHAR(128) NOT NULL,
-    `value`      VARCHAR(128) NOT NULL,
-    sort         INT          NOT NULL DEFAULT 0,
-    css_class    VARCHAR(64),
-    default_flag BOOLEAN      NOT NULL DEFAULT FALSE,
-    status       BOOLEAN      NOT NULL DEFAULT TRUE,
-    remark       VARCHAR(255),
-    deleted      INT          NOT NULL DEFAULT 0,
-    created_at   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    version      BIGINT       NOT NULL DEFAULT 0
-);
-
-CREATE INDEX idx_dict_data_type ON sys_dict_data (type_code);
-CREATE INDEX idx_dict_data_type_value ON sys_dict_data (type_code, `value`);
 
 INSERT INTO sys_dict_type (id, code, name, remark, sort, status, deleted, created_at, updated_at, version)
 VALUES
@@ -306,23 +140,6 @@ VALUES
 INSERT INTO sys_role_menu (role_id, menu_id)
 VALUES (1, 60), (1, 61), (1, 62), (1, 63), (1, 64), (1, 65);
 
-CREATE TABLE sys_config (
-    id           BIGINT PRIMARY KEY,
-    config_key   VARCHAR(128)  NOT NULL,
-    config_name  VARCHAR(128)  NOT NULL,
-    config_value VARCHAR(2000),
-    remark       VARCHAR(255),
-    sort         INT           NOT NULL DEFAULT 0,
-    status       BOOLEAN       NOT NULL DEFAULT TRUE,
-    builtin      BOOLEAN       NOT NULL DEFAULT FALSE,
-    deleted      INT           NOT NULL DEFAULT 0,
-    created_at   TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at   TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    version      BIGINT        NOT NULL DEFAULT 0
-);
-
-CREATE INDEX idx_sys_config_key ON sys_config (config_key);
-
 INSERT INTO sys_config (id, config_key, config_name, config_value, remark, sort, status, builtin, deleted, created_at, updated_at, version)
 VALUES
     (1, 'sys.account.initPassword', '用户初始密码', 'Admin@123', '新建用户或重置密码时的默认明文密码提示值', 1, TRUE, TRUE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
@@ -349,33 +166,6 @@ VALUES
 
 INSERT INTO sys_role_menu (role_id, menu_id)
 VALUES (1, 80), (1, 81), (1, 82);
-
-CREATE TABLE sys_notice (
-    id            BIGINT PRIMARY KEY,
-    title         VARCHAR(200)  NOT NULL,
-    content       VARCHAR(4000) NOT NULL,
-    type          VARCHAR(16)   NOT NULL DEFAULT 'NOTICE',
-    status        BOOLEAN       NOT NULL DEFAULT TRUE,
-    publisher_id  BIGINT,
-    publish_time  TIMESTAMP,
-    deleted       INT           NOT NULL DEFAULT 0,
-    created_at    TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at    TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    version       BIGINT        NOT NULL DEFAULT 0
-);
-
-CREATE INDEX idx_sys_notice_status ON sys_notice (status);
-CREATE INDEX idx_sys_notice_publish_time ON sys_notice (publish_time);
-
-CREATE TABLE sys_notice_read (
-    id          BIGINT PRIMARY KEY,
-    notice_id   BIGINT      NOT NULL,
-    user_id     BIGINT      NOT NULL,
-    read_time   TIMESTAMP   NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE UNIQUE INDEX uk_notice_user ON sys_notice_read (notice_id, user_id);
-CREATE INDEX idx_notice_read_user ON sys_notice_read (user_id);
 
 INSERT INTO sys_menu (id, parent_id, type, name, path, component, icon, perms, sort, visible, status, deleted, created_at, updated_at, version)
 VALUES
@@ -424,42 +214,6 @@ VALUES
 INSERT INTO sys_role_menu (role_id, menu_id)
 VALUES (1, 160), (1, 161), (1, 162), (1, 163);
 
-CREATE TABLE sys_job (
-    id               BIGINT PRIMARY KEY,
-    job_name         VARCHAR(128)  NOT NULL,
-    job_group        VARCHAR(64)   NOT NULL DEFAULT 'omni-job',
-    invoke_target    VARCHAR(255)  NOT NULL,
-    job_params       VARCHAR(2000),
-    cron_expression  VARCHAR(64)   NOT NULL,
-    misfire_policy   INT           NOT NULL DEFAULT 0,
-    concurrent       BOOLEAN       NOT NULL DEFAULT FALSE,
-    status           BOOLEAN       NOT NULL DEFAULT TRUE,
-    remark           VARCHAR(255),
-    deleted          INT           NOT NULL DEFAULT 0,
-    created_at       TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at       TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    version          BIGINT        NOT NULL DEFAULT 0
-);
-
-CREATE INDEX idx_sys_job_name ON sys_job (job_name);
-CREATE INDEX idx_sys_job_status ON sys_job (status);
-
-CREATE TABLE sys_job_log (
-    id               BIGINT PRIMARY KEY,
-    job_id           BIGINT        NOT NULL,
-    job_name         VARCHAR(128)  NOT NULL,
-    invoke_target    VARCHAR(255)  NOT NULL,
-    job_params       VARCHAR(2000),
-    status           BOOLEAN       NOT NULL,
-    message          VARCHAR(2000),
-    start_time       TIMESTAMP     NOT NULL,
-    end_time         TIMESTAMP,
-    cost_ms          BIGINT
-);
-
-CREATE INDEX idx_sys_job_log_job ON sys_job_log (job_id);
-CREATE INDEX idx_sys_job_log_start ON sys_job_log (start_time);
-
 INSERT INTO sys_menu (id, parent_id, type, name, path, component, icon, perms, sort, visible, status, deleted, created_at, updated_at, version)
 VALUES
     (88, 1, 'MENU', '定时任务', 'job', 'system/job/index', 'Timer', 'system:job:list', 9, TRUE, TRUE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
@@ -471,20 +225,6 @@ VALUES
 
 INSERT INTO sys_role_menu (role_id, menu_id)
 VALUES (1, 88), (1, 89), (1, 90), (1, 91), (1, 92), (1, 93);
-
-CREATE TABLE sys_ip_whitelist (
-    id           BIGINT PRIMARY KEY,
-    ip_addr      VARCHAR(64)   NOT NULL,
-    remark       VARCHAR(255),
-    status       BOOLEAN       NOT NULL DEFAULT TRUE,
-    deleted      INT           NOT NULL DEFAULT 0,
-    created_at   TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at   TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    version      BIGINT        NOT NULL DEFAULT 0
-);
-
-CREATE UNIQUE INDEX uk_sys_ip_whitelist_ip ON sys_ip_whitelist (ip_addr);
-CREATE INDEX idx_sys_ip_whitelist_status ON sys_ip_whitelist (status);
 
 INSERT INTO sys_ip_whitelist (id, ip_addr, remark, status, deleted, created_at, updated_at, version)
 VALUES
@@ -523,3 +263,45 @@ VALUES
 
 INSERT INTO sys_role_menu (role_id, menu_id)
 VALUES (1, 400), (1, 410), (1, 411), (1, 412), (1, 413);
+
+INSERT INTO sys_menu (id, parent_id, type, name, path, component, icon, perms, sort, visible, status, deleted, created_at, updated_at, version)
+VALUES
+    (110, 1, 'MENU', '文件管理', 'file', 'system/file/index', 'FolderOpened', 'system:file:list', 11, TRUE, TRUE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+    (111, 110, 'BUTTON', '文件查询', NULL, NULL, NULL, 'system:file:query', 1, TRUE, TRUE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+    (112, 110, 'BUTTON', '文件上传', NULL, NULL, NULL, 'system:file:upload', 2, TRUE, TRUE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+    (113, 110, 'BUTTON', '文件删除', NULL, NULL, NULL, 'system:file:remove', 3, TRUE, TRUE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0);
+
+INSERT INTO sys_role_menu (role_id, menu_id)
+VALUES (1, 110), (1, 111), (1, 112), (1, 113);
+
+INSERT INTO open_api_endpoint (id, code, name, http_method, path_pattern, remark, status, deleted, created_at, updated_at, version)
+VALUES (1, 'open.demo.ping', '开放演示 Ping', 'GET', '/api/open/demo/ping', '脚手架演示接口', TRUE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0);
+
+INSERT INTO sys_menu (id, parent_id, type, name, path, component, icon, perms, sort, visible, status, deleted, created_at, updated_at, version)
+VALUES
+    (500, 0, 'DIR', '开放管理', '/open', NULL, 'Key', NULL, 4, TRUE, TRUE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+    (510, 500, 'MENU', '接口目录', 'endpoint', 'open/endpoint/index', 'Link', 'open:endpoint:list', 1, TRUE, TRUE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+    (511, 510, 'BUTTON', '接口查询', NULL, NULL, NULL, 'open:endpoint:query', 1, TRUE, TRUE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+    (512, 510, 'BUTTON', '接口新增', NULL, NULL, NULL, 'open:endpoint:add', 2, TRUE, TRUE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+    (513, 510, 'BUTTON', '接口修改', NULL, NULL, NULL, 'open:endpoint:edit', 3, TRUE, TRUE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+    (514, 510, 'BUTTON', '接口删除', NULL, NULL, NULL, 'open:endpoint:remove', 4, TRUE, TRUE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+    (520, 500, 'MENU', '客户端管理', 'client', 'open/client/index', 'Avatar', 'open:client:list', 2, TRUE, TRUE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+    (521, 520, 'BUTTON', '客户端查询', NULL, NULL, NULL, 'open:client:query', 1, TRUE, TRUE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+    (522, 520, 'BUTTON', '客户端新增', NULL, NULL, NULL, 'open:client:add', 2, TRUE, TRUE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+    (523, 520, 'BUTTON', '客户端修改', NULL, NULL, NULL, 'open:client:edit', 3, TRUE, TRUE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+    (524, 520, 'BUTTON', '客户端删除', NULL, NULL, NULL, 'open:client:remove', 4, TRUE, TRUE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+    (525, 520, 'BUTTON', '重置密钥', NULL, NULL, NULL, 'open:client:resetKey', 5, TRUE, TRUE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0);
+
+INSERT INTO sys_role_menu (role_id, menu_id)
+VALUES
+    (1, 500), (1, 510), (1, 511), (1, 512), (1, 513), (1, 514),
+    (1, 520), (1, 521), (1, 522), (1, 523), (1, 524), (1, 525);
+
+INSERT INTO sys_config (id, config_key, config_name, config_value, remark, sort, status, builtin, deleted, created_at, updated_at, version)
+VALUES
+    (6, 'sys.security.session-limit.enabled', '并发登录限制开关', 'true',
+     '是否限制同账号同时在线设备数；true 开启，false 关闭。关闭或 max-devices≤0 时不限制',
+     5, TRUE, TRUE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+    (7, 'sys.security.session-limit.max-devices', '最大同时在线设备数', '3',
+     '每用户最大同时在线设备数；超限踢最旧会话。整数，≤0 表示不限制',
+     6, TRUE, TRUE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0);

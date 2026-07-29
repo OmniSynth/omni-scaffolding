@@ -18,7 +18,7 @@ import java.util.List;
  * 按配置/环境变量初始化 admin 登录密码（部署可自定义）。
  *
  * <p>读取 {@code omni.security.bootstrap-admin-password}（通常由
- * {@code OMNI_ADMIN_INITIAL_PASSWORD} 注入）。未配置则跳过，保留 Flyway V1 种子
+ * {@code OMNI_ADMIN_INITIAL_PASSWORD} 注入）。未配置则跳过，保留 seed.sql 演示口令
  * （明文 {@code admin123}）。
  *
  * <p>仅当库中密码仍为演示口令时替换（{@code admin123} / 历史错误种子 {@code 123456}），
@@ -32,10 +32,14 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AdminPasswordBootstrapInitializer implements ApplicationRunner {
 
-    /** 晚于 {@link AdminPasswordInitializer}，避免被改回 admin123 */
+    /**
+     * 晚于 {@link AdminPasswordInitializer}，避免被改回 admin123
+     */
     public static final int ORDER = 200;
 
-    /** 与 V1 种子及历史错误种子对应的明文 */
+    /**
+     * 与 V1 种子及历史错误种子对应的明文
+     */
     private static final List<String> DEMO_PASSWORDS = List.of("admin123", "123456");
 
     private final SysUserRepository userRepository;
@@ -93,7 +97,7 @@ public class AdminPasswordBootstrapInitializer implements ApplicationRunner {
 
                 ========== [部署异常] 未找到 admin 用户 ==========
                 库中无 username=admin 且 deleted=0 的账号，无法完成密码 bootstrap。
-                请检查 Flyway 是否执行、DB_NAME 是否连对。
+                请检查 DataSeedRunner / db/seed.sql 是否执行、DB_NAME 是否连对。
                 ================================================
                 """));
     }

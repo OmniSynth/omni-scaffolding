@@ -48,7 +48,8 @@ spring:
   jpa:
     show-sql: false
     hibernate:
-      ddl-auto: validate
+      # Schema 由 JPA 维护（与公共配置一致）
+      ddl-auto: update
 
 omni:
   security:
@@ -82,5 +83,4 @@ logging:
     # 生产默认收敛日志量；业务包保留 INFO
     root: WARN
     com.omni.scaffolding: INFO
-    org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor: ERROR
     org.springframework.context.support.PostProcessorRegistrationDelegate: ERROR

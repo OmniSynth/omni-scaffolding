@@ -118,7 +118,7 @@ public class AuthService {
         }
 
         loginLockService.clearFailures(username);
-        // 登录前失效动态权限缓存，避免 Flyway/后台改菜单后仍命中旧权限导致 403
+        // 登录前失效动态权限缓存，避免 seed/后台改菜单后仍命中旧权限导致 403
         permissionCacheEvictor.evictUser(user.getId());
         List<String> roles = userQueryMapper.findRoleCodesByUserId(user.getId());
         List<String> permissions = userQueryMapper.findPermissionCodesByUserId(user.getId());

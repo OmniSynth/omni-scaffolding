@@ -28,7 +28,7 @@ Java 21 + Spring Boot 3.4 单体脚手架，面向高并发、高可用业务场
 |------|------|
 | Runtime | Java 21 LTS + Virtual Threads |
 | Framework | Spring Boot 3.4 / Spring MVC |
-| Persistence | Spring Data JPA + MyBatis-Plus + MySQL 8 + Flyway + dynamic-datasource（主从） |
+| Persistence | Spring Data JPA + MyBatis-Plus + MySQL 8 + dynamic-datasource（主从） |
 | Cache / Lock | Redis 7 |
 | Object Storage | Local / MinIO / 可插拔 OSS（默认 Local） |
 | Messaging | Kafka（可选，默认关闭 `omni.kafka.enabled=false`） |
@@ -53,7 +53,7 @@ omni-scaffolding/                 # 父 POM（packaging=pom）
 ├── omni-modules                  # 业务模块：system / open（开放 API）/ ops / tool.gen
 ├── omni-demo                     # 双轨持久化 / Kafka / ES 演示（可从 omni-admin 去掉依赖）
 ├── omni-quartz                   # Quartz JDBC 集群定时任务
-├── omni-admin                    # 启动入口 + application.yml + Flyway + fat jar
+├── omni-admin                    # 启动入口 + application.yml + db/seed.sql + fat jar
 ├── omni-web                      # Vue3 管理端（Vite，独立于 Maven）
 ├── AGENTS.md                     # AI / 协作者开发规范
 └── .cursor/rules/                # Cursor 规则（指向 AGENTS.md 要点）
@@ -126,7 +126,7 @@ flowchart TB
 3. 主从通过 `dynamic-datasource` + Druid；JPA 读默认仍走主库，避免复制延迟  
 4. **`*QueryMapper` 写方法**（`insert` / `delete` / `update` / `clear`）**留在主库**；仅 `find/list/search/count/...` 切从库（见 `ReadWriteDataSourceAspect`）  
 5. **同事务内 JPA 写后立刻 MyBatis 读/写关联**：必须 `repository.saveAndFlush(...)`，否则会出现外键失败或详情读空  
-6. Schema 以 Flyway 为准（始终打主库）；生产 `ddl-auto=validate`；**禁止修改已发布的 `V*` 脚本**，只新增版本  
+6. Schema 由 JPA `ddl-auto=update` 维护（主库）；空库种子见 `db/seed.sql`；`update` 不删列/不改类型  
 7. 连接池监控：`/druid/*`；主+从各一池，勿为虚拟线程无脑放大  
 
 **单库怎么配：**
@@ -149,7 +149,7 @@ flowchart TB
 
 | 节点 | 用途 | 环境变量 |
 |------|------|----------|
-| `master` | 写、Flyway、Quartz、JPA | `DB_HOST` / `DB_PORT` / `DB_NAME` / `DB_USER` / `DB_PASSWORD` |
+| `master` | 写、Quartz、JPA | `DB_HOST` / `DB_PORT` / `DB_NAME` / `DB_USER` / `DB_PASSWORD` |
 | `slave` | MyBatis 复杂读 | `DB_SLAVE_HOST` 等（生产可配；缺省可与主库同址，但开发建议不注册） |
 
 ### 安全与权限
@@ -167,7 +167,7 @@ flowchart TB
 - **开放 API**：`X-Api-Key` 鉴权、接口目录绑定、IP 白名单、QPS / 日限额（`modules.open`）  
 - **前端水印**：系统参数 `sys.ui.watermark`（`true` / `false`）  
 
-系统管理 RBAC（Flyway **V1** 初始化）：部门树、菜单/按钮权限、角色数据范围；用户列表按角色数据范围隔离。
+系统管理 RBAC（空库由 `DataSeedRunner` + `db/seed.sql` 初始化）：部门树、菜单/按钮权限、角色数据范围；用户列表按角色数据范围隔离。
 
 ### 主要业务能力
 
@@ -183,17 +183,16 @@ flowchart TB
 | 演示 | 商品 CRUD、分布式锁、可选 Kafka / ES |
 | 扩展点 | 文件 OSS 插件；通知通道 `NotifyChannel`（公告发布默认写日志） |
 
-### Schema 迁移（Flyway）
+### Schema 与种子数据
 
-| 版本 | 内容 |
+| 机制 | 说明 |
 |------|------|
-| `V1__init_schema.sql` | 系统表、RBAC、演示表、`sys_job`、**Quartz `QRTZ_*`**、种子数据 |
-| `V2__sys_file.sql` | `sys_file`、用户头像改文件 ID、文件管理菜单 |
-| `V3__user_password_policy.sql` | 用户强制改密 / 改密时间字段 |
-| `V4__open_api.sql` | 开放 API 接口目录 / 客户端 / IP 与接口绑定、菜单权限、演示 `GET /api/open/demo/ping` |
+| JPA `ddl-auto=update` | 按 Entity 建表/补列；关联表需有轻量 Entity |
+| Quartz `initialize-schema=always` | 启用 Quartz 时自动建 `QRTZ_*` |
+| `db/seed.sql` + `DataSeedRunner` | 空库（无用户）写入 admin/菜单/字典等演示数据 |
 
-- 生产路径：`omni-admin/src/main/resources/db/migration/`  
-- 测试 H2：`omni-admin/src/test/resources/db/migration-h2/`（语义同步）  
+- 种子路径：`omni-admin/src/main/resources/db/seed.sql`  
+- 已有数据的库不会重跑 seed；破坏性 Schema 变更需手工 SQL  
 
 ### 统一文件存储
 
@@ -221,7 +220,7 @@ flowchart TB
 
 | 中间件 | 版本（Compose） | 是否必需 | 用途 |
 |--------|-----------------|----------|------|
-| MySQL | 8.4 | **必需** | 业务库、Flyway、Quartz `QRTZ_*` |
+| MySQL | 8.4 | **必需** | 业务库、Quartz `QRTZ_*` |
 | Redis | 7 Alpine | **必需** | Cache、会话、限流、锁、白名单/开放 API 计数 |
 | Kafka | Bitnami 3.9 | 可选（profile） | 演示事件总线 |
 | Elasticsearch | 8.17.0 | 可选（profile） | 演示商品检索 |
@@ -237,7 +236,7 @@ flowchart TB
 - **Compose 默认**：库名 `omni`，账号 `omni` /（见 `.env`）  
 - **开发 profile**：以 `application-dev.yml` 的 `DB_*` 为准（可用环境变量覆盖）  
 - 字符集：`utf8mb4`；时区：`+08:00`  
-- Schema **只走 Flyway**，始终连接主库  
+- Schema 由 JPA `ddl-auto=update` 维护（主库）；空库种子见 `db/seed.sql`  
 - JDBC URL 建议带 `openTelemetry=DISABLED`（Connector/J 9 默认 PREFERRED，有 OTel API 时会对 IP reverse DNS，建连极慢）  
 - 生产：`useSSL=true`，账号密码用环境变量注入  
 
@@ -332,7 +331,7 @@ spring:
   quartz:
     job-store-type: jdbc
     jdbc:
-      initialize-schema: never     # 表结构在 Flyway V1，禁止自动删建
+      initialize-schema: always    # 启用时由 Boot 建 QRTZ_*；业务表仍由 JPA 维护
 ```
 
 关闭：`OMNI_QUARTZ_ENABLED=false`（会排除 `QuartzAutoConfiguration`）。  
@@ -550,7 +549,7 @@ spring:
 | AI 开发规范 | [AGENTS.md](./AGENTS.md)、[`.cursor/rules/`](./.cursor/rules/) |
 | 公共配置 | `omni-admin/src/main/resources/application.yml` |
 | 开发 / 生产 | `application-dev.yml` / `application-prod.yml` |
-| Flyway | `omni-admin/src/main/resources/db/migration`（V1–V4；勿改已发布脚本） |
+| 空库种子 | `omni-admin/src/main/resources/db/seed.sql`（`DataSeedRunner`，仅无用户时执行） |
 | 缓存名 | `CacheNames` |
 | Redis 访问 | `RedisService`（禁止业务直接 `StringRedisTemplate`） |
 | Redis Key | `RedisKeys` |

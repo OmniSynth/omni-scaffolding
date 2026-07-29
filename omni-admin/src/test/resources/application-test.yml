@@ -21,7 +21,7 @@ spring:
           password:
           driver-class-name: org.h2.Driver
       druid:
-        # 单测关闭监控页、Web 统计与 Wall，避免干扰 Flyway / MockMvc
+        # 单测关闭监控页、Web 统计与 Wall，避免干扰 MockMvc
         stat-view-servlet:
           enabled: false
         web-stat-filter:
@@ -32,14 +32,9 @@ spring:
 
   jpa:
     hibernate:
-      # 表结构由 Flyway（migration-h2）创建，Hibernate 不再建表
-      ddl-auto: none
+      # 表结构由 JPA 创建；空库种子见 DataSeedRunner + db/seed.sql
+      ddl-auto: update
     open-in-view: false
-
-  flyway:
-    enabled: true
-    # 测试专用脚本，避免依赖真实 MySQL 方言细节
-    locations: classpath:db/migration-h2
 
   cache:
     # 单测不连 Redis，用本地 ConcurrentMap 缓存

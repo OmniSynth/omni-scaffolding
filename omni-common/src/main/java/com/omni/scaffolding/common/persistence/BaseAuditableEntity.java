@@ -15,7 +15,7 @@ import java.time.Instant;
 /**
  * JPA 实体审计基类：创建/更新时间 + 乐观锁版本号。
  *
- * <p>所有走 JPA 写路径的业务表实体应继承本类；Schema 需包含同名列（见 Flyway 脚本）。
+ * <p>所有走 JPA 写路径的业务表实体应继承本类；Schema 列与 Entity 字段对齐（由 ddl-auto 维护）。
  */
 @Getter
 @Setter

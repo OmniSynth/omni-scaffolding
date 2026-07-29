@@ -9,7 +9,7 @@ package com.omni.scaffolding.common.persistence;
 public final class DataSourceKeys {
 
     /**
-     * 写库（Flyway / Quartz / JPA 写 / 默认路由）。
+     * 写库（Quartz / JPA 写 / 默认路由）。
      */
     public static final String MASTER = "master";
 
