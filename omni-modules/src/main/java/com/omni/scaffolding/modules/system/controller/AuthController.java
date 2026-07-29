@@ -4,6 +4,7 @@ import com.omni.scaffolding.common.api.ApiResponse;
 import com.omni.scaffolding.common.audit.OperLog;
 import com.omni.scaffolding.common.desensitize.WithoutDesensitize;
 import com.omni.scaffolding.common.util.IpUtils;
+import com.omni.scaffolding.common.web.RepeatSubmit;
 import com.omni.scaffolding.modules.system.dto.auth.ChangePasswordRequest;
 import com.omni.scaffolding.modules.system.dto.auth.CurrentUserView;
 import com.omni.scaffolding.modules.system.dto.auth.LoginRequest;
@@ -55,6 +56,7 @@ public class AuthController {
      */
     @PostMapping("/login")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     public ApiResponse<LoginResponse> login(@Valid @RequestBody LoginRequest request,
                                             HttpServletRequest httpRequest) {
         String ip = IpUtils.resolveClientIp(
@@ -90,6 +92,7 @@ public class AuthController {
      */
     @PutMapping("/password")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "个人中心", action = "修改密码")
     public ApiResponse<Void> changePassword(@Valid @RequestBody ChangePasswordRequest request) {
         authService.changePassword(request);
@@ -103,6 +106,7 @@ public class AuthController {
      */
     @PostMapping("/logout")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "认证", action = "退出登录")
     public ApiResponse<Void> logout() {
         authService.logout();

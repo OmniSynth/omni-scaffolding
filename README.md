@@ -35,7 +35,7 @@ Java 21 + Spring Boot 3.4 单体脚手架，面向高并发、高可用业务场
 | Search | Elasticsearch（可选，默认关闭 `omni.elasticsearch.enabled=false`） |
 | Scheduling | Quartz JDBC 集群（默认开启，多实例互斥） |
 | Security | Spring Security + JWT + RBAC + 数据范围 + XSS |
-| Resilience | Resilience4j RateLimiter + Redis 分布式限流 |
+| Resilience | Resilience4j RateLimiter + Redis 分布式限流 / 防重复提交 |
 | Observability | Actuator + Micrometer/Prometheus + TraceId 日志 |
 | Frontend | Vue 3 + Vite + Element Plus + Pinia + Vue Router |
 | Docs | smart-doc（编译期 HTML，无运行时侵入） |
@@ -251,12 +251,13 @@ flowchart TB
 | 在线会话 | `omni:online:*` |
 | 登录防重放 / 失败锁定 / 验证码 | `login:nonce:*`、`login:fail:*`、`login:captcha:*` 等 |
 | 入口 / 业务限流 | `rl:*`（`RedisRateLimiter` 固定窗口；超限回滚计数） |
+| 防重复提交 | `omni:repeat:*`（`@RepeatSubmit` + Redis SET NX） |
 | 分布式锁 | 如 `lock:product:sku:*`（`DistributedLockService`） |
 | IP 白名单访问计数 | `omni:ipwl:{yyyyMMdd}:{ip}` |
 | 开放 API 限额 | 业务 Key 见 `RedisKeys.openApiQps` / `openApiDay`（限流器再加 `rl:` 前缀） |
 
 Key / 缓存名常量：`RedisKeys`、`CacheNames`、`ConfigKeys`（`com.omni.scaffolding.common.cache`）。  
-对照实现：`RedisService`、`RedisRateLimiter`、`OnlineSessionService`、`CaptchaService`。
+对照实现：`RedisService`、`RedisRateLimiter`、`RepeatSubmitAspect`、`OnlineSessionService`、`CaptchaService`。
 
 ### Kafka（可选）
 
@@ -507,6 +508,7 @@ spring:
 | `spring.data.redis.timeout` | 2s | 避免 VT 无限等待 |
 | `spring.data.redis.lettuce.pool.max-active` | 32 | Redis 连接上限 |
 | `omni.rate-limit.limit-for-period` | 100/s | 入口限流（Redis 多实例一致） |
+| `omni.repeat-submit.interval-millis` | 5000 | 写接口 `@RepeatSubmit` 默认防重间隔 |
 | `server.shutdown` | graceful | 滚动发布友好 |
 
 ```text

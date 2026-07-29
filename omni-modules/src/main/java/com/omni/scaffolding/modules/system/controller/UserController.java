@@ -5,6 +5,7 @@ import com.omni.scaffolding.common.api.PageResult;
 import com.omni.scaffolding.common.audit.OperLog;
 import com.omni.scaffolding.common.desensitize.WithoutDesensitize;
 import com.omni.scaffolding.common.excel.ExcelExportHelper;
+import com.omni.scaffolding.common.web.RepeatSubmit;
 import com.omni.scaffolding.modules.system.dto.user.CreateUserRequest;
 import com.omni.scaffolding.modules.system.dto.auth.ResetPasswordRequest;
 import com.omni.scaffolding.modules.system.dto.user.UpdateUserRequest;
@@ -94,6 +95,7 @@ public class UserController {
     @PostMapping
     @PreAuthorize("hasAuthority('system:user:add')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @WithoutDesensitize
     @OperLog(module = "用户管理", action = "新增")
     public ApiResponse<UserDetailView> create(@Valid @RequestBody CreateUserRequest request) {
@@ -110,6 +112,7 @@ public class UserController {
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('system:user:edit')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @WithoutDesensitize
     @OperLog(module = "用户管理", action = "修改")
     public ApiResponse<UserDetailView> update(@PathVariable Long id, @Valid @RequestBody UpdateUserRequest request) {
@@ -126,6 +129,7 @@ public class UserController {
     @PutMapping("/{id}/status")
     @PreAuthorize("hasAuthority('system:user:edit')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @WithoutDesensitize
     @OperLog(module = "用户管理", action = "变更状态")
     public ApiResponse<UserDetailView> changeEnabled(@PathVariable Long id,
@@ -142,6 +146,7 @@ public class UserController {
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('system:user:remove')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "用户管理", action = "删除")
     public ApiResponse<Void> remove(@PathVariable Long id) {
         userService.removeUser(id);
@@ -158,6 +163,7 @@ public class UserController {
     @PutMapping("/{id}/password")
     @PreAuthorize("hasAuthority('system:user:resetPwd')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "用户管理", action = "重置密码")
     public ApiResponse<Void> resetPassword(@PathVariable Long id, @Valid @RequestBody ResetPasswordRequest request) {
         userService.resetPassword(id, request);

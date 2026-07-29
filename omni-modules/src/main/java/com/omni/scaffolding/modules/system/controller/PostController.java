@@ -4,6 +4,7 @@ import com.omni.scaffolding.common.api.ApiResponse;
 import com.omni.scaffolding.common.api.PageResult;
 import com.omni.scaffolding.common.audit.OperLog;
 import com.omni.scaffolding.common.excel.ExcelExportHelper;
+import com.omni.scaffolding.common.web.RepeatSubmit;
 import com.omni.scaffolding.modules.system.dto.post.PostSaveRequest;
 import com.omni.scaffolding.modules.system.dto.post.PostView;
 import com.omni.scaffolding.modules.system.dto.excel.PostExportRow;
@@ -89,6 +90,7 @@ public class PostController {
     @PostMapping
     @PreAuthorize("hasAuthority('system:post:add')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "岗位管理", action = "新增")
     public ApiResponse<PostView> create(@Valid @RequestBody PostSaveRequest request) {
         return ApiResponse.ok(postService.create(request));
@@ -104,6 +106,7 @@ public class PostController {
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('system:post:edit')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "岗位管理", action = "修改")
     public ApiResponse<PostView> update(@PathVariable Long id, @Valid @RequestBody PostSaveRequest request) {
         return ApiResponse.ok(postService.update(id, request));
@@ -118,6 +121,7 @@ public class PostController {
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('system:post:remove')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "岗位管理", action = "删除")
     public ApiResponse<Void> remove(@PathVariable Long id) {
         postService.remove(id);

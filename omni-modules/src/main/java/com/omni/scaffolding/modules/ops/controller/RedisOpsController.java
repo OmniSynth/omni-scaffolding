@@ -2,6 +2,7 @@ package com.omni.scaffolding.modules.ops.controller;
 
 import com.omni.scaffolding.common.api.ApiResponse;
 import com.omni.scaffolding.common.audit.OperLog;
+import com.omni.scaffolding.common.web.RepeatSubmit;
 import com.omni.scaffolding.modules.ops.dto.RedisDeleteKeysRequest;
 import com.omni.scaffolding.modules.ops.dto.RedisExpireRequest;
 import com.omni.scaffolding.modules.ops.dto.RedisInfoView;
@@ -88,6 +89,7 @@ public class RedisOpsController {
     @PostMapping("/string")
     @PreAuthorize("hasAuthority('ops:redis:edit')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "Redis运维", action = "写入String")
     public ApiResponse<RedisKeyDetailView> setString(@Valid @RequestBody RedisSetStringRequest request) {
         return ApiResponse.ok(redisOpsService.setString(request));
@@ -102,6 +104,7 @@ public class RedisOpsController {
     @PutMapping("/expire")
     @PreAuthorize("hasAuthority('ops:redis:edit')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "Redis运维", action = "设置TTL")
     public ApiResponse<RedisKeyView> expire(@Valid @RequestBody RedisExpireRequest request) {
         return ApiResponse.ok(redisOpsService.expire(request));
@@ -116,6 +119,7 @@ public class RedisOpsController {
     @DeleteMapping("/keys")
     @PreAuthorize("hasAuthority('ops:redis:remove')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "Redis运维", action = "删除Key")
     public ApiResponse<Map<String, Long>> deleteKeys(@Valid @RequestBody RedisDeleteKeysRequest request) {
         return ApiResponse.ok(Map.of("deleted", redisOpsService.deleteKeys(request.getKeys())));

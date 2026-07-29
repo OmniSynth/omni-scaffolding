@@ -3,6 +3,7 @@ package com.omni.scaffolding.modules.system.controller;
 import com.omni.scaffolding.common.api.ApiResponse;
 import com.omni.scaffolding.common.audit.OperLog;
 import com.omni.scaffolding.common.excel.ExcelExportHelper;
+import com.omni.scaffolding.common.web.RepeatSubmit;
 import com.omni.scaffolding.modules.system.dto.dept.DeptSaveRequest;
 import com.omni.scaffolding.modules.system.dto.dept.DeptView;
 import com.omni.scaffolding.modules.system.dto.excel.DeptExportRow;
@@ -70,6 +71,7 @@ public class DeptController {
     @PostMapping
     @PreAuthorize("hasAuthority('system:dept:add')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "部门管理", action = "新增")
     public ApiResponse<DeptView> create(@Valid @RequestBody DeptSaveRequest request) {
         return ApiResponse.ok(deptService.create(request));
@@ -85,6 +87,7 @@ public class DeptController {
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('system:dept:edit')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "部门管理", action = "修改")
     public ApiResponse<DeptView> update(@PathVariable Long id, @Valid @RequestBody DeptSaveRequest request) {
         return ApiResponse.ok(deptService.update(id, request));
@@ -99,6 +102,7 @@ public class DeptController {
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('system:dept:remove')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "部门管理", action = "删除")
     public ApiResponse<Void> remove(@PathVariable Long id) {
         deptService.remove(id);

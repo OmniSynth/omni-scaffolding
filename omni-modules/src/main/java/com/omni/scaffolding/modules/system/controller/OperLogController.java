@@ -3,6 +3,7 @@ package com.omni.scaffolding.modules.system.controller;
 import com.omni.scaffolding.common.api.ApiResponse;
 import com.omni.scaffolding.common.api.PageResult;
 import com.omni.scaffolding.common.audit.OperLog;
+import com.omni.scaffolding.common.web.RepeatSubmit;
 import com.omni.scaffolding.modules.system.dto.log.OperLogView;
 import com.omni.scaffolding.modules.system.service.OperLogService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
@@ -57,6 +58,7 @@ public class OperLogController {
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('system:operLog:remove')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "操作日志", action = "删除")
     public ApiResponse<Void> remove(@PathVariable Long id) {
         operLogService.remove(id);

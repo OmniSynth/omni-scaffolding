@@ -3,6 +3,7 @@ package com.omni.scaffolding.modules.system.controller;
 import com.omni.scaffolding.common.api.ApiResponse;
 import com.omni.scaffolding.common.api.PageResult;
 import com.omni.scaffolding.common.audit.OperLog;
+import com.omni.scaffolding.common.web.RepeatSubmit;
 import com.omni.scaffolding.modules.system.dto.ip.IpVisitTodayView;
 import com.omni.scaffolding.modules.system.dto.ip.IpWhitelistSaveRequest;
 import com.omni.scaffolding.modules.system.dto.ip.IpWhitelistStatusRequest;
@@ -74,6 +75,7 @@ public class IpWhitelistController {
     @PostMapping("/cache/refresh")
     @PreAuthorize("hasAuthority('system:ipWhitelist:refresh')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "IP白名单", action = "刷新缓存")
     public ApiResponse<Void> refreshCache() {
         ipWhitelistService.refreshCache();
@@ -102,6 +104,7 @@ public class IpWhitelistController {
     @PostMapping
     @PreAuthorize("hasAuthority('system:ipWhitelist:add')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "IP白名单", action = "新增")
     public ApiResponse<IpWhitelistView> create(@Valid @RequestBody IpWhitelistSaveRequest request) {
         return ApiResponse.ok(ipWhitelistService.create(request));
@@ -117,6 +120,7 @@ public class IpWhitelistController {
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('system:ipWhitelist:edit')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "IP白名单", action = "修改")
     public ApiResponse<IpWhitelistView> update(@PathVariable Long id, @Valid @RequestBody IpWhitelistSaveRequest request) {
         return ApiResponse.ok(ipWhitelistService.update(id, request));
@@ -132,6 +136,7 @@ public class IpWhitelistController {
     @PutMapping("/{id}/status")
     @PreAuthorize("hasAuthority('system:ipWhitelist:edit')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "IP白名单", action = "变更状态")
     public ApiResponse<IpWhitelistView> changeStatus(@PathVariable Long id,
                                                      @Valid @RequestBody IpWhitelistStatusRequest request) {
@@ -147,6 +152,7 @@ public class IpWhitelistController {
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('system:ipWhitelist:remove')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "IP白名单", action = "删除")
     public ApiResponse<Void> remove(@PathVariable Long id) {
         ipWhitelistService.remove(id);

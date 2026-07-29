@@ -3,6 +3,7 @@ package com.omni.scaffolding.modules.system.controller;
 import com.omni.scaffolding.common.api.ApiResponse;
 import com.omni.scaffolding.common.api.PageResult;
 import com.omni.scaffolding.common.audit.OperLog;
+import com.omni.scaffolding.common.web.RepeatSubmit;
 import com.omni.scaffolding.modules.system.dto.log.LoginLogView;
 import com.omni.scaffolding.modules.system.service.LoginLogService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
@@ -57,6 +58,7 @@ public class LoginLogController {
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('system:loginLog:remove')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "登录日志", action = "删除")
     public ApiResponse<Void> remove(@PathVariable Long id) {
         loginLogService.remove(id);

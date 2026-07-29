@@ -344,6 +344,11 @@ omni:
     limit-refresh-period: 1s
     # 获取许可的等待时间；0 表示拿不到立刻拒绝
     timeout-duration: 0
+  # 防重复提交（方法标注 @RepeatSubmit；Redis SET NX）
+  repeat-submit:
+    enabled: true
+    # 默认间隔；注解 intervalMillis > 0 时可覆盖
+    interval-millis: 5000
 
   # ---------- Kafka（可选，默认关闭）----------
   kafka:

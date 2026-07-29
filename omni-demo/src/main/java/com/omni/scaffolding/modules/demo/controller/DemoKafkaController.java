@@ -1,6 +1,7 @@
 package com.omni.scaffolding.modules.demo.controller;
 
 import com.omni.scaffolding.common.api.ApiResponse;
+import com.omni.scaffolding.common.web.RepeatSubmit;
 import com.omni.scaffolding.modules.demo.kafka.DemoKafkaEvent;
 import com.omni.scaffolding.modules.demo.kafka.DemoKafkaPublishRequest;
 import com.omni.scaffolding.modules.demo.service.DemoKafkaService;
@@ -32,6 +33,7 @@ public class DemoKafkaController {
      */
     @PostMapping("/publish")
     @PreAuthorize("isAuthenticated()")
+    @RepeatSubmit
     public ApiResponse<DemoKafkaEvent> publish(@Valid @RequestBody DemoKafkaPublishRequest request) {
         return ApiResponse.ok(demoKafkaService.publish(request));
     }

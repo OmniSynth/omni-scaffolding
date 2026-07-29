@@ -3,6 +3,7 @@ package com.omni.scaffolding.modules.system.controller;
 import com.omni.scaffolding.common.api.ApiResponse;
 import com.omni.scaffolding.common.api.PageResult;
 import com.omni.scaffolding.common.audit.OperLog;
+import com.omni.scaffolding.common.web.RepeatSubmit;
 import com.omni.scaffolding.modules.system.dto.job.CronValidateRequest;
 import com.omni.scaffolding.modules.system.dto.job.CronValidateView;
 import com.omni.scaffolding.modules.system.dto.job.JobLogView;
@@ -64,6 +65,7 @@ public class JobController {
     @PostMapping("/cron/validate")
     @PreAuthorize("hasAuthority('system:job:query')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     public ApiResponse<CronValidateView> validateCron(@Valid @RequestBody CronValidateRequest request) {
         return ApiResponse.ok(jobService.validateCron(request.getCronExpression()));
     }
@@ -90,6 +92,7 @@ public class JobController {
     @PostMapping
     @PreAuthorize("hasAuthority('system:job:add')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "定时任务", action = "新增")
     public ApiResponse<JobView> create(@Valid @RequestBody JobSaveRequest request) {
         return ApiResponse.ok(jobService.create(request));
@@ -105,6 +108,7 @@ public class JobController {
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('system:job:edit')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "定时任务", action = "修改")
     public ApiResponse<JobView> update(@PathVariable Long id, @Valid @RequestBody JobSaveRequest request) {
         return ApiResponse.ok(jobService.update(id, request));
@@ -120,6 +124,7 @@ public class JobController {
     @PutMapping("/{id}/status")
     @PreAuthorize("hasAuthority('system:job:edit')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "定时任务", action = "变更状态")
     public ApiResponse<JobView> changeStatus(@PathVariable Long id, @Valid @RequestBody JobStatusRequest request) {
         return ApiResponse.ok(jobService.changeStatus(id, Boolean.TRUE.equals(request.getStatus())));
@@ -134,6 +139,7 @@ public class JobController {
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('system:job:remove')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "定时任务", action = "删除")
     public ApiResponse<Void> remove(@PathVariable Long id) {
         jobService.remove(id);
@@ -149,6 +155,7 @@ public class JobController {
     @PostMapping("/{id}/run")
     @PreAuthorize("hasAuthority('system:job:run')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "定时任务", action = "立即执行")
     public ApiResponse<Void> runOnce(@PathVariable Long id) {
         jobService.runOnce(id);
@@ -181,6 +188,7 @@ public class JobController {
     @DeleteMapping("/{id}/logs")
     @PreAuthorize("hasAuthority('system:job:remove')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "定时任务", action = "清空日志")
     public ApiResponse<Void> clearLogs(@PathVariable Long id) {
         jobService.clearLogs(id);

@@ -3,6 +3,7 @@ package com.omni.scaffolding.modules.open.controller;
 import com.omni.scaffolding.common.api.ApiResponse;
 import com.omni.scaffolding.common.api.PageResult;
 import com.omni.scaffolding.common.audit.OperLog;
+import com.omni.scaffolding.common.web.RepeatSubmit;
 import com.omni.scaffolding.modules.open.dto.client.OpenClientCredentialsView;
 import com.omni.scaffolding.modules.open.dto.client.OpenClientSaveRequest;
 import com.omni.scaffolding.modules.open.dto.client.OpenClientView;
@@ -75,6 +76,7 @@ public class OpenApiClientAdminController {
     @PostMapping
     @PreAuthorize("hasAuthority('open:client:add')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "开放客户端", action = "新增")
     public ApiResponse<OpenClientCredentialsView> create(@Valid @RequestBody OpenClientSaveRequest request) {
         return ApiResponse.ok(clientService.create(request));
@@ -90,6 +92,7 @@ public class OpenApiClientAdminController {
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('open:client:edit')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "开放客户端", action = "修改")
     public ApiResponse<OpenClientView> update(@PathVariable Long id,
                                               @Valid @RequestBody OpenClientSaveRequest request) {
@@ -105,6 +108,7 @@ public class OpenApiClientAdminController {
     @PostMapping("/{id}/reset-keys")
     @PreAuthorize("hasAuthority('open:client:resetKey')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "开放客户端", action = "重置密钥")
     public ApiResponse<OpenClientCredentialsView> resetKeys(@PathVariable Long id) {
         return ApiResponse.ok(clientService.resetKeys(id));
@@ -119,6 +123,7 @@ public class OpenApiClientAdminController {
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('open:client:remove')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "开放客户端", action = "删除")
     public ApiResponse<Void> remove(@PathVariable Long id) {
         clientService.remove(id);

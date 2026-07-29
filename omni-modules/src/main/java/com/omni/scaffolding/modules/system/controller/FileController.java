@@ -4,6 +4,7 @@ import com.omni.scaffolding.common.api.ApiResponse;
 import com.omni.scaffolding.common.api.PageQuery;
 import com.omni.scaffolding.common.api.PageResult;
 import com.omni.scaffolding.common.audit.OperLog;
+import com.omni.scaffolding.common.web.RepeatSubmit;
 import com.omni.scaffolding.modules.system.dto.file.FilePreviewUrlView;
 import com.omni.scaffolding.modules.system.dto.file.FileView;
 import com.omni.scaffolding.modules.system.service.FileService;
@@ -84,6 +85,7 @@ public class FileController {
     @PreAuthorize("hasAuthority('system:file:upload') or hasAnyAuthority('system:user:add','system:user:edit')")
     @OperLog(module = "文件管理", action = "上传")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     public ApiResponse<FileView> upload(@RequestPart("file") MultipartFile file,
                                         @RequestParam(required = false, defaultValue = "common") String bizType) {
         return ApiResponse.ok(fileService.upload(file, bizType));
@@ -128,6 +130,7 @@ public class FileController {
     @PreAuthorize("hasAuthority('system:file:remove')")
     @OperLog(module = "文件管理", action = "删除")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     public ApiResponse<Void> remove(@PathVariable Long id) {
         fileService.remove(id);
         return ApiResponse.ok();

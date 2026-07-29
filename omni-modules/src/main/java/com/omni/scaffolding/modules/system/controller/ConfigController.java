@@ -4,6 +4,7 @@ import com.omni.scaffolding.common.api.ApiResponse;
 import com.omni.scaffolding.common.api.PageResult;
 import com.omni.scaffolding.common.audit.OperLog;
 import com.omni.scaffolding.common.excel.ExcelExportHelper;
+import com.omni.scaffolding.common.web.RepeatSubmit;
 import com.omni.scaffolding.modules.system.dto.config.ConfigSaveRequest;
 import com.omni.scaffolding.modules.system.dto.config.ConfigStatusRequest;
 import com.omni.scaffolding.modules.system.dto.config.ConfigView;
@@ -58,6 +59,7 @@ public class ConfigController {
     @PostMapping("/cache/refresh")
     @PreAuthorize("hasAuthority('system:config:refresh')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "系统参数", action = "刷新缓存")
     public ApiResponse<Void> refreshCache() {
         configService.refreshCache();
@@ -117,6 +119,7 @@ public class ConfigController {
     @PostMapping
     @PreAuthorize("hasAuthority('system:config:add')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "系统参数", action = "新增")
     public ApiResponse<ConfigView> create(@Valid @RequestBody ConfigSaveRequest request) {
         return ApiResponse.ok(configService.create(request));
@@ -132,6 +135,7 @@ public class ConfigController {
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('system:config:edit')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "系统参数", action = "修改")
     public ApiResponse<ConfigView> update(@PathVariable Long id, @Valid @RequestBody ConfigSaveRequest request) {
         return ApiResponse.ok(configService.update(id, request));
@@ -147,6 +151,7 @@ public class ConfigController {
     @PutMapping("/{id}/status")
     @PreAuthorize("hasAuthority('system:config:edit')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "系统参数", action = "变更状态")
     public ApiResponse<ConfigView> changeStatus(@PathVariable Long id, @Valid @RequestBody ConfigStatusRequest request) {
         return ApiResponse.ok(configService.changeStatus(id, Boolean.TRUE.equals(request.getStatus())));
@@ -161,6 +166,7 @@ public class ConfigController {
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('system:config:remove')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "系统参数", action = "删除")
     public ApiResponse<Void> remove(@PathVariable Long id) {
         configService.remove(id);

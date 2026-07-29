@@ -4,6 +4,7 @@ import com.omni.scaffolding.common.api.ApiResponse;
 import com.omni.scaffolding.common.api.ErrorCode;
 import com.omni.scaffolding.common.api.PageResult;
 import com.omni.scaffolding.common.exception.BusinessException;
+import com.omni.scaffolding.common.web.RepeatSubmit;
 import com.omni.scaffolding.modules.ops.dto.MysqlTableView;
 import com.omni.scaffolding.modules.system.dto.dict.DictTypeView;
 import com.omni.scaffolding.modules.system.service.DictService;
@@ -96,6 +97,7 @@ public class GenController {
     @PostMapping("/preview")
     @PreAuthorize("hasAuthority('tool:gen:preview')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     public ApiResponse<List<GenFileView>> preview(@Valid @RequestBody GenTableConfig config) {
         return ApiResponse.ok(genService.preview(config));
     }
@@ -109,6 +111,7 @@ public class GenController {
     @PostMapping("/download")
     @PreAuthorize("hasAuthority('tool:gen:code')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     public void download(@Valid @RequestBody GenTableConfig config, HttpServletResponse response) {
         byte[] zip = genService.downloadZip(config);
         String filename = config.getClassName() + "-gen.zip";

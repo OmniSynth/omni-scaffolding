@@ -2,6 +2,7 @@ package com.omni.scaffolding.modules.demo.controller;
 
 import com.omni.scaffolding.common.api.ApiResponse;
 import com.omni.scaffolding.common.api.PageResult;
+import com.omni.scaffolding.common.web.RepeatSubmit;
 import com.omni.scaffolding.modules.demo.dto.CategoryStatsView;
 import com.omni.scaffolding.modules.demo.dto.ProductCreateRequest;
 import com.omni.scaffolding.modules.demo.dto.ProductView;
@@ -42,6 +43,7 @@ public class DemoProductController {
     @PostMapping
     @PreAuthorize("hasAuthority('demo:product:write')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     public ApiResponse<ProductView> create(@Valid @RequestBody ProductCreateRequest request) {
         return ApiResponse.ok(productService.create(request));
     }

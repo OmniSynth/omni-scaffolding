@@ -2,6 +2,7 @@ package com.omni.scaffolding.modules.system.controller;
 
 import com.omni.scaffolding.common.api.ApiResponse;
 import com.omni.scaffolding.common.audit.OperLog;
+import com.omni.scaffolding.common.web.RepeatSubmit;
 import com.omni.scaffolding.modules.system.dto.user.OnlineUserView;
 import com.omni.scaffolding.modules.system.service.OnlineUserService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
@@ -52,6 +53,7 @@ public class OnlineUserController {
     @DeleteMapping("/{jti}")
     @PreAuthorize("hasAuthority('system:online:kick')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "在线用户", action = "强制下线")
     public ApiResponse<Void> kick(@PathVariable String jti) {
         onlineUserService.kick(jti);

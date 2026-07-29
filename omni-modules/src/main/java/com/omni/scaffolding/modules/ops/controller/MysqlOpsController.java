@@ -2,6 +2,7 @@ package com.omni.scaffolding.modules.ops.controller;
 
 import com.omni.scaffolding.common.api.ApiResponse;
 import com.omni.scaffolding.common.audit.OperLog;
+import com.omni.scaffolding.common.web.RepeatSubmit;
 import com.omni.scaffolding.modules.ops.dto.MysqlCreateIndexRequest;
 import com.omni.scaffolding.modules.ops.dto.MysqlDropIndexRequest;
 import com.omni.scaffolding.modules.ops.dto.MysqlOverviewView;
@@ -86,6 +87,7 @@ public class MysqlOpsController {
     @PostMapping("/indexes")
     @PreAuthorize("hasAuthority('ops:mysql:edit')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "MySQL运维", action = "创建索引")
     public ApiResponse<MysqlTableDetailView> createIndex(@Valid @RequestBody MysqlCreateIndexRequest request) {
         return ApiResponse.ok(mysqlOpsService.createIndex(request));
@@ -100,6 +102,7 @@ public class MysqlOpsController {
     @DeleteMapping("/indexes")
     @PreAuthorize("hasAuthority('ops:mysql:remove')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "MySQL运维", action = "删除索引")
     public ApiResponse<MysqlTableDetailView> dropIndex(@Valid @RequestBody MysqlDropIndexRequest request) {
         return ApiResponse.ok(mysqlOpsService.dropIndex(request));
@@ -114,6 +117,7 @@ public class MysqlOpsController {
     @PostMapping("/tables/{table}/analyze")
     @PreAuthorize("hasAuthority('ops:mysql:edit')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "MySQL运维", action = "ANALYZE表")
     public ApiResponse<Map<String, Object>> analyze(@PathVariable String table) {
         return ApiResponse.ok(mysqlOpsService.analyzeTable(table));
@@ -140,6 +144,7 @@ public class MysqlOpsController {
     @DeleteMapping("/processes/{id}")
     @PreAuthorize("hasAuthority('ops:mysql:remove')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "MySQL运维", action = "Kill连接")
     public ApiResponse<Map<String, Object>> kill(@PathVariable long id) {
         return ApiResponse.ok(mysqlOpsService.killProcess(id));

@@ -2,6 +2,7 @@ package com.omni.scaffolding.modules.system.controller;
 
 import com.omni.scaffolding.common.api.ApiResponse;
 import com.omni.scaffolding.common.audit.OperLog;
+import com.omni.scaffolding.common.web.RepeatSubmit;
 import com.omni.scaffolding.modules.system.dto.menu.MenuSaveRequest;
 import com.omni.scaffolding.modules.system.dto.menu.MenuTreeNode;
 import com.omni.scaffolding.modules.system.service.MenuService;
@@ -54,6 +55,7 @@ public class MenuController {
     @PostMapping
     @PreAuthorize("hasAuthority('system:menu:add')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "菜单管理", action = "新增")
     public ApiResponse<MenuTreeNode> create(@Valid @RequestBody MenuSaveRequest request) {
         return ApiResponse.ok(menuService.create(request));
@@ -69,6 +71,7 @@ public class MenuController {
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('system:menu:edit')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "菜单管理", action = "修改")
     public ApiResponse<MenuTreeNode> update(@PathVariable Long id, @Valid @RequestBody MenuSaveRequest request) {
         return ApiResponse.ok(menuService.update(id, request));
@@ -83,6 +86,7 @@ public class MenuController {
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('system:menu:remove')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "菜单管理", action = "删除")
     public ApiResponse<Void> remove(@PathVariable Long id) {
         menuService.remove(id);

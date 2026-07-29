@@ -72,6 +72,11 @@ public final class RedisKeys {
      */
     public static final String OPEN_API_DAY_PREFIX = "open:day:";
 
+    /**
+     * 防重复提交前缀：{@code omni:repeat:{userOrIp}:{fingerprint}}。
+     */
+    public static final String REPEAT_SUBMIT_PREFIX = "omni:repeat:";
+
     private RedisKeys() {
     }
 
@@ -215,5 +220,16 @@ public final class RedisKeys {
      */
     public static String openApiDay(Long clientId, String day) {
         return OPEN_API_DAY_PREFIX + clientId + ":" + day;
+    }
+
+    /**
+     * 防重复提交 Key。
+     *
+     * @param actor       已登录用户 ID 或 {@code ip:...}
+     * @param fingerprint 请求指纹（URI / 方法 / 参数摘要）
+     * @return Redis Key
+     */
+    public static String repeatSubmit(String actor, String fingerprint) {
+        return REPEAT_SUBMIT_PREFIX + actor + ":" + fingerprint;
     }
 }

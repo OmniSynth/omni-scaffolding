@@ -3,6 +3,7 @@ package com.omni.scaffolding.modules.system.controller;
 import com.omni.scaffolding.common.api.ApiResponse;
 import com.omni.scaffolding.common.api.PageResult;
 import com.omni.scaffolding.common.audit.OperLog;
+import com.omni.scaffolding.common.web.RepeatSubmit;
 import com.omni.scaffolding.modules.system.dto.notice.NoticeSaveRequest;
 import com.omni.scaffolding.modules.system.dto.notice.NoticeStatusRequest;
 import com.omni.scaffolding.modules.system.dto.notice.NoticeView;
@@ -81,6 +82,7 @@ public class NoticeController {
     @PutMapping("/read-all")
     @PreAuthorize("isAuthenticated()")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     public ApiResponse<Void> markAllRead() {
         noticeService.markAllRead();
         return ApiResponse.ok();
@@ -95,6 +97,7 @@ public class NoticeController {
     @PutMapping("/{id}/read")
     @PreAuthorize("isAuthenticated()")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     public ApiResponse<Void> markRead(@PathVariable Long id) {
         noticeService.markRead(id);
         return ApiResponse.ok();
@@ -143,6 +146,7 @@ public class NoticeController {
     @PostMapping
     @PreAuthorize("hasAuthority('system:notice:add')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "通知公告", action = "新增")
     public ApiResponse<NoticeView> create(@Valid @RequestBody NoticeSaveRequest request) {
         return ApiResponse.ok(noticeService.create(request));
@@ -158,6 +162,7 @@ public class NoticeController {
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('system:notice:edit')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "通知公告", action = "修改")
     public ApiResponse<NoticeView> update(@PathVariable Long id, @Valid @RequestBody NoticeSaveRequest request) {
         return ApiResponse.ok(noticeService.update(id, request));
@@ -173,6 +178,7 @@ public class NoticeController {
     @PutMapping("/{id}/status")
     @PreAuthorize("hasAuthority('system:notice:edit')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "通知公告", action = "变更状态")
     public ApiResponse<NoticeView> changeStatus(@PathVariable Long id, @Valid @RequestBody NoticeStatusRequest request) {
         return ApiResponse.ok(noticeService.changeStatus(id, Boolean.TRUE.equals(request.getStatus())));
@@ -187,6 +193,7 @@ public class NoticeController {
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('system:notice:remove')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "通知公告", action = "删除")
     public ApiResponse<Void> remove(@PathVariable Long id) {
         noticeService.remove(id);

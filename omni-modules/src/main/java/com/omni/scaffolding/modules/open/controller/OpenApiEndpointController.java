@@ -3,6 +3,7 @@ package com.omni.scaffolding.modules.open.controller;
 import com.omni.scaffolding.common.api.ApiResponse;
 import com.omni.scaffolding.common.api.PageResult;
 import com.omni.scaffolding.common.audit.OperLog;
+import com.omni.scaffolding.common.web.RepeatSubmit;
 import com.omni.scaffolding.modules.open.dto.endpoint.OpenEndpointSaveRequest;
 import com.omni.scaffolding.modules.open.dto.endpoint.OpenEndpointView;
 import com.omni.scaffolding.modules.open.service.OpenApiEndpointService;
@@ -88,6 +89,7 @@ public class OpenApiEndpointController {
     @PostMapping
     @PreAuthorize("hasAuthority('open:endpoint:add')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "开放接口目录", action = "新增")
     public ApiResponse<OpenEndpointView> create(@Valid @RequestBody OpenEndpointSaveRequest request) {
         return ApiResponse.ok(endpointService.create(request));
@@ -103,6 +105,7 @@ public class OpenApiEndpointController {
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('open:endpoint:edit')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "开放接口目录", action = "修改")
     public ApiResponse<OpenEndpointView> update(@PathVariable Long id,
                                                 @Valid @RequestBody OpenEndpointSaveRequest request) {
@@ -118,6 +121,7 @@ public class OpenApiEndpointController {
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('open:endpoint:remove')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "开放接口目录", action = "删除")
     public ApiResponse<Void> remove(@PathVariable Long id) {
         endpointService.remove(id);

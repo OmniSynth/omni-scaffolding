@@ -4,6 +4,7 @@ import com.omni.scaffolding.common.api.ApiResponse;
 import com.omni.scaffolding.common.api.PageResult;
 import com.omni.scaffolding.common.audit.OperLog;
 import com.omni.scaffolding.common.excel.ExcelExportHelper;
+import com.omni.scaffolding.common.web.RepeatSubmit;
 import com.omni.scaffolding.modules.system.dto.role.RoleSaveRequest;
 import com.omni.scaffolding.modules.system.dto.role.RoleStatusRequest;
 import com.omni.scaffolding.modules.system.dto.role.RoleView;
@@ -88,6 +89,7 @@ public class RoleController {
     @PostMapping
     @PreAuthorize("hasAuthority('system:role:add')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "角色管理", action = "新增")
     public ApiResponse<RoleView> create(@Valid @RequestBody RoleSaveRequest request) {
         return ApiResponse.ok(roleService.create(request));
@@ -103,6 +105,7 @@ public class RoleController {
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('system:role:edit')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "角色管理", action = "修改")
     public ApiResponse<RoleView> update(@PathVariable Long id, @Valid @RequestBody RoleSaveRequest request) {
         return ApiResponse.ok(roleService.update(id, request));
@@ -118,6 +121,7 @@ public class RoleController {
     @PutMapping("/{id}/status")
     @PreAuthorize("hasAuthority('system:role:edit')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "角色管理", action = "变更状态")
     public ApiResponse<RoleView> changeStatus(@PathVariable Long id, @Valid @RequestBody RoleStatusRequest request) {
         return ApiResponse.ok(roleService.changeStatus(id, Boolean.TRUE.equals(request.getStatus())));
@@ -132,6 +136,7 @@ public class RoleController {
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('system:role:remove')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "角色管理", action = "删除")
     public ApiResponse<Void> remove(@PathVariable Long id) {
         roleService.remove(id);

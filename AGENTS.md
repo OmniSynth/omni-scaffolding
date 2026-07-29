@@ -152,6 +152,15 @@ public class PostController {
     public ApiResponse<PageResult<PostView>> list(...) {
         return ApiResponse.ok(postService.list(...));
     }
+
+    @PostMapping
+    @PreAuthorize("hasAuthority('system:post:add')")
+    @RateLimiter(name = "api")
+    @RepeatSubmit
+    @OperLog(module = "岗位管理", action = "新增")
+    public ApiResponse<PostView> create(@Valid @RequestBody PostSaveRequest request) {
+        return ApiResponse.ok(postService.create(request));
+    }
 }
 ```
 
@@ -161,6 +170,7 @@ public class PostController {
 - 返回：一律 `ApiResponse.ok(...)`；业务失败抛 `BusinessException(ErrorCode.xxx, "中文消息")`
 - 鉴权：`@PreAuthorize("hasAuthority('...')")` 或 `hasAnyAuthority`
 - 限流：对外 API 加 `@RateLimiter(name = "api")`
+- 写操作防重：写接口加 `@RepeatSubmit`
 - 写操作审计：`@OperLog(module = "岗位管理", action = "新增")`
 - 入参：`@Valid` + Jakarta Validation；分页用 `page`/`size`（Service 内 `PageQuery.of`）
 - 类与 public 方法写简短中文 Javadoc（说明权限码与职责）；**勿**加 Swagger/`@Tag`/`@Operation`
@@ -277,7 +287,7 @@ boolean existsByCodeAndDeleted(String code, Integer deleted);
 ```text
 [ ] Entity（含关联表）+ ddl-auto 可建表
 [ ] Entity + Repository + QueryMapper/XML
-[ ] DTO 分包 + Service（saveAndFlush）+ Controller（权限/限流/OperLog）
+[ ] DTO 分包 + Service（saveAndFlush）+ Controller（权限/限流/防重/OperLog）
 [ ] 菜单权限 + ADMIN 授权（UI 或 seed.sql）
 [ ] 前端 api + view + types + v-permission
 [ ] 未引入反向依赖 / 未重新引入 Flyway

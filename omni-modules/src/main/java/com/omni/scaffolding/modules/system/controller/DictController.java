@@ -4,6 +4,7 @@ import com.omni.scaffolding.common.api.ApiResponse;
 import com.omni.scaffolding.common.api.PageResult;
 import com.omni.scaffolding.common.audit.OperLog;
 import com.omni.scaffolding.common.excel.ExcelExportHelper;
+import com.omni.scaffolding.common.web.RepeatSubmit;
 import com.omni.scaffolding.modules.system.dto.dict.DictDataSaveRequest;
 import com.omni.scaffolding.modules.system.dto.dict.DictDataView;
 import com.omni.scaffolding.modules.system.dto.dict.DictOptionView;
@@ -117,6 +118,7 @@ public class DictController {
     @PostMapping("/types")
     @PreAuthorize("hasAuthority('system:dict:add')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "数据字典", action = "新增类型")
     public ApiResponse<DictTypeView> createType(@Valid @RequestBody DictTypeSaveRequest request) {
         return ApiResponse.ok(dictService.createType(request));
@@ -132,6 +134,7 @@ public class DictController {
     @PutMapping("/types/{id}")
     @PreAuthorize("hasAuthority('system:dict:edit')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "数据字典", action = "修改类型")
     public ApiResponse<DictTypeView> updateType(@PathVariable Long id, @Valid @RequestBody DictTypeSaveRequest request) {
         return ApiResponse.ok(dictService.updateType(id, request));
@@ -147,6 +150,7 @@ public class DictController {
     @PutMapping("/types/{id}/status")
     @PreAuthorize("hasAuthority('system:dict:edit')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "数据字典", action = "变更类型状态")
     public ApiResponse<DictTypeView> changeTypeStatus(@PathVariable Long id,
                                                       @Valid @RequestBody DictStatusRequest request) {
@@ -162,6 +166,7 @@ public class DictController {
     @DeleteMapping("/types/{id}")
     @PreAuthorize("hasAuthority('system:dict:remove')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "数据字典", action = "删除类型")
     public ApiResponse<Void> removeType(@PathVariable Long id) {
         dictService.removeType(id);
@@ -231,6 +236,7 @@ public class DictController {
     @PostMapping("/data")
     @PreAuthorize("hasAuthority('system:dict:add')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "数据字典", action = "新增数据")
     public ApiResponse<DictDataView> createData(@Valid @RequestBody DictDataSaveRequest request) {
         return ApiResponse.ok(dictService.createData(request));
@@ -246,6 +252,7 @@ public class DictController {
     @PutMapping("/data/{id}")
     @PreAuthorize("hasAuthority('system:dict:edit')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "数据字典", action = "修改数据")
     public ApiResponse<DictDataView> updateData(@PathVariable Long id, @Valid @RequestBody DictDataSaveRequest request) {
         return ApiResponse.ok(dictService.updateData(id, request));
@@ -261,6 +268,7 @@ public class DictController {
     @PutMapping("/data/{id}/status")
     @PreAuthorize("hasAuthority('system:dict:edit')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "数据字典", action = "变更数据状态")
     public ApiResponse<DictDataView> changeDataStatus(@PathVariable Long id,
                                                       @Valid @RequestBody DictStatusRequest request) {
@@ -276,6 +284,7 @@ public class DictController {
     @DeleteMapping("/data/{id}")
     @PreAuthorize("hasAuthority('system:dict:remove')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "数据字典", action = "删除数据")
     public ApiResponse<Void> removeData(@PathVariable Long id) {
         dictService.removeData(id);

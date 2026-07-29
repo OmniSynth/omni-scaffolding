@@ -2,6 +2,7 @@ package com.omni.scaffolding.modules.demo.controller;
 
 import com.omni.scaffolding.common.api.ApiResponse;
 import com.omni.scaffolding.common.api.PageResult;
+import com.omni.scaffolding.common.web.RepeatSubmit;
 import com.omni.scaffolding.modules.demo.dto.ProductView;
 import com.omni.scaffolding.modules.demo.service.DemoProductEsService;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +34,7 @@ public class DemoElasticsearchController {
      */
     @PostMapping("/reindex")
     @PreAuthorize("hasAuthority('demo:product:write')")
+    @RepeatSubmit
     public ApiResponse<Map<String, Integer>> reindex() {
         int count = productEsService.reindexAll();
         return ApiResponse.ok(Map.of("indexed", count));

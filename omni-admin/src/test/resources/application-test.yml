@@ -83,6 +83,9 @@ omni:
   rate-limit:
     # 单测关闭限流，避免干扰断言
     enabled: false
+  repeat-submit:
+    # 单测关闭防重，避免干扰写接口断言
+    enabled: false
   kafka:
     # 单测默认不启用 Kafka
     enabled: false
