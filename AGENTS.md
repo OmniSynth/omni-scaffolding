@@ -35,8 +35,8 @@ omni-admin → omni-modules / omni-demo / omni-quartz → omni-framework → omn
 
 | 放哪里 | 放什么 |
 |--------|--------|
-| `omni-common` | `ApiResponse`、`ErrorCode`、`BusinessException`、`BaseAuditableEntity`、`IdGenerator`、缓存/`RedisKeys`、文件 SPI、通知 SPI、纯工具 |
-| `omni-framework` | Security/JWT、**`RedisService`**、限流、锁、Druid/读写切面、Local/MinIO/OSS 实现、全局异常、Jackson 扩展、开放 API 过滤器 |
+| `omni-common` | `ApiResponse`、`ErrorCode`、`BusinessException`、`BaseAuditableEntity`、`IdGenerator`、缓存/`RedisKeys`、文件 SPI、通知 SPI、慢 SQL SPI、纯工具 |
+| `omni-framework` | Security/JWT、**`RedisService`**、限流、锁、防重、慢 SQL Druid Filter、Druid/读写切面、Local/MinIO/OSS 实现、全局异常、Jackson 扩展、开放 API 过滤器 |
 | `omni-modules` | 具体业务 Controller/Service/Entity/Mapper/DTO（含 `modules.open`） |
 | `omni-admin` | 仅启动类、配置、`db/seed.sql`、测试 profile |
 
@@ -304,6 +304,7 @@ boolean existsByCodeAndDeleted(String code, Integer deleted);
 | 主表 + 关联表 | `UserService`（角色/岗位）+ `RoleService`（菜单） |
 | 开放 API | `modules/open/**` + `OpenApiAuthFilter` + `omni-web/views/open/` |
 | Redis 读写 | `RedisService`；限流 `RedisRateLimiter`；锁 `DistributedLockService` |
+| 慢 SQL 日志 | `SlowSqlDruidFilter` + `SlowSqlPersist`；管理端 `system/slow-sql`；权限 `system:slowSql:query/remove` |
 | 字典/参数缓存 | `DictService` / `ConfigService`；前端 `useDict` + `DictTag` |
 | 通知通道 SPI | `common.notify.NotifyChannel` + `infra.notify.NotifyDispatcher`（公告发布接入） |
 | 文件上传 | `FileService` + `FileUpload.vue` / `FileImage.vue` |

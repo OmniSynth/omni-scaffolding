@@ -98,6 +98,8 @@ spring:
         test-on-return: false
         pool-prepared-statements: true
         max-pool-prepared-statement-per-connection-size: 20
+        # 自定义慢 SQL 入库 Filter（bean 名见 SlowSqlDruidFilter）
+        proxy-filters: slowSqlDruidFilter
         # 监控页 /druid/*（前端运维菜单 iframe 内嵌）
         stat-view-servlet:
           enabled: true
@@ -114,8 +116,8 @@ spring:
         filter:
           stat:
             enabled: true
-            log-slow-sql: true
-            slow-sql-millis: 2000
+            log-slow-sql: ${omni.slow-sql.log-to-file:true}
+            slow-sql-millis: ${omni.slow-sql.threshold-millis:2000}
             merge-sql: false
           # Wall 对部分方言解析不友好，默认关闭；需要时可单独开启并调白名单
           wall:
@@ -349,6 +351,12 @@ omni:
     enabled: true
     # 默认间隔；注解 intervalMillis > 0 时可覆盖
     interval-millis: 5000
+  # 慢 SQL 采集入库（Druid Filter → sys_slow_sql_log）
+  slow-sql:
+    enabled: true
+    threshold-millis: ${OMNI_SLOW_SQL_THRESHOLD_MILLIS:2000}
+    log-to-file: true
+    max-sql-length: 4000
 
   # ---------- Kafka（可选，默认关闭）----------
   kafka:

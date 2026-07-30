@@ -215,7 +215,8 @@ public class AuthService {
         view.setPermissions(detail.getPermissions());
         view.setDynamicPermission(dynamic);
         view.setMustChangePwd(Boolean.TRUE.equals(entity.getMustChangePwd()));
-        List<MenuTreeNode> flat = menuQueryMapper.listSidebarMenusByUserId(userId);
+        List<MenuTreeNode> flat = TreeBuilder.retainEffectiveSidebarMenus(
+                menuQueryMapper.listSidebarMenusByUserId(userId));
         view.setMenus(TreeBuilder.buildMenuTree(flat));
         return view;
     }

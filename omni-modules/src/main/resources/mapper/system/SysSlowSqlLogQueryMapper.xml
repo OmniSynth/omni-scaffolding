@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.omni.scaffolding.modules.system.mapper.SysSlowSqlLogQueryMapper">
+
+    <sql id="SlowSqlSearchWhere">
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND sql_text LIKE CONCAT('%', #{keyword}, '%')
+            </if>
+            <if test="minCostMs != null">
+                AND cost_ms &gt;= #{minCostMs}
+            </if>
+            <if test="datasource != null and datasource != ''">
+                AND datasource = #{datasource}
+            </if>
+        </where>
+    </sql>
+
+    <sql id="SlowSqlColumns">
+        id,
+        sql_text AS sqlText,
+        cost_ms AS costMs,
+        datasource,
+        trace_id AS traceId,
+        request_uri AS requestUri,
+        username,
+        created_at AS createdAt
+    </sql>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(1)
+        FROM sys_slow_sql_log
+        <include refid="SlowSqlSearchWhere"/>
+    </select>
+
+    <select id="search" resultType="com.omni.scaffolding.modules.system.dto.log.SlowSqlLogView">
+        SELECT
+        <include refid="SlowSqlColumns"/>
+        FROM sys_slow_sql_log
+        <include refid="SlowSqlSearchWhere"/>
+        ORDER BY created_at DESC, id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="findById" resultType="com.omni.scaffolding.modules.system.dto.log.SlowSqlLogView">
+        SELECT
+        <include refid="SlowSqlColumns"/>
+        FROM sys_slow_sql_log
+        WHERE id = #{id}
+    </select>
+
+    <delete id="deleteById">
+        DELETE FROM sys_slow_sql_log WHERE id = #{id}
+    </delete>
+
+    <delete id="deleteByIds">
+        DELETE FROM sys_slow_sql_log
+        WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+</mapper>

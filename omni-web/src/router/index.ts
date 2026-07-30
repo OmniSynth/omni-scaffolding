@@ -112,6 +112,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '操作日志', permission: 'system:operLog:list' },
       },
       {
+        path: 'log/slow-sql',
+        name: 'LogSlowSql',
+        component: () => import('@/views/system/slow-sql/index.vue'),
+        meta: { title: '慢SQL日志', permission: 'system:slowSql:list' },
+      },
+      {
         path: 'ops/mysql',
         name: 'OpsMysql',
         component: () => import('@/views/ops/mysql/index.vue'),

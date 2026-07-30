@@ -4,6 +4,7 @@ import { ElMessage, ElMessageBox, ElTree, type FormInstance, type FormRules } fr
 import { changeRoleStatus, createRole, exportRoles, listRoles, removeRole, updateRole } from '@/api/system/role'
 import { fetchMenuTree } from '@/api/system/menu'
 import { useUserStore } from '@/stores/user'
+import { filterLeafMenuIds } from '@/utils/menu'
 import type { MenuTreeNode, RoleView } from '@/types/api'
 
 const userStore = useUserStore()
@@ -79,7 +80,6 @@ function openCreate() {
   editingId.value = null
   Object.assign(form, { code: '', name: '', dataScope: 'SELF', status: true, menuIds: [] })
   dialogVisible.value = true
-  nextTick(() => menuTreeRef.value?.setCheckedKeys([]))
 }
 
 function openEdit(row: RoleView) {
@@ -92,7 +92,14 @@ function openEdit(row: RoleView) {
     menuIds: [...(row.menuIds || [])],
   })
   dialogVisible.value = true
-  nextTick(() => menuTreeRef.value?.setCheckedKeys(row.menuIds || []))
+}
+
+/** 对话框打开动画完成后再勾选；只勾叶子，避免父 DIR 全选连带子菜单 */
+function onDialogOpened() {
+  nextTick(() => {
+    const keys = filterLeafMenuIds(menus.value, form.menuIds || [])
+    menuTreeRef.value?.setCheckedKeys(keys)
+  })
 }
 
 async function submit() {
@@ -100,7 +107,7 @@ async function submit() {
   await formRef.value.validate()
   const checked = (menuTreeRef.value?.getCheckedKeys(false) || []) as number[]
   const half = (menuTreeRef.value?.getHalfCheckedKeys() || []) as number[]
-  const menuIds = [...checked, ...half]
+  const menuIds = [...checked, ...half].map((id) => Number(id))
   const body = {
     code: form.code,
     name: form.name,
@@ -117,6 +124,8 @@ async function submit() {
   }
   dialogVisible.value = false
   await load()
+  // 当前用户若属于该角色，强制刷新侧栏菜单与权限码
+  await userStore.loadMe(true)
 }
 
 async function onRemove(row: RoleView) {
@@ -235,7 +244,12 @@ onMounted(async () => {
     </div>
   </el-card>
 
-  <el-dialog v-model="dialogVisible" :title="editingId == null ? '新增角色' : '编辑角色'" width="680px">
+  <el-dialog
+    v-model="dialogVisible"
+    :title="editingId == null ? '新增角色' : '编辑角色'"
+    width="680px"
+    @opened="onDialogOpened"
+  >
     <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
       <el-form-item label="编码" prop="code">
         <el-input v-model="form.code" :disabled="editingId === 1" placeholder="如 ADMIN、SALES" />

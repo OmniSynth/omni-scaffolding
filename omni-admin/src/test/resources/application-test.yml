@@ -86,6 +86,10 @@ omni:
   repeat-submit:
     # 单测关闭防重，避免干扰写接口断言
     enabled: false
+  slow-sql:
+    # 单测关闭慢 SQL 入库
+    enabled: false
+    log-to-file: false
   kafka:
     # 单测默认不启用 Kafka
     enabled: false

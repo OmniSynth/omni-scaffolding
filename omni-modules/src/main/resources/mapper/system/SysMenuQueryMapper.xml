@@ -40,8 +40,6 @@
           AND r.deleted = 0
           AND r.status = 1
           AND m.deleted = 0
-          AND m.status = 1
-          AND m.visible = 1
           AND m.type IN ('DIR', 'MENU')
         ORDER BY m.sort, m.id
     </select>

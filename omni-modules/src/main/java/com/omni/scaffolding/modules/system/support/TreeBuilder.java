@@ -38,6 +38,55 @@ public final class TreeBuilder {
     }
 
     /**
+     * 侧栏用：剔除自身或祖先链上不可见 / 停用的节点。
+     *
+     * <p>避免父 DIR {@code visible=0}（或 {@code status=0}）被 SQL 滤掉后，子 MENU 以孤儿根形式继续露头。
+     * 父节点不在授权集合中时，仅按自身 visible/status 判断（与原先孤儿提升为根一致）。
+     *
+     * @param flat 角色已授权的 DIR/MENU（可含不可见/停用节点）
+     * @return 可展示的扁平列表
+     */
+    public static List<MenuTreeNode> retainEffectiveSidebarMenus(List<MenuTreeNode> flat) {
+        if (flat == null || flat.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, MenuTreeNode> byId = new LinkedHashMap<>();
+        for (MenuTreeNode node : flat) {
+            byId.put(node.getId(), node);
+        }
+        List<MenuTreeNode> kept = new ArrayList<>();
+        for (MenuTreeNode node : flat) {
+            if (isEffectiveSidebarNode(node, byId)) {
+                kept.add(node);
+            }
+        }
+        return kept;
+    }
+
+    /**
+     * 自身及授权集合内的祖先均须启用且可见。
+     */
+    private static boolean isEffectiveSidebarNode(MenuTreeNode node, Map<Long, MenuTreeNode> byId) {
+        MenuTreeNode cur = node;
+        while (cur != null) {
+            if (!Boolean.TRUE.equals(cur.getStatus()) || !Boolean.TRUE.equals(cur.getVisible())) {
+                return false;
+            }
+            Long parentId = cur.getParentId();
+            if (parentId == null || parentId == 0L) {
+                return true;
+            }
+            MenuTreeNode parent = byId.get(parentId);
+            if (parent == null) {
+                // 父未授权：不因未知父状态连带隐藏
+                return Boolean.TRUE.equals(node.getStatus()) && Boolean.TRUE.equals(node.getVisible());
+            }
+            cur = parent;
+        }
+        return true;
+    }
+
+    /**
      * 将扁平部门列表构建为树。
      *
      * @param flat 扁平节点列表

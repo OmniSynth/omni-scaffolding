@@ -59,3 +59,57 @@ export function collectMenuPaths(nodes: MenuTreeNode[], parentPath = ''): string
   }
   return paths
 }
+
+/**
+ * 收集菜单树叶子节点 ID（无 children）。
+ * 角色授权回显时只能 setCheckedKeys(叶子)，否则父 DIR 会被当成全选并勾上全部子菜单。
+ */
+export function collectLeafMenuIds(nodes: MenuTreeNode[]): Set<number> {
+  const leaves = new Set<number>()
+  const walk = (list: MenuTreeNode[]) => {
+    for (const node of list) {
+      const children = node.children || []
+      if (!children.length) {
+        leaves.add(node.id)
+      } else {
+        walk(children)
+      }
+    }
+  }
+  walk(nodes)
+  return leaves
+}
+
+/** 从已保存的 menuIds 中筛出叶子 ID，供 el-tree 回显。 */
+export function filterLeafMenuIds(nodes: MenuTreeNode[], menuIds: number[]): number[] {
+  const leaves = collectLeafMenuIds(nodes)
+  return menuIds.filter((id) => leaves.has(Number(id))).map((id) => Number(id))
+}
+
+/**
+ * 按关键字过滤侧栏菜单（匹配标题；子项命中时保留父目录）。
+ */
+export function filterSidebarItems(items: SidebarItem[], keyword: string): SidebarItem[] {
+  const q = keyword.trim().toLowerCase()
+  if (!q) {
+    return items
+  }
+  const result: SidebarItem[] = []
+  for (const item of items) {
+    const titleHit = item.title.toLowerCase().includes(q)
+    if (item.children?.length) {
+      const children = filterSidebarItems(item.children, keyword)
+      if (titleHit) {
+        // 目录名命中：保留全部子项，便于浏览该目录
+        result.push({ ...item, children: item.children })
+      } else if (children.length) {
+        result.push({ ...item, children })
+      }
+      continue
+    }
+    if (titleHit) {
+      result.push(item)
+    }
+  }
+  return result
+}

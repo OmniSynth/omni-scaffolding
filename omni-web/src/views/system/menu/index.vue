@@ -4,8 +4,10 @@ import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'elem
 import { createMenu, fetchMenuTree, removeMenu, updateMenu } from '@/api/system/menu'
 import MenuIconSelect from '@/components/MenuIconSelect.vue'
 import { resolveMenuIcon } from '@/utils/icons'
+import { useUserStore } from '@/stores/user'
 import type { MenuTreeNode } from '@/types/api'
 
+const userStore = useUserStore()
 const loading = ref(false)
 const tree = ref<MenuTreeNode[]>([])
 const dialogVisible = ref(false)
@@ -98,6 +100,7 @@ async function submit() {
   }
   dialogVisible.value = false
   await load()
+  await userStore.loadMe(true)
 }
 
 async function onRemove(row: MenuTreeNode) {
@@ -105,6 +108,7 @@ async function onRemove(row: MenuTreeNode) {
   await removeMenu(row.id)
   ElMessage.success('已删除')
   await load()
+  await userStore.loadMe(true)
 }
 
 function childType(row: MenuTreeNode): string {

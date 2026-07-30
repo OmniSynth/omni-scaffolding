@@ -78,8 +78,8 @@ export async function putData<T>(url: string, body?: unknown): Promise<T> {
   return res.data.data
 }
 
-export async function deleteData<T = void>(url: string): Promise<T> {
-  const res = await request.delete<ApiResponse<T>>(url)
+export async function deleteData<T = void>(url: string, body?: unknown): Promise<T> {
+  const res = await request.delete<ApiResponse<T>>(url, body !== undefined ? { data: body } : undefined)
   return res.data.data
 }
 

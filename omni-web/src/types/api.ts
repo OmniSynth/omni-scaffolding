@@ -314,6 +314,17 @@ export interface OperLogView {
   operTime: string
 }
 
+export interface SlowSqlLogView {
+  id: number
+  sqlText: string
+  costMs: number
+  datasource?: string
+  traceId?: string
+  requestUri?: string
+  username?: string
+  createdAt: string
+}
+
 export interface MysqlOverviewView {
   version?: string
   schema?: string

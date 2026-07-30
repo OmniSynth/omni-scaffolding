@@ -175,7 +175,7 @@ flowchart TB
 |----|------|
 | 系统管理 | 用户、角色、部门、岗位、菜单、字典、系统参数、通知公告、**统一文件管理** |
 | 开放 API | 接口目录、客户端 Key 签发/重置、IP 白名单、接口绑定、当日用量 |
-| 审计 | 登录日志、操作日志 |
+| 审计 | 登录日志、操作日志、慢 SQL 日志（`sys_slow_sql_log`） |
 | 调度 | `sys_job` 管理 + Quartz JDBC 集群；Bean 调用、Cron、执行日志 |
 | 安全 | IP 白名单、今日访问统计、缓存刷新 |
 | 运维 | Redis / MySQL / 服务器信息 / Druid 监控页 |
@@ -509,6 +509,8 @@ spring:
 | `spring.data.redis.lettuce.pool.max-active` | 32 | Redis 连接上限 |
 | `omni.rate-limit.limit-for-period` | 100/s | 入口限流（Redis 多实例一致） |
 | `omni.repeat-submit.interval-millis` | 5000 | 写接口 `@RepeatSubmit` 默认防重间隔 |
+| `omni.slow-sql.enabled` | true | 慢 SQL 入库采集开关（Druid Filter） |
+| `omni.slow-sql.threshold-millis` | 2000 | 慢 SQL 阈值（毫秒）；与 Druid `slow-sql-millis` 对齐 |
 | `server.shutdown` | graceful | 滚动发布友好 |
 
 ```text
