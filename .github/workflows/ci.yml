@@ -40,3 +40,4 @@ jobs:
         run: npm ci
       - name: Build
         run: npm run build
+      # E2E（Playwright）需本机已起后端，不在 CI 默认跑；本地：cd omni-web && npm run test:e2e
