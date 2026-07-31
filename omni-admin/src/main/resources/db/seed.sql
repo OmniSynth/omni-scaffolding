@@ -262,10 +262,12 @@ VALUES
     (410, 400, 'MENU', '代码生成', 'gen', 'tool/gen/index', 'Document', 'tool:gen:list', 1, TRUE, TRUE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
     (411, 410, 'BUTTON', '生成查询', NULL, NULL, NULL, 'tool:gen:query', 1, TRUE, TRUE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
     (412, 410, 'BUTTON', '生成预览', NULL, NULL, NULL, 'tool:gen:preview', 2, TRUE, TRUE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
-    (413, 410, 'BUTTON', '生成代码', NULL, NULL, NULL, 'tool:gen:code', 3, TRUE, TRUE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0);
+    (413, 410, 'BUTTON', '生成代码', NULL, NULL, NULL, 'tool:gen:code', 3, TRUE, TRUE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+    (414, 410, 'BUTTON', '保存配置', NULL, NULL, NULL, 'tool:gen:edit', 4, TRUE, TRUE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+    (415, 410, 'BUTTON', '删除配置', NULL, NULL, NULL, 'tool:gen:remove', 5, TRUE, TRUE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0);
 
 INSERT INTO sys_role_menu (role_id, menu_id)
-VALUES (1, 400), (1, 410), (1, 411), (1, 412), (1, 413);
+VALUES (1, 400), (1, 410), (1, 411), (1, 412), (1, 413), (1, 414), (1, 415);
 
 INSERT INTO sys_menu (id, parent_id, type, name, path, component, icon, perms, sort, visible, status, deleted, created_at, updated_at, version)
 VALUES

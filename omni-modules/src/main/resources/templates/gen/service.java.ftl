@@ -5,8 +5,9 @@ import com.omni.scaffolding.common.api.PageQuery;
 import com.omni.scaffolding.common.api.PageResult;
 import com.omni.scaffolding.common.exception.BusinessException;
 import com.omni.scaffolding.common.util.IdGenerator;
-import ${cfg.packageName}.dto.${functionCamel}SaveRequest;
-import ${cfg.packageName}.dto.${functionCamel}View;
+import ${cfg.packageName}.dto.excel.${functionCamel}ExportRow;
+import ${dtoPackage}.${functionCamel}SaveRequest;
+import ${dtoPackage}.${functionCamel}View;
 import ${cfg.packageName}.entity.${cfg.className};
 import ${cfg.packageName}.mapper.${cfg.className}QueryMapper;
 import ${cfg.packageName}.repository.${cfg.className}Repository;
@@ -27,6 +28,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ${functionCamel}Service {
 
+    private static final long EXPORT_LIMIT = 10_000L;
+
     private final ${cfg.className}Repository ${functionCamelLower}Repository;
     private final ${cfg.className}QueryMapper ${functionCamelLower}QueryMapper;
 
@@ -35,7 +38,7 @@ public class ${functionCamel}Service {
      */
     @Transactional(readOnly = true)
     public PageResult<${functionCamel}View> list(<#list queryColumns as col><#if col.queryType == "BETWEEN">${col.javaType} ${col.javaField}From,
-                                                 ${col.javaType} ${col.javaField}To<#else>${col.javaType} ${col.javaField}</#if>,
+                                                 ${col.javaType} ${col.javaField}To<#elseif col.queryType == "IN">List<${col.javaType}> ${col.javaField}<#else>${col.javaType} ${col.javaField}</#if>,
                                                  </#list>Long page,
                                                  Long size) {
         PageQuery pq = PageQuery.of(page, size);
@@ -44,6 +47,18 @@ public class ${functionCamel}Service {
             return pq.toResult(0, List.of());
         }
         return pq.toResult(total, ${functionCamelLower}QueryMapper.list(<#list queryColumns as col><#if col.queryType == "BETWEEN">${col.javaField}From, ${col.javaField}To<#else>${col.javaField}</#if>, </#list>pq.getSize(), pq.getOffset()));
+    }
+
+    /**
+     * 导出（最多 {@link #EXPORT_LIMIT} 行）。
+     */
+    @Transactional(readOnly = true)
+    public List<${functionCamel}ExportRow> export(<#list queryColumns as col><#if col.queryType == "BETWEEN">${col.javaType} ${col.javaField}From,
+                                                  ${col.javaType} ${col.javaField}To<#elseif col.queryType == "IN">List<${col.javaType}> ${col.javaField}<#else>${col.javaType} ${col.javaField}</#if><#if col_has_next>,
+                                                  </#if></#list>) {
+        return ${functionCamelLower}QueryMapper.list(<#list queryColumns as col><#if col.queryType == "BETWEEN">${col.javaField}From, ${col.javaField}To<#else>${col.javaField}</#if>, </#list>EXPORT_LIMIT, 0).stream()
+                .map(this::toExportRow)
+                .toList();
     }
 
     /**
@@ -112,5 +127,19 @@ public class ${functionCamel}Service {
 <#list formColumns as col>
         entity.set${col.javaField?cap_first}(request.get${col.javaField?cap_first}());
 </#list>
+    }
+
+    private ${functionCamel}ExportRow toExportRow(${functionCamel}View view) {
+        ${functionCamel}ExportRow row = new ${functionCamel}ExportRow();
+<#list exportColumns as col>
+<#if col.javaType == "Boolean">
+        row.set${col.javaField?cap_first}(Boolean.TRUE.equals(view.get${col.javaField?cap_first}()) ? "是" : "否");
+<#elseif col.dictType?? && col.dictType?has_content>
+        row.set${col.javaField?cap_first}(view.get${col.javaField?cap_first}());
+<#else>
+        row.set${col.javaField?cap_first}(view.get${col.javaField?cap_first}());
+</#if>
+</#list>
+        return row;
     }
 }

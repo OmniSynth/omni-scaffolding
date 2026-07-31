@@ -5,6 +5,7 @@ import com.omni.scaffolding.modules.tool.gen.dto.GenColumnConfig;
 import com.omni.scaffolding.modules.tool.gen.dto.GenFileView;
 import com.omni.scaffolding.modules.tool.gen.dto.GenTableConfig;
 import com.omni.scaffolding.modules.tool.gen.service.GenService;
+import com.omni.scaffolding.modules.tool.gen.support.GenEntityIntrospector;
 import com.omni.scaffolding.modules.tool.gen.support.GenTemplateEngine;
 import org.junit.jupiter.api.Test;
 
@@ -19,19 +20,25 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
 /**
- * 不连库：用手写配置走通预览 / ZIP，并核对 BETWEEN 查询产物。
+ * 不连库：用手写配置走通预览 / ZIP，并核对 BETWEEN、字典、规范对齐产物。
  */
 class GenServiceSmokeTest {
 
     @Test
     void previewAndZipContainBetweenQuery() throws Exception {
-        GenService service = new GenService(mock(MysqlOpsService.class), new GenTemplateEngine());
+        GenService service = new GenService(mock(MysqlOpsService.class), new GenTemplateEngine(),
+                mock(GenEntityIntrospector.class));
         GenTableConfig cfg = sampleConfig();
 
         List<GenFileView> files = service.preview(cfg);
         assertFalse(files.isEmpty());
         Map<String, String> byPath = files.stream()
                 .collect(Collectors.toMap(GenFileView::getPath, GenFileView::getContent, (a, b) -> a));
+
+        assertTrue(byPath.keySet().stream().anyMatch(p -> p.contains("/dto/notice/NoticeView.java")));
+        assertTrue(byPath.keySet().stream().anyMatch(p -> p.contains("/dto/excel/NoticeExportRow.java")));
+        assertTrue(byPath.containsKey("omni-web/src/router.snippet.ts"));
+        assertTrue(byPath.containsKey("omni-web/src/types.snippet.ts"));
 
         String xml = byPath.entrySet().stream()
                 .filter(e -> e.getKey().endsWith("QueryMapper.xml"))
@@ -43,6 +50,9 @@ class GenServiceSmokeTest {
         assertTrue(xml.contains("createdAtFrom"));
         assertTrue(xml.contains("createdAtTo"));
         assertTrue(xml.contains("title LIKE CONCAT"));
+        assertTrue(xml.contains("foreach collection=\"status\""));
+        assertTrue(xml.contains("AND sort &gt;") || xml.contains("AND sort >"));
+        assertTrue(xml.contains("dto.notice.NoticeView"));
 
         String vue = byPath.entrySet().stream()
                 .filter(e -> e.getKey().endsWith("index.vue"))
@@ -52,6 +62,12 @@ class GenServiceSmokeTest {
         assertTrue(vue.contains("datetimerange"));
         assertTrue(vue.contains("createdAtRange"));
         assertTrue(vue.contains("createdAtFrom"));
+        assertTrue(vue.contains("DictTag"));
+        assertTrue(vue.contains("useDict"));
+        assertTrue(vue.contains("exportNotices"));
+        assertTrue(vue.contains("type-code=\"sys_normal_disable\""));
+        assertTrue(vue.contains("multiple"));
+        assertTrue(vue.contains("（大于）") || vue.contains("sort"));
 
         String mapperJava = byPath.entrySet().stream()
                 .filter(e -> e.getKey().endsWith("QueryMapper.java"))
@@ -60,13 +76,27 @@ class GenServiceSmokeTest {
                 .orElseThrow();
         assertTrue(mapperJava.contains("createdAtFrom"));
         assertTrue(mapperJava.contains("createdAtTo"));
+        assertTrue(mapperJava.contains("List<String> status"));
+        assertTrue(mapperJava.contains("dto.notice.NoticeView"));
 
         String viewJava = byPath.entrySet().stream()
                 .filter(e -> e.getKey().endsWith("NoticeView.java"))
                 .map(Map.Entry::getValue)
                 .findFirst()
                 .orElseThrow();
+        assertTrue(viewJava.contains("package com.omni.scaffolding.modules.system.dto.notice"));
         assertTrue(viewJava.contains("@DictText(\"sys_normal_disable\")"));
+
+        String controller = byPath.entrySet().stream()
+                .filter(e -> e.getKey().endsWith("NoticeController.java"))
+                .map(Map.Entry::getValue)
+                .findFirst()
+                .orElseThrow();
+        assertFalse(controller.contains("@Tag"));
+        assertFalse(controller.contains("@Operation"));
+        assertTrue(controller.contains("@RepeatSubmit"));
+        assertTrue(controller.contains("/export"));
+        assertTrue(controller.contains("@RequestMapping(\"/api/system/notices\")"));
 
         String apiTs = byPath.entrySet().stream()
                 .filter(e -> e.getKey().endsWith("/notice.ts"))
@@ -74,7 +104,12 @@ class GenServiceSmokeTest {
                 .findFirst()
                 .orElseThrow();
         assertTrue(apiTs.contains("statusText?: string"));
-        assertTrue(vue.contains("row.statusText ?? row.status"));
+        assertTrue(apiTs.contains("const BASE = '/system/notices'"));
+        assertTrue(apiTs.contains("exportNotices"));
+
+        String menuSql = byPath.get("sql/menu.sql");
+        assertNotNull(menuSql);
+        assertTrue(menuSql.contains(":export"));
 
         byte[] zip = service.downloadZip(cfg);
         assertNotNull(zip);
@@ -84,16 +119,95 @@ class GenServiceSmokeTest {
         }
     }
 
+    @Test
+    void treePreviewContainsTreeApi() {
+        GenService service = new GenService(mock(MysqlOpsService.class), new GenTemplateEngine(),
+                mock(GenEntityIntrospector.class));
+        GenTableConfig cfg = sampleConfig();
+        cfg.setTplType("tree");
+        cfg.setTreeParentField("parentId");
+        cfg.setTreeLabelField("title");
+        List<GenColumnConfig> cols = new java.util.ArrayList<>(cfg.getColumns());
+        cols.add(1, col("parent_id", "bigint", "父级", "parentId", "Long", false, false, false, true, true, true, "NONE", false, false));
+        cfg.setColumns(cols);
+
+        Map<String, String> byPath = service.preview(cfg).stream()
+                .collect(Collectors.toMap(GenFileView::getPath, GenFileView::getContent, (a, b) -> a));
+        String serviceJava = byPath.entrySet().stream()
+                .filter(e -> e.getKey().endsWith("NoticeService.java"))
+                .map(Map.Entry::getValue)
+                .findFirst()
+                .orElseThrow();
+        assertTrue(serviceJava.contains("buildTree"));
+        assertTrue(serviceJava.contains("listAll"));
+        String vue = byPath.entrySet().stream()
+                .filter(e -> e.getKey().endsWith("index.vue"))
+                .map(Map.Entry::getValue)
+                .findFirst()
+                .orElseThrow();
+        assertTrue(vue.contains("tree-props") || vue.contains("children"));
+        assertTrue(vue.contains("fetchNoticeTree"));
+        String readme = byPath.get("README_GEN.md");
+        assertNotNull(readme);
+        assertTrue(readme.contains("树表"));
+    }
+
+    @Test
+    void masterPreviewContainsSubEntityAndChildren() {
+        GenService service = new GenService(mock(MysqlOpsService.class), new GenTemplateEngine(),
+                mock(GenEntityIntrospector.class));
+        GenTableConfig cfg = sampleConfig();
+        cfg.setTplType("master");
+        cfg.setSubTableName("sys_notice_item");
+        cfg.setSubBusinessName("noticeItem");
+        cfg.setSubClassName("SysNoticeItem");
+        cfg.setSubFunctionName("通知明细");
+        cfg.setSubFkField("noticeId");
+        cfg.setSubFkColumn("notice_id");
+        cfg.setSubColumns(List.of(
+                col("id", "bigint", "主键", "id", "Long", true, false, false, true, false, false, "NONE", false, false),
+                col("notice_id", "bigint", "通知ID", "noticeId", "Long", false, false, false, true, false, false, "NONE", false, false),
+                col("content", "varchar(256)", "内容", "content", "String", false, false, false, true, true, true, "NONE", false, false)
+        ));
+
+        Map<String, String> byPath = service.preview(cfg).stream()
+                .collect(Collectors.toMap(GenFileView::getPath, GenFileView::getContent, (a, b) -> a));
+        assertTrue(byPath.keySet().stream().anyMatch(p -> p.endsWith("SysNoticeItem.java")));
+        assertTrue(byPath.keySet().stream().anyMatch(p -> p.contains("/dto/noticeItem/")));
+        String serviceJava = byPath.entrySet().stream()
+                .filter(e -> e.getKey().endsWith("NoticeService.java"))
+                .map(Map.Entry::getValue)
+                .findFirst()
+                .orElseThrow();
+        assertTrue(serviceJava.contains("saveAndFlush"));
+        assertTrue(serviceJava.contains("replaceChildren"));
+        String controller = byPath.entrySet().stream()
+                .filter(e -> e.getKey().endsWith("NoticeController.java"))
+                .map(Map.Entry::getValue)
+                .findFirst()
+                .orElseThrow();
+        assertTrue(controller.contains("/children"));
+        String apiTs = byPath.entrySet().stream()
+                .filter(e -> e.getKey().endsWith("/notice.ts"))
+                .map(Map.Entry::getValue)
+                .findFirst()
+                .orElseThrow();
+        assertTrue(apiTs.contains("children"));
+        assertTrue(apiTs.contains("listNoticeChildren"));
+    }
+
     private static GenTableConfig sampleConfig() {
         GenTableConfig cfg = new GenTableConfig();
         cfg.setTableName("sys_notice");
         cfg.setTableComment("通知公告");
-        cfg.setModuleName("demo");
+        cfg.setTplType("crud");
+        cfg.setModuleName("system");
         cfg.setBusinessName("notice");
+        cfg.setApiResource("notices");
         cfg.setClassName("SysNotice");
         cfg.setFunctionName("通知公告");
-        cfg.setPackageName("com.omni.scaffolding.modules.demo");
-        cfg.setPermissionPrefix("demo:notice");
+        cfg.setPackageName("com.omni.scaffolding.modules.system");
+        cfg.setPermissionPrefix("system:notice");
         cfg.setAuthor("omni");
         cfg.setMenuParentId(200L);
         cfg.setMenuIdStart(5100L);
@@ -102,7 +216,8 @@ class GenServiceSmokeTest {
         cfg.setColumns(List.of(
                 col("id", "bigint", "主键", "id", "Long", true, false, false, true, false, false, "NONE", false, false),
                 col("title", "varchar(128)", "标题", "title", "String", false, false, false, true, true, true, "LIKE", false, false),
-                col("status", "tinyint(1)", "状态", "status", "Boolean", false, false, false, true, true, true, "EQ", false, false),
+                col("status", "varchar(32)", "状态", "status", "String", false, false, false, true, true, true, "IN", false, false),
+                col("sort", "int", "排序", "sort", "Integer", false, false, false, true, true, false, "GT", false, false),
                 col("created_at", "datetime(3)", "创建时间", "createdAt", "Instant", false, false, false, true, false, false, "BETWEEN", true, false),
                 col("updated_at", "datetime(3)", "更新时间", "updatedAt", "Instant", false, false, false, false, false, false, "NONE", true, false),
                 col("version", "bigint", "版本", "version", "Long", false, false, false, false, false, false, "NONE", true, false),

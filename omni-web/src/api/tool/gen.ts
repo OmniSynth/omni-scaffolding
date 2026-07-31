@@ -1,7 +1,8 @@
 import type { DictTypeView, MysqlTableView, PageResult } from '@/types/api'
-import { downloadBlobPost, getData, postData } from '@/utils/request'
+import { deleteData, downloadBlobPost, getData, postData, putData } from '@/utils/request'
 
-export type GenQueryType = 'NONE' | 'EQ' | 'LIKE' | 'BETWEEN'
+export type GenQueryType = 'NONE' | 'EQ' | 'LIKE' | 'BETWEEN' | 'IN' | 'GT' | 'LT'
+export type GenTplType = 'crud' | 'tree' | 'master'
 
 export interface GenColumnConfig {
   columnName: string
@@ -24,8 +25,20 @@ export interface GenColumnConfig {
 export interface GenTableConfig {
   tableName: string
   tableComment?: string
+  tplType?: GenTplType
+  treeParentField?: string
+  treeLabelField?: string
+  subTableName?: string
+  subBusinessName?: string
+  subClassName?: string
+  subFunctionName?: string
+  subFkField?: string
+  subFkColumn?: string
+  subColumns?: GenColumnConfig[]
   moduleName: string
   businessName: string
+  /** REST 资源段，默认 businessName + 's' */
+  apiResource?: string
   className: string
   functionName: string
   packageName: string
@@ -42,6 +55,21 @@ export interface GenTableConfig {
   columns: GenColumnConfig[]
 }
 
+export interface GenConfigSummary {
+  tableName: string
+  functionName?: string
+  className?: string
+  tplType?: string
+  updatedAt?: string
+}
+
+export interface GenEntityRef {
+  className: string
+  simpleName: string
+  tableName: string
+  moduleName: string
+}
+
 export interface GenFileView {
   path: string
   content: string
@@ -51,6 +79,7 @@ export function fetchGenTables(params?: {
   keyword?: string
   page?: number
   size?: number
+  hideSysTables?: boolean
 }): Promise<PageResult<MysqlTableView>> {
   return getData<PageResult<MysqlTableView>>('/tool/gen/tables', params)
 }
@@ -61,6 +90,30 @@ export function fetchGenTableConfig(table: string): Promise<GenTableConfig> {
 
 export function fetchGenDictTypes(): Promise<DictTypeView[]> {
   return getData<DictTypeView[]>('/tool/gen/dict-types')
+}
+
+export function fetchGenSavedConfigs(): Promise<GenConfigSummary[]> {
+  return getData<GenConfigSummary[]>('/tool/gen/configs')
+}
+
+export function loadGenSavedConfig(table: string): Promise<GenTableConfig> {
+  return getData<GenTableConfig>(`/tool/gen/configs/${encodeURIComponent(table)}`)
+}
+
+export function saveGenConfig(config: GenTableConfig): Promise<GenConfigSummary> {
+  return putData<GenConfigSummary>('/tool/gen/configs', config)
+}
+
+export function removeGenSavedConfig(table: string): Promise<void> {
+  return deleteData(`/tool/gen/configs/${encodeURIComponent(table)}`)
+}
+
+export function fetchGenEntities(): Promise<GenEntityRef[]> {
+  return getData<GenEntityRef[]>('/tool/gen/entities')
+}
+
+export function fetchGenConfigFromEntity(className: string): Promise<GenTableConfig> {
+  return getData<GenTableConfig>('/tool/gen/entities/config', { className })
 }
 
 export function previewGenCode(config: GenTableConfig): Promise<GenFileView[]> {

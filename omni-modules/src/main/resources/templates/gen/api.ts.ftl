@@ -1,5 +1,5 @@
 import type { PageQuery, PageResult } from '@/types/api'
-import { deleteData, getData, postData, putData } from '@/utils/request'
+import { deleteData, downloadBlob, getData, postData, putData } from '@/utils/request'
 
 export interface ${functionCamel}View {
 <#list viewColumns as col>
@@ -16,19 +16,36 @@ export interface ${functionCamel}WriteBody {
 </#list>
 }
 
-const BASE = '/${cfg.moduleName}/${cfg.businessName}s'
+const BASE = '${apiBase}'
 
 export function list${functionCamel}s(params?: PageQuery & {
 <#list queryColumns as col>
 <#if col.queryType == "BETWEEN">
   ${col.javaField}From?: string
   ${col.javaField}To?: string
+<#elseif col.queryType == "IN">
+  ${col.javaField}?: <#if col.javaType == "Boolean">boolean[]<#elseif col.javaType == "Integer" || col.javaType == "Long" || col.javaType == "BigDecimal">number[]<#else>string[]</#if>
 <#else>
   ${col.javaField}?: <#if col.javaType == "Boolean">boolean<#elseif col.javaType == "Integer" || col.javaType == "Long" || col.javaType == "BigDecimal">number<#else>string</#if>
 </#if>
 </#list>
 }): Promise<PageResult<${functionCamel}View>> {
   return getData<PageResult<${functionCamel}View>>(BASE, params)
+}
+
+export function export${functionCamel}s(params?: {
+<#list queryColumns as col>
+<#if col.queryType == "BETWEEN">
+  ${col.javaField}From?: string
+  ${col.javaField}To?: string
+<#elseif col.queryType == "IN">
+  ${col.javaField}?: <#if col.javaType == "Boolean">boolean[]<#elseif col.javaType == "Integer" || col.javaType == "Long" || col.javaType == "BigDecimal">number[]<#else>string[]</#if>
+<#else>
+  ${col.javaField}?: <#if col.javaType == "Boolean">boolean<#elseif col.javaType == "Integer" || col.javaType == "Long" || col.javaType == "BigDecimal">number<#else>string</#if>
+</#if>
+</#list>
+}): Promise<void> {
+  return downloadBlob(BASE + '/export', params, '${cfg.functionName}数据.xlsx')
 }
 
 export function get${functionCamel}(id: number): Promise<${functionCamel}View> {

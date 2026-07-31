@@ -3,12 +3,14 @@ package ${cfg.packageName}.controller;
 import com.omni.scaffolding.common.api.ApiResponse;
 import com.omni.scaffolding.common.api.PageResult;
 import com.omni.scaffolding.common.audit.OperLog;
-import ${cfg.packageName}.dto.${functionCamel}SaveRequest;
-import ${cfg.packageName}.dto.${functionCamel}View;
+import com.omni.scaffolding.common.excel.ExcelExportHelper;
+import com.omni.scaffolding.common.web.RepeatSubmit;
+import ${cfg.packageName}.dto.excel.${functionCamel}ExportRow;
+import ${dtoPackage}.${functionCamel}SaveRequest;
+import ${dtoPackage}.${functionCamel}View;
 import ${cfg.packageName}.service.${functionCamel}Service;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -24,15 +26,17 @@ import org.springframework.web.bind.annotation.RestController;
 <#if needInstant>
 import java.time.Instant;
 </#if>
+<#if hasInQuery>
+import java.util.List;
+</#if>
 
 /**
  * ${cfg.functionName}接口。
  *
- * <p>权限：{@code ${perm}:query/add/edit/remove}
+ * <p>权限：{@code ${perm}:query/add/edit/remove/export}
  *
  * @author ${cfg.author}
  */
-@Tag(name = "${cfg.functionName}")
 @RestController
 @RequestMapping("${apiPath}")
 @RequiredArgsConstructor
@@ -43,21 +47,33 @@ public class ${functionCamel}Controller {
     /**
      * 分页列表。
      */
-    @Operation(summary = "${cfg.functionName}分页列表")
     @GetMapping
     @PreAuthorize("hasAuthority('${perm}:query')")
     @RateLimiter(name = "api")
     public ApiResponse<PageResult<${functionCamel}View>> list(<#list queryColumns as col><#if col.queryType == "BETWEEN">@RequestParam(required = false) ${col.javaType} ${col.javaField}From,
-                                                              @RequestParam(required = false) ${col.javaType} ${col.javaField}To<#else>@RequestParam(required = false) ${col.javaType} ${col.javaField}</#if>,
+                                                              @RequestParam(required = false) ${col.javaType} ${col.javaField}To<#elseif col.queryType == "IN">@RequestParam(required = false) List<${col.javaType}> ${col.javaField}<#else>@RequestParam(required = false) ${col.javaType} ${col.javaField}</#if>,
                                                               </#list>@RequestParam(required = false) Long page,
                                                               @RequestParam(required = false) Long size) {
         return ApiResponse.ok(${functionCamelLower}Service.list(<#list queryColumns as col><#if col.queryType == "BETWEEN">${col.javaField}From, ${col.javaField}To<#else>${col.javaField}</#if>, </#list>page, size));
     }
 
     /**
+     * 导出 Excel。
+     */
+    @GetMapping("/export")
+    @PreAuthorize("hasAuthority('${perm}:export')")
+    @RateLimiter(name = "api")
+    @OperLog(module = "${cfg.functionName}", action = "导出")
+    public void export(<#list queryColumns as col><#if col.queryType == "BETWEEN">@RequestParam(required = false) ${col.javaType} ${col.javaField}From,
+                       @RequestParam(required = false) ${col.javaType} ${col.javaField}To<#elseif col.queryType == "IN">@RequestParam(required = false) List<${col.javaType}> ${col.javaField}<#else>@RequestParam(required = false) ${col.javaType} ${col.javaField}</#if>,
+                       </#list>HttpServletResponse response) {
+        ExcelExportHelper.write(response, "${cfg.functionName}数据.xlsx", ${functionCamel}ExportRow.class,
+                ${functionCamelLower}Service.export(<#list queryColumns as col><#if col.queryType == "BETWEEN">${col.javaField}From, ${col.javaField}To<#else>${col.javaField}</#if><#if col_has_next>, </#if></#list>));
+    }
+
+    /**
      * 详情。
      */
-    @Operation(summary = "${cfg.functionName}详情")
     @GetMapping("/{${cfg.pkField}}")
     @PreAuthorize("hasAuthority('${perm}:query')")
     @RateLimiter(name = "api")
@@ -68,10 +84,10 @@ public class ${functionCamel}Controller {
     /**
      * 新增。
      */
-    @Operation(summary = "新增${cfg.functionName}")
     @PostMapping
     @PreAuthorize("hasAuthority('${perm}:add')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "${cfg.functionName}", action = "新增")
     public ApiResponse<${functionCamel}View> create(@Valid @RequestBody ${functionCamel}SaveRequest request) {
         return ApiResponse.ok(${functionCamelLower}Service.create(request));
@@ -80,10 +96,10 @@ public class ${functionCamel}Controller {
     /**
      * 修改。
      */
-    @Operation(summary = "修改${cfg.functionName}")
     @PutMapping("/{${cfg.pkField}}")
     @PreAuthorize("hasAuthority('${perm}:edit')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "${cfg.functionName}", action = "修改")
     public ApiResponse<${functionCamel}View> update(@PathVariable ${cfg.pkJavaType} ${cfg.pkField},
                                                     @Valid @RequestBody ${functionCamel}SaveRequest request) {
@@ -93,10 +109,10 @@ public class ${functionCamel}Controller {
     /**
      * 删除。
      */
-    @Operation(summary = "删除${cfg.functionName}")
     @DeleteMapping("/{${cfg.pkField}}")
     @PreAuthorize("hasAuthority('${perm}:remove')")
     @RateLimiter(name = "api")
+    @RepeatSubmit
     @OperLog(module = "${cfg.functionName}", action = "删除")
     public ApiResponse<Void> remove(@PathVariable ${cfg.pkJavaType} ${cfg.pkField}) {
         ${functionCamelLower}Service.remove(${cfg.pkField});

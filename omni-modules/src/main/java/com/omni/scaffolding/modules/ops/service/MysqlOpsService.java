@@ -135,6 +135,24 @@ public class MysqlOpsService {
      * @return 分页表列表
      */
     public PageResult<MysqlTableView> listTables(String keyword, Long page, Long size) {
+        return listTables(keyword, page, size, false, false);
+    }
+
+    /**
+     * 分页查询表列表（可排除 Quartz / sys_ 前缀表）。
+     *
+     * @param keyword       可选，表名模糊匹配
+     * @param page          页码，从 1 开始
+     * @param size          每页条数
+     * @param excludeQuartz 是否排除 {@code QRTZ_*} 表
+     * @param hideSysTables 是否隐藏 {@code sys_*} 表
+     * @return 分页表列表
+     */
+    public PageResult<MysqlTableView> listTables(String keyword,
+                                                 Long page,
+                                                 Long size,
+                                                 boolean excludeQuartz,
+                                                 boolean hideSysTables) {
         String schema = currentSchema();
         String kw = StringUtils.hasText(keyword) ? keyword.trim() : null;
         if (kw != null && !IDENTIFIER.matcher(kw.replace("%", "").replace("*", "")).matches()
@@ -150,6 +168,12 @@ public class MysqlOpsService {
         if (like != null) {
             where += " AND TABLE_NAME LIKE ?";
             args.add(like);
+        }
+        if (excludeQuartz) {
+            where += " AND LEFT(UPPER(TABLE_NAME), 5) <> 'QRTZ_'";
+        }
+        if (hideSysTables) {
+            where += " AND LEFT(UPPER(TABLE_NAME), 4) <> 'SYS_'";
         }
 
         Long count = jdbcTemplate.queryForObject(

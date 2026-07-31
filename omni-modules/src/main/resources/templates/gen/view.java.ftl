@@ -1,4 +1,4 @@
-package ${cfg.packageName}.dto;
+package ${dtoPackage};
 
 <#if hasDictColumns>
 import com.omni.scaffolding.common.dict.DictText;

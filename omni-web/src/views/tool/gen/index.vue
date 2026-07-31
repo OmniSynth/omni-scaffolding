@@ -3,76 +3,80 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import {
   downloadGenCode,
+  fetchGenConfigFromEntity,
   fetchGenDictTypes,
   fetchGenTableConfig,
-  fetchGenTables,
+  loadGenSavedConfig,
   previewGenCode,
+  removeGenSavedConfig,
+  saveGenConfig,
   type GenFileView,
-  type GenQueryType,
   type GenTableConfig,
 } from '@/api/tool/gen'
-import type { DictTypeView, MysqlTableView } from '@/types/api'
+import { fetchMenuTree } from '@/api/system/menu'
+import type { DictTypeView, MenuTreeNode } from '@/types/api'
+import GenTablePicker from './components/GenTablePicker.vue'
+import GenConfigPanel from './components/GenConfigPanel.vue'
+import GenPreviewPanel from './components/GenPreviewPanel.vue'
 
 const step = ref(0)
-const tablesLoading = ref(false)
-const tables = ref<MysqlTableView[]>([])
-const tableKeyword = ref('')
-const tablePage = ref(1)
-const tableSize = ref(10)
-const tableTotal = ref(0)
 const selectedTable = ref('')
+const configLoading = ref(false)
 const dictTypesLoading = ref(false)
 const dictTypes = ref<DictTypeView[]>([])
+const menuTree = ref<MenuTreeNode[]>([])
+const pickerRef = ref<InstanceType<typeof GenTablePicker>>()
 
-const configLoading = ref(false)
 const config = reactive<GenTableConfig>({
   tableName: '',
   tableComment: '',
-  moduleName: 'demo',
+  tplType: 'crud',
+  treeParentField: '',
+  treeLabelField: '',
+  subTableName: '',
+  subBusinessName: '',
+  subClassName: '',
+  subFunctionName: '',
+  subFkField: '',
+  subFkColumn: '',
+  subColumns: [],
+  moduleName: 'system',
   businessName: '',
+  apiResource: '',
   className: '',
   functionName: '',
-  packageName: 'com.omni.scaffolding.modules.demo',
-  permissionPrefix: 'demo:',
+  packageName: 'com.omni.scaffolding.modules.system',
+  permissionPrefix: 'system:',
   author: 'omni',
   menuParentId: 200,
   menuIdStart: 5000,
   menuSort: 99,
+  hasDeleted: false,
+  extendsAudit: false,
   columns: [],
 })
 
 const previewLoading = ref(false)
 const downloadLoading = ref(false)
+const saveLoading = ref(false)
+const syncLoading = ref(false)
 const previewFiles = ref<GenFileView[]>([])
-const activeFile = ref('')
 
-const queryTypes: { label: string; value: GenQueryType }[] = [
-  { label: '无', value: 'NONE' },
-  { label: '等于', value: 'EQ' },
-  { label: '模糊', value: 'LIKE' },
-  { label: '范围', value: 'BETWEEN' },
-]
-
-const activeContent = computed(() => {
-  const hit = previewFiles.value.find((f) => f.path === activeFile.value)
-  return hit?.content || ''
+const contextTitle = computed(() => {
+  if (!config.tableName) return ''
+  return `${config.tableName} · ${config.className || '-'} · ${config.functionName || '-'} · ${config.tplType || 'crud'}`
 })
 
-async function loadTables() {
-  tablesLoading.value = true
-  try {
-    const data = await fetchGenTables({
-      keyword: tableKeyword.value || undefined,
-      page: tablePage.value,
-      size: tableSize.value,
-    })
-    tables.value = data.records
-    tablePage.value = data.page
-    tableSize.value = data.size
-    tableTotal.value = data.total
-  } finally {
-    tablesLoading.value = false
+function applyConfig(data: GenTableConfig) {
+  Object.assign(config, data)
+  if (!config.columns) config.columns = []
+  if (!config.subColumns) config.subColumns = []
+  if (!config.tplType) config.tplType = 'crud'
+  if (!config.apiResource) {
+    config.apiResource = `${config.businessName}s`
   }
+  selectedTable.value = config.tableName
+  step.value = 1
 }
 
 async function loadDictTypes() {
@@ -84,323 +88,271 @@ async function loadDictTypes() {
   }
 }
 
-function searchTables() {
-  tablePage.value = 1
-  loadTables()
+async function loadMenuTree() {
+  try {
+    menuTree.value = await fetchMenuTree()
+  } catch {
+    menuTree.value = []
+  }
 }
 
-async function loadConfig(table: string) {
+async function loadConfigFromTable(table: string) {
   selectedTable.value = table
   configLoading.value = true
   try {
-    const data = await fetchGenTableConfig(table)
-    Object.assign(config, data)
-    if (!config.columns) config.columns = []
-    step.value = 1
+    applyConfig(await fetchGenTableConfig(table))
   } finally {
     configLoading.value = false
   }
 }
 
-function syncPackage() {
-  if (config.moduleName) {
-    config.packageName = `com.omni.scaffolding.modules.${config.moduleName}`
+async function loadConfigFromEntity(className: string) {
+  configLoading.value = true
+  try {
+    applyConfig(await fetchGenConfigFromEntity(className))
+  } finally {
+    configLoading.value = false
   }
 }
 
-function syncPerm() {
-  if (config.moduleName && config.businessName) {
-    config.permissionPrefix = `${config.moduleName}:${config.businessName}`
+async function loadConfigFromSaved(table: string) {
+  selectedTable.value = table
+  configLoading.value = true
+  try {
+    applyConfig(await loadGenSavedConfig(table))
+  } finally {
+    configLoading.value = false
+  }
+}
+
+function validateConfig(): boolean {
+  if (!config.tableName || !config.columns.length) {
+    ElMessage.warning('请先选择数据表')
+    return false
+  }
+  const required: { key: keyof GenTableConfig; label: string }[] = [
+    { key: 'moduleName', label: '模块名' },
+    { key: 'businessName', label: '业务名' },
+    { key: 'className', label: '实体类名' },
+    { key: 'functionName', label: '功能名' },
+    { key: 'packageName', label: '包路径' },
+    { key: 'permissionPrefix', label: '权限前缀' },
+    { key: 'apiResource', label: 'API 资源名' },
+  ]
+  for (const item of required) {
+    const value = config[item.key]
+    if (value == null || String(value).trim() === '') {
+      ElMessage.warning(`请填写${item.label}`)
+      return false
+    }
+  }
+  const tpl = config.tplType || 'crud'
+  if (tpl === 'tree') {
+    if (!config.treeParentField?.trim()) {
+      ElMessage.warning('树模板需配置父级字段')
+      return false
+    }
+    if (!config.treeLabelField?.trim()) {
+      ElMessage.warning('树模板需配置显示名字段')
+      return false
+    }
+  }
+  if (tpl === 'master') {
+    if (!config.subTableName?.trim() || !config.subBusinessName?.trim() || !config.subClassName?.trim()) {
+      ElMessage.warning('主子表需配置子表名 / 子业务名 / 子类名')
+      return false
+    }
+    if (!config.subFkField?.trim()) {
+      ElMessage.warning('主子表需配置子表外键字段')
+      return false
+    }
+    if (!config.subColumns?.length) {
+      ElMessage.warning('主子表需加载或配置子表列')
+      return false
+    }
+  }
+  return true
+}
+
+function payload(): GenTableConfig {
+  return {
+    ...config,
+    columns: [...config.columns],
+    subColumns: config.subColumns ? [...config.subColumns] : [],
   }
 }
 
 async function onPreview() {
-  if (!config.tableName || !config.columns.length) {
-    ElMessage.warning('请先选择数据表')
-    return
-  }
+  if (!validateConfig()) return
   previewLoading.value = true
   try {
-    previewFiles.value = await previewGenCode({ ...config, columns: [...config.columns] })
-    activeFile.value = previewFiles.value[0]?.path || ''
+    previewFiles.value = await previewGenCode(payload())
     step.value = 2
     ElMessage.success('预览已生成')
+  } catch {
+    // request 工具已提示错误
   } finally {
     previewLoading.value = false
   }
 }
 
 async function onDownload() {
-  if (!config.tableName || !config.columns.length) {
-    ElMessage.warning('请先选择数据表')
-    return
-  }
+  if (!validateConfig()) return
   downloadLoading.value = true
   try {
-    await downloadGenCode({ ...config, columns: [...config.columns] })
+    await downloadGenCode(payload())
     ElMessage.success('ZIP 已开始下载')
   } catch {
-    // ignore
+    ElMessage.error('下载失败，请稍后重试')
   } finally {
     downloadLoading.value = false
   }
 }
 
+async function onSave() {
+  if (!validateConfig()) return
+  saveLoading.value = true
+  try {
+    await saveGenConfig(payload())
+    ElMessage.success('配置已保存')
+    pickerRef.value?.reloadSaved?.()
+  } catch {
+    // request 工具已提示错误
+  } finally {
+    saveLoading.value = false
+  }
+}
+
+async function onRemoveSaved() {
+  if (!config.tableName) {
+    ElMessage.warning('无表名可删')
+    return
+  }
+  try {
+    await removeGenSavedConfig(config.tableName)
+    ElMessage.success('已删除库内配置')
+    pickerRef.value?.reloadSaved?.()
+  } catch {
+    // request 工具已提示错误
+  }
+}
+
+/** 用库表默认列合并当前配置（保留用户改过的 javaField/query/dict 等）。 */
+async function onSyncColumns() {
+  if (!config.tableName) {
+    ElMessage.warning('请先选择数据表')
+    return
+  }
+  syncLoading.value = true
+  try {
+    const fresh = await fetchGenTableConfig(config.tableName)
+    const oldByName = new Map(config.columns.map((c) => [c.columnName, c]))
+    config.columns = fresh.columns.map((col) => {
+      const prev = oldByName.get(col.columnName)
+      if (!prev) return col
+      return {
+        ...col,
+        javaField: prev.javaField || col.javaField,
+        javaType: prev.javaType || col.javaType,
+        columnComment: prev.columnComment || col.columnComment,
+        list: prev.list,
+        form: prev.form,
+        required: prev.required,
+        queryType: prev.queryType,
+        dictType: prev.dictType,
+      }
+    })
+    config.hasDeleted = fresh.hasDeleted
+    config.extendsAudit = fresh.extendsAudit
+    ElMessage.success('列已同步合并')
+  } finally {
+    syncLoading.value = false
+  }
+}
+
+async function onLoadSubColumns() {
+  if (!config.subTableName?.trim()) {
+    ElMessage.warning('请先填写子表名')
+    return
+  }
+  configLoading.value = true
+  try {
+    const sub = await fetchGenTableConfig(config.subTableName.trim())
+    config.subColumns = sub.columns
+    if (!config.subBusinessName) config.subBusinessName = sub.businessName
+    if (!config.subClassName) config.subClassName = sub.className
+    if (!config.subFunctionName) config.subFunctionName = sub.functionName
+    ElMessage.success('子表列已加载')
+  } finally {
+    configLoading.value = false
+  }
+}
+
 onMounted(() => {
-  loadTables()
   loadDictTypes()
+  loadMenuTree()
 })
 </script>
 
 <template>
   <el-card shadow="never">
     <el-steps :active="step" finish-status="success" align-center style="margin-bottom: 20px">
-      <el-step title="选择表" />
+      <el-step title="选择来源" />
       <el-step title="配置字段" />
       <el-step title="预览下载" />
     </el-steps>
 
-    <div v-show="step === 0">
-      <div class="toolbar">
-        <el-input
-          v-model="tableKeyword"
-          clearable
-          placeholder="表名关键字"
-          style="width: 220px"
-          @keyup.enter="searchTables"
-        />
-        <el-button v-permission="'tool:gen:query'" type="primary" :loading="tablesLoading" @click="searchTables">
-          查询
-        </el-button>
-      </div>
-      <el-table v-loading="tablesLoading" :data="tables" stripe highlight-current-row @row-click="(row: MysqlTableView) => loadConfig(row.name)">
-        <el-table-column prop="name" label="表名" min-width="180" />
-        <el-table-column prop="comment" label="注释" min-width="200" show-overflow-tooltip />
-        <el-table-column prop="engine" label="引擎" width="100" />
-        <el-table-column label="操作" width="120" fixed="right">
-          <template #default="{ row }">
-            <el-button v-permission="'tool:gen:query'" link type="primary" :loading="configLoading && selectedTable === row.name" @click.stop="loadConfig(row.name)">
-              选择
-            </el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-      <div class="pager">
-        <el-pagination
-          v-model:current-page="tablePage"
-          v-model:page-size="tableSize"
-          background
-          layout="total, sizes, prev, pager, next, jumper"
-          :total="tableTotal"
-          :page-sizes="[10, 20, 50, 100]"
-          @current-change="loadTables"
-          @size-change="
-            () => {
-              tablePage = 1
-              loadTables()
-            }
-          "
-        />
-      </div>
-    </div>
+    <div v-if="contextTitle && step > 0" class="context-bar">{{ contextTitle }}</div>
+
+    <GenTablePicker
+      ref="pickerRef"
+      v-show="step === 0"
+      :loading-select="configLoading"
+      :selected-table="selectedTable"
+      @select-table="loadConfigFromTable"
+      @select-entity="loadConfigFromEntity"
+      @select-saved="loadConfigFromSaved"
+    />
 
     <div v-show="step === 1" v-loading="configLoading">
-      <el-form label-width="110px" class="cfg-form">
-        <el-row :gutter="16">
-          <el-col :span="8">
-            <el-form-item label="表名">
-              <el-input v-model="config.tableName" disabled />
-            </el-form-item>
-          </el-col>
-          <el-col :span="8">
-            <el-form-item label="功能名">
-              <el-input v-model="config.functionName" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="8">
-            <el-form-item label="作者">
-              <el-input v-model="config.author" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="8">
-            <el-form-item label="模块名">
-              <el-input v-model="config.moduleName" @change="() => { syncPackage(); syncPerm() }" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="8">
-            <el-form-item label="业务名">
-              <el-input v-model="config.businessName" @change="syncPerm" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="8">
-            <el-form-item label="实体类名">
-              <el-input v-model="config.className" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="包路径">
-              <el-input v-model="config.packageName" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="权限前缀">
-              <el-input v-model="config.permissionPrefix" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="8">
-            <el-form-item label="菜单父级ID">
-              <el-input-number v-model="config.menuParentId" :min="0" style="width: 100%" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="8">
-            <el-form-item label="菜单起始ID">
-              <el-input-number v-model="config.menuIdStart" :min="1" style="width: 100%" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="8">
-            <el-form-item label="菜单排序">
-              <el-input-number v-model="config.menuSort" :min="0" style="width: 100%" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-      </el-form>
-
-      <el-table :data="config.columns" stripe border max-height="420">
-        <el-table-column prop="columnName" label="列名" min-width="120" fixed />
-        <el-table-column prop="columnType" label="类型" width="120" />
-        <el-table-column label="显示名" min-width="120">
-          <template #default="{ row }">
-            <el-input v-model="row.columnComment" size="small" />
-          </template>
-        </el-table-column>
-        <el-table-column label="Java字段" min-width="120">
-          <template #default="{ row }">
-            <el-input v-model="row.javaField" size="small" />
-          </template>
-        </el-table-column>
-        <el-table-column prop="javaType" label="Java类型" width="100" />
-        <el-table-column label="列表" width="70" align="center">
-          <template #default="{ row }">
-            <el-checkbox v-model="row.list" />
-          </template>
-        </el-table-column>
-        <el-table-column label="表单" width="70" align="center">
-          <template #default="{ row }">
-            <el-checkbox v-model="row.form" />
-          </template>
-        </el-table-column>
-        <el-table-column label="必填" width="70" align="center">
-          <template #default="{ row }">
-            <el-checkbox v-model="row.required" :disabled="!row.form" />
-          </template>
-        </el-table-column>
-        <el-table-column label="查询方式" width="130">
-          <template #default="{ row }">
-            <el-select v-model="row.queryType" size="small" style="width: 110px">
-              <el-option v-for="opt in queryTypes" :key="opt.value" :label="opt.label" :value="opt.value" />
-            </el-select>
-          </template>
-        </el-table-column>
-        <el-table-column label="字典类型" min-width="150">
-          <template #default="{ row }">
-            <el-select
-              v-model="row.dictType"
-              clearable
-              filterable
-              size="small"
-              placeholder="选择字典"
-              :loading="dictTypesLoading"
-              style="width: 100%"
-            >
-              <el-option
-                v-for="dict in dictTypes"
-                :key="dict.code"
-                :label="`${dict.name}（${dict.code}）`"
-                :value="dict.code"
-              />
-            </el-select>
-          </template>
-        </el-table-column>
-        <el-table-column label="标记" width="120">
-          <template #default="{ row }">
-            <el-tag v-if="row.pk" size="small" type="danger">PK</el-tag>
-            <el-tag v-if="row.audit" size="small" type="info">审计</el-tag>
-            <el-tag v-if="row.logicDelete" size="small" type="warning">删除</el-tag>
-          </template>
-        </el-table-column>
-      </el-table>
-
-      <div class="actions">
-        <el-button @click="step = 0">上一步</el-button>
-        <el-button v-permission="'tool:gen:preview'" type="primary" :loading="previewLoading" @click="onPreview">
-          预览
-        </el-button>
-        <el-button v-permission="'tool:gen:code'" type="success" :loading="downloadLoading" @click="onDownload">
-          下载 ZIP
-        </el-button>
-      </div>
+      <GenConfigPanel
+        :config="config"
+        :dict-types="dictTypes"
+        :dict-types-loading="dictTypesLoading"
+        :menu-tree="menuTree"
+        :preview-loading="previewLoading"
+        :download-loading="downloadLoading"
+        :save-loading="saveLoading"
+        :sync-loading="syncLoading"
+        @back="step = 0"
+        @preview="onPreview"
+        @download="onDownload"
+        @save="onSave"
+        @remove-saved="onRemoveSaved"
+        @sync-columns="onSyncColumns"
+        @load-sub-columns="onLoadSubColumns"
+      />
     </div>
 
-    <div v-show="step === 2">
-      <div class="actions" style="margin-top: 0; margin-bottom: 12px">
-        <el-button @click="step = 1">返回配置</el-button>
-        <el-button v-permission="'tool:gen:preview'" :loading="previewLoading" @click="onPreview">刷新预览</el-button>
-        <el-button v-permission="'tool:gen:code'" type="success" :loading="downloadLoading" @click="onDownload">
-          下载 ZIP
-        </el-button>
-      </div>
-      <el-row :gutter="12">
-        <el-col :span="8">
-          <el-scrollbar height="560px">
-            <el-menu :default-active="activeFile" @select="(path: string) => (activeFile = path)">
-              <el-menu-item v-for="f in previewFiles" :key="f.path" :index="f.path">
-                <span class="file-path" :title="f.path">{{ f.path }}</span>
-              </el-menu-item>
-            </el-menu>
-          </el-scrollbar>
-        </el-col>
-        <el-col :span="16">
-          <el-input
-            type="textarea"
-            :model-value="activeContent"
-            :rows="28"
-            readonly
-            class="code-view"
-          />
-        </el-col>
-      </el-row>
-    </div>
+    <GenPreviewPanel
+      v-show="step === 2"
+      :files="previewFiles"
+      :preview-loading="previewLoading"
+      :download-loading="downloadLoading"
+      @back="step = 1"
+      @refresh="onPreview"
+      @download="onDownload"
+    />
   </el-card>
 </template>
 
 <style scoped>
-.toolbar {
-  display: flex;
-  gap: 8px;
+.context-bar {
   margin-bottom: 12px;
-}
-.cfg-form {
-  margin-bottom: 12px;
-}
-.actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 16px;
-}
-.pager {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 12px;
-}
-.file-path {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12px;
-}
-.code-view :deep(textarea) {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12px;
-  line-height: 1.45;
+  padding: 8px 12px;
+  border-radius: 4px;
+  background: var(--el-fill-color-light);
+  color: var(--el-text-color-regular);
+  font-size: 13px;
 }
 </style>

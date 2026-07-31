@@ -1,4 +1,4 @@
-package ${cfg.packageName}.dto;
+package ${dtoPackage};
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

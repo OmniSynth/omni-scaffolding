@@ -27,7 +27,58 @@ public class GenTableConfig {
     private String tableComment;
 
     /**
-     * 模块名，如 demo / system。
+     * 模板类型：{@code crud}（默认）/ {@code tree} / {@code master}。
+     */
+    private String tplType = "crud";
+
+    /**
+     * 树模板：父级 Java 字段名，如 parentId。
+     */
+    private String treeParentField;
+
+    /**
+     * 树模板：节点显示名 Java 字段，如 name。
+     */
+    private String treeLabelField;
+
+    /**
+     * 主子表：子表名。
+     */
+    private String subTableName;
+
+    /**
+     * 主子表：子业务名。
+     */
+    private String subBusinessName;
+
+    /**
+     * 主子表：子实体类名。
+     */
+    private String subClassName;
+
+    /**
+     * 主子表：子功能名。
+     */
+    private String subFunctionName;
+
+    /**
+     * 主子表：子表外键 Java 字段（指向主表主键），如 orderId。
+     */
+    private String subFkField;
+
+    /**
+     * 主子表：子表外键列名。
+     */
+    private String subFkColumn;
+
+    /**
+     * 主子表：子表列配置。
+     */
+    @Valid
+    private List<GenColumnConfig> subColumns = new ArrayList<>();
+
+    /**
+     * 模块名，如 system / ops。
      */
     @NotBlank
     private String moduleName;
@@ -37,6 +88,11 @@ public class GenTableConfig {
      */
     @NotBlank
     private String businessName;
+
+    /**
+     * REST 资源段（API 路径最后一段），默认 {@code businessName + "s"}，如 orders。
+     */
+    private String apiResource;
 
     /**
      * 实体类名，如 BizOrder。
@@ -51,13 +107,13 @@ public class GenTableConfig {
     private String functionName;
 
     /**
-     * Java 包路径，如 com.omni.scaffolding.modules.demo。
+     * Java 包路径，如 com.omni.scaffolding.modules.system。
      */
     @NotBlank
     private String packageName;
 
     /**
-     * 权限前缀，如 demo:order。
+     * 权限前缀，如 system:order。
      */
     @NotBlank
     private String permissionPrefix;
@@ -74,7 +130,7 @@ public class GenTableConfig {
     private Long menuParentId = 1L;
 
     /**
-     * 菜单起始 ID（连续占用 5 个：菜单+4 按钮）。
+     * 菜单起始 ID（连续占用 6 个：菜单 + query/add/edit/remove/export）。
      */
     @NotNull
     private Long menuIdStart = 5000L;

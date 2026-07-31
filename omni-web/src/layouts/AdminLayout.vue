@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowDown, HomeFilled, SwitchButton, User } from '@element-plus/icons-vue'
+import { ArrowDown, HomeFilled, Search, SwitchButton, User } from '@element-plus/icons-vue'
 import { ElMessageBox } from 'element-plus'
 import { getConfigValue } from '@/api/system/config'
 import { ConfigKeys } from '@/constants/configKeys'
 import { useUserStore } from '@/stores/user'
 import { useTagsViewStore } from '@/stores/tagsView'
-import { toSidebarItems } from '@/utils/menu'
+import { filterSidebarItems, toSidebarItems } from '@/utils/menu'
 import { resolveMenuIcon } from '@/utils/icons'
 import TagsView from '@/components/TagsView.vue'
 import NoticePrompt from '@/components/NoticePrompt.vue'
@@ -20,12 +20,22 @@ const tagsStore = useTagsViewStore()
 const watermarkEnabled = ref(false)
 /** 防止侧栏连点触发并发导航互相取消 */
 const navigating = ref(false)
+const menuKeyword = ref('')
 
 const activeMenu = computed(() => route.path)
-const sidebar = computed(() => toSidebarItems(userStore.menus))
-/** 菜单树身份变化时重挂载 el-menu，避免动态权限刷新后点击失灵 */
-const menuRenderKey = computed(() =>
-  userStore.menus.map((m) => `${m.id}:${m.type}:${m.path || ''}`).join('|'),
+const sidebarAll = computed(() => toSidebarItems(userStore.menus))
+const sidebar = computed(() => filterSidebarItems(sidebarAll.value, menuKeyword.value))
+/** 有搜索词时展开命中的目录 */
+const openedMenus = computed(() => {
+  if (!menuKeyword.value.trim()) {
+    return [] as string[]
+  }
+  return sidebar.value.filter((item) => item.children?.length).map((item) => `dir-${item.id}`)
+})
+/** 菜单树身份 / 搜索变化时重挂载 el-menu，避免动态权限刷新后点击失灵，并应用展开态 */
+const menuRenderKey = computed(
+  () =>
+    `${userStore.menus.map((m) => `${m.id}:${m.type}:${m.path || ''}`).join('|')}|${menuKeyword.value.trim()}`,
 )
 const avatarLetter = computed(() => (userStore.displayName || userStore.username || '?').slice(0, 1))
 const watermarkContent = computed(() => {
@@ -81,9 +91,18 @@ onMounted(loadWatermarkFlag)
     <el-container class="layout">
       <el-aside width="220px" class="aside">
         <div class="brand">Omni Admin</div>
+        <div class="menu-search">
+          <el-input
+            v-model="menuKeyword"
+            clearable
+            placeholder="搜索菜单"
+            :prefix-icon="Search"
+          />
+        </div>
         <el-menu
           :key="menuRenderKey"
           :default-active="activeMenu"
+          :default-openeds="openedMenus"
           background-color="#0f172a"
           text-color="#cbd5e1"
           active-text-color="#fff"
@@ -116,6 +135,7 @@ onMounted(loadWatermarkFlag)
             </el-menu-item>
           </template>
         </el-menu>
+        <div v-if="menuKeyword.trim() && !sidebar.length" class="menu-empty">无匹配菜单</div>
       </el-aside>
       <el-container>
         <el-header class="header">
@@ -173,6 +193,28 @@ onMounted(loadWatermarkFlag)
   font-weight: 700;
   letter-spacing: 0.04em;
   border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+}
+.menu-search {
+  padding: 12px 12px 8px;
+}
+.menu-search :deep(.el-input__wrapper) {
+  background: rgba(15, 23, 42, 0.65);
+  box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.35) inset;
+}
+.menu-search :deep(.el-input__inner) {
+  color: #e2e8f0;
+}
+.menu-search :deep(.el-input__inner::placeholder) {
+  color: #94a3b8;
+}
+.menu-search :deep(.el-input__prefix),
+.menu-search :deep(.el-input__suffix) {
+  color: #94a3b8;
+}
+.menu-empty {
+  padding: 16px 20px;
+  color: #64748b;
+  font-size: 13px;
 }
 .header {
   display: flex;

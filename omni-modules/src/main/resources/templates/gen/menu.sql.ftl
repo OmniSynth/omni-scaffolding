@@ -10,7 +10,8 @@ VALUES
     (${menuQueryId}, ${menuId}, 'BUTTON', '查询', NULL, NULL, NULL, '${perm}:query', 1, 1, 1, 0, CURRENT_TIMESTAMP(3), CURRENT_TIMESTAMP(3), 0),
     (${menuAddId}, ${menuId}, 'BUTTON', '新增', NULL, NULL, NULL, '${perm}:add', 2, 1, 1, 0, CURRENT_TIMESTAMP(3), CURRENT_TIMESTAMP(3), 0),
     (${menuEditId}, ${menuId}, 'BUTTON', '修改', NULL, NULL, NULL, '${perm}:edit', 3, 1, 1, 0, CURRENT_TIMESTAMP(3), CURRENT_TIMESTAMP(3), 0),
-    (${menuRemoveId}, ${menuId}, 'BUTTON', '删除', NULL, NULL, NULL, '${perm}:remove', 4, 1, 1, 0, CURRENT_TIMESTAMP(3), CURRENT_TIMESTAMP(3), 0);
+    (${menuRemoveId}, ${menuId}, 'BUTTON', '删除', NULL, NULL, NULL, '${perm}:remove', 4, 1, 1, 0, CURRENT_TIMESTAMP(3), CURRENT_TIMESTAMP(3), 0),
+    (${menuExportId}, ${menuId}, 'BUTTON', '导出', NULL, NULL, NULL, '${perm}:export', 5, 1, 1, 0, CURRENT_TIMESTAMP(3), CURRENT_TIMESTAMP(3), 0);
 
 INSERT INTO sys_role_menu (role_id, menu_id)
-VALUES (1, ${menuId}), (1, ${menuQueryId}), (1, ${menuAddId}), (1, ${menuEditId}), (1, ${menuRemoveId});
+VALUES (1, ${menuId}), (1, ${menuQueryId}), (1, ${menuAddId}), (1, ${menuEditId}), (1, ${menuRemoveId}), (1, ${menuExportId});
