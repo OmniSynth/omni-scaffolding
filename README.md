@@ -7,6 +7,7 @@ Java 21 + Spring Boot 3.4 单体脚手架，面向高并发、高可用业务场
 | 形态 | 单体多模块（Maven），后端 `omni-admin` 启动；前端独立 `omni-web`（Vue 3） |
 | API 前缀 | `/api/**`（JWT）；接口文档用 smart-doc 本地生成 |
 | 默认账号 | `admin` / `admin123` |
+| 开源协议 | **[Apache License 2.0](./LICENSE)**（见 [NOTICE](./NOTICE)） |
 | AI / 协作者规范 | **[AGENTS.md](./AGENTS.md)**（强制）；Cursor 规则见 [`.cursor/rules/`](./.cursor/rules/) |
 
 ### 文档导航
@@ -607,3 +608,8 @@ mvn -s .mvn/settings.xml test
 2. Cursor 用户会自动加载 `.cursor/rules/`；其他 AI 工具请把 `AGENTS.md` 放进上下文  
 3. 对照模板：`Post*`（简单 CRUD）、`UserService`（主表+关联）、`FileService`（统一存储）  
 4. PR 说明写清：迁移版本、权限码、是否改前端、如何验证  
+
+## 开源协议
+
+本仓库以 [Apache License 2.0](./LICENSE) 发布。版权声明见 [NOTICE](./NOTICE)。  
+第三方依赖（Spring Boot、Element Plus 等）仍遵循各自许可证。
