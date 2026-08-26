@@ -22,6 +22,8 @@
 .\scripts\rename-project.ps1 -NewPackage com.yourcorp.yourapp -NewArtifact your-app
 ```
 
+> **Windows 注意**：请用仓库内 `rename-project.ps1`（已按 UTF-8 无 BOM 读写）。勿用旧版或自行 `Get-Content`/`Set-Content` 批量替换，否则中文注释/文案会乱码。若已乱码且未提交：`git checkout -- .` 或 `git restore .` 恢复后再跑脚本。
+
 替换后务必执行：
 
 ```bash

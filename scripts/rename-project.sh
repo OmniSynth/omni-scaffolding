@@ -48,19 +48,21 @@ move_tree() {
   local src="$base/src"
   [[ -d "$src" ]] || return 0
   find "$src" -type d -path "*/${OLD_PATH}" 2>/dev/null | while read -r dir; do
-    parent="$(dirname "$dir")"
-    dest="$parent/$NEW_PATH"
-    mkdir -p "$(dirname "$dest")"
+    dest="${dir%/"$OLD_PATH"}/$NEW_PATH"
     if [[ -d "$dest" ]]; then
       echo "Skip existing: $dest"
-    else
-      mkdir -p "$dest"
-      # move children then remove empty old dirs
-      shopt -s dotglob nullglob
-      mv "$dir"/* "$dest"/ 2>/dev/null || true
-      rmdir "$dir" 2>/dev/null || true
-      echo "Moved: $dir -> $dest"
+      continue
     fi
+    mkdir -p "$dest"
+    shopt -s dotglob nullglob
+    mv "$dir"/* "$dest"/ 2>/dev/null || true
+    # 清理空目录（scaffolding / omni / com 等）
+    current="$dir"
+    while [[ -d "$current" && -z "$(ls -A "$current" 2>/dev/null)" ]]; do
+      rmdir "$current" 2>/dev/null || break
+      current="$(dirname "$current")"
+    done
+    echo "Moved: $dir -> $dest"
   done
 }
 
