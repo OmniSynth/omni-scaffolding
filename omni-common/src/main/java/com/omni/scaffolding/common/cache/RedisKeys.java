@@ -38,9 +38,14 @@ public final class RedisKeys {
     public static final String ONLINE_BLACKLIST_PREFIX = "omni:online:blacklist:";
 
     /**
-     * 登录 nonce 防重放前缀：{@code login:nonce:{nonce}}。
+     * 登录 nonce 防重放前缀：{@code login:nonce:{nonce}}（历史兼容）。
      */
     public static final String LOGIN_NONCE_PREFIX = "login:nonce:";
+
+    /**
+     * 登录一次性 ticket 前缀：{@code login:ticket:{ticket}}。
+     */
+    public static final String LOGIN_TICKET_PREFIX = "login:ticket:";
 
     /**
      * 登录 IP 限流前缀：{@code login:ip:{ip}}。
@@ -159,6 +164,16 @@ public final class RedisKeys {
      */
     public static String loginNonce(String nonce) {
         return LOGIN_NONCE_PREFIX + nonce;
+    }
+
+    /**
+     * 登录一次性 ticket Key（SET NX + TTL，登录时 DELETE 消费）。
+     *
+     * @param ticket 服务端签发的凭证
+     * @return Redis Key，形如 {@code login:ticket:{ticket}}
+     */
+    public static String loginTicket(String ticket) {
+        return LOGIN_TICKET_PREFIX + ticket;
     }
 
     /**

@@ -127,26 +127,26 @@ public class OmniSecurityProperties {
     }
 
     /**
-     * 登录加签配置。
+     * 登录 ticket 配置。
      *
-     * <p>请求头：{@code X-Omni-Timestamp} / {@code X-Omni-Nonce} / {@code X-Omni-Sign}；
-     * 签名原文：{@code timestamp\\nnonce\\nusername\\npassword}，算法 HMAC-SHA256（小写 hex）。
+     * <p>客户端先请求 {@code GET /api/auth/login-ticket}，再以请求头
+     * {@code X-Omni-Login-Ticket} 提交一次性凭证；密钥仅留在服务端，不下发前端。
      */
     @Data
     public static class Sign {
 
         /**
-         * 是否启用登录加签，默认开启。
+         * 是否启用登录 ticket，默认开启。
          */
         private boolean enabled = true;
 
         /**
-         * 前后端共享 HMAC 密钥；生产务必用环境变量覆盖。
+         * 历史字段，登录 ticket 不再使用；文件内容签名见 {@code omni.file.sign-secret}。
          */
         private String secret;
 
         /**
-         * 允许的时间偏差（秒），默认 5 分钟。
+         * ticket 有效期（秒），默认 5 分钟。
          */
         private long skewSeconds = 300L;
 

@@ -13,8 +13,9 @@ import java.time.Instant;
  * 文件内容短时签名（HMAC-SHA256）。
  *
  * <p>用于 {@code <img>} 等无法携带 Bearer 的场景：签发
- * {@code /api/system/files/{id}/content?expire=&sign=}，由 {@link com.omni.scaffolding.modules.system.service.FileService}
- * 校验签名或 JWT。
+ * {@code /api/system/files/{id}/content?expire=&sign=}，由
+ * {@link com.omni.scaffolding.modules.system.service.FileService} 校验：
+ * 签名合法即可匿名读；否则须 JWT 且具备对象级读权限（{@code system:file:query} / 上传者）。
  *
  * <p>签名原文：{@code fileId + "\n" + expireEpochSeconds}。
  */

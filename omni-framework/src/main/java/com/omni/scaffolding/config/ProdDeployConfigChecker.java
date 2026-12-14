@@ -121,22 +121,15 @@ public final class ProdDeployConfigChecker {
         String signEnabled = environment.getProperty("omni.security.sign.enabled", "true");
         String sign = first(environment, "OMNI_SIGN_SECRET", "omni.security.sign.secret");
         if ("false".equalsIgnoreCase(signEnabled)) {
-            items.add(ok("OMNI_SIGN_SECRET", "加签已关闭，跳过"));
-        } else if (!StringUtils.hasText(sign)) {
-            items.add(fail("OMNI_SIGN_SECRET", "未设置；须与前端 VITE_OMNI_SIGN_SECRET 一致"));
+            items.add(ok("LOGIN_TICKET", "登录 ticket 已关闭，跳过"));
         } else {
-            String s = sign.trim();
-            if (s.length() < 8) {
-                items.add(fail("OMNI_SIGN_SECRET", "至少 8 位，当前=" + s + "--" + s.length() + "；须 = VITE_OMNI_SIGN_SECRET，改后需重建前端"));
-            } else {
-                items.add(ok("OMNI_SIGN_SECRET", "长度=" + s.length() + "；须 = VITE_OMNI_SIGN_SECRET"));
-            }
+            items.add(ok("LOGIN_TICKET", "服务端一次性 ticket，密钥不下发前端"));
         }
 
         String admin = first(environment, "OMNI_ADMIN_INITIAL_PASSWORD", "omni.security.bootstrap-admin-password");
         if (!StringUtils.hasText(admin)) {
             items.add(fail("OMNI_ADMIN_INITIAL_PASSWORD",
-                    "未设置（admin 登录密码；不能与 OMNI_SIGN_SECRET 相同）"));
+                    "未设置（admin 登录密码）"));
         } else {
             String a = admin.trim();
             List<String> adminProblems = new ArrayList<>();
@@ -147,7 +140,7 @@ public final class ProdDeployConfigChecker {
                 adminProblems.add("不能与 OMNI_SIGN_SECRET 相同");
             }
             if (adminProblems.isEmpty()) {
-                items.add(ok("OMNI_ADMIN_INITIAL_PASSWORD", "长度=" + a.length() + "（登录用此值，不是 SIGN）"));
+                items.add(ok("OMNI_ADMIN_INITIAL_PASSWORD", "长度=" + a.length()));
             } else {
                 items.add(fail("OMNI_ADMIN_INITIAL_PASSWORD", String.join("；", adminProblems)));
             }
@@ -180,7 +173,7 @@ public final class ProdDeployConfigChecker {
         }
         if (failCount == 0) {
             sb.append("结果：全部通过。登录账号 admin，密码 = OMNI_ADMIN_INITIAL_PASSWORD\n")
-                    .append("注意：登录密码与 OMNI_SIGN_SECRET（加签密钥）不是同一用途。\n");
+                    .append("注意：登录使用服务端 ticket，前端无需共享签名密钥。\n");
         } else {
             sb.append("结果：失败 ").append(failCount).append(" 项，已拒绝启动。请一次性改完后再发布。\n");
         }

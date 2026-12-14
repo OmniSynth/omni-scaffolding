@@ -1,24 +1,14 @@
 package com.omni.scaffolding.security.sign;
 
 /**
- * 登录加签请求头常量。
+ * 登录 ticket 请求头常量（与前端 {@code signHeaders.ts} 对齐）。
  */
 public final class LoginSignHeaders {
 
     /**
-     * 客户端毫秒时间戳请求头。
+     * 服务端签发的一次性登录 ticket；客户端先 {@code GET /api/auth/login-ticket} 再随登录提交。
      */
-    public static final String TIMESTAMP = "X-Omni-Timestamp";
-
-    /**
-     * 一次性随机串，防重放。
-     */
-    public static final String NONCE = "X-Omni-Nonce";
-
-    /**
-     * HMAC-SHA256 签名（小写十六进制）。
-     */
-    public static final String SIGN = "X-Omni-Sign";
+    public static final String TICKET = "X-Omni-Login-Ticket";
 
     private LoginSignHeaders() {
     }

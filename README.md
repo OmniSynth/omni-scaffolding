@@ -162,7 +162,7 @@ flowchart TB
 - **密码策略**：复杂度 + 新建/重置强制改密；`omni.security.password-policy.*`  
 - **授权**：菜单 / 按钮权限码（如 `system:config:edit`），与前端 `v-permission`、`@PreAuthorize` 同字符串  
 - **数据范围**：`ALL` / `DEPT_AND_CHILD` / `DEPT` / `SELF`  
-- **登录加签**：可选 HMAC（nonce 防重放 + IP 限流）  
+- **登录 ticket**：服务端一次性凭证（防重放 + IP 限流；密钥不下发前端）  
 - **IP 白名单**：`@IpWhitelist` + 表 `sys_ip_whitelist`（yaml 兜底）  
 - **在线用户**：Redis 会话索引，支持踢下线  
 - **开放 API**：`X-Api-Key` 鉴权、接口目录绑定、IP 白名单、QPS / 日限额（`modules.open`）  
@@ -250,7 +250,7 @@ flowchart TB
 |------|------|
 | Spring Cache | `sysConfig`、`ipWhitelist`、`users`、`userPermissions`、`dictOptions` 等，默认 TTL 10 分钟 |
 | 在线会话 | `omni:online:*` |
-| 登录防重放 / 失败锁定 / 验证码 | `login:nonce:*`、`login:fail:*`、`login:captcha:*` 等 |
+| 登录防重放 / 失败锁定 / 验证码 | `login:ticket:*`、`login:fail:*`、`login:captcha:*` 等 |
 | 入口 / 业务限流 | `rl:*`（`RedisRateLimiter` 固定窗口；超限回滚计数） |
 | 防重复提交 | `omni:repeat:*`（`@RepeatSubmit` + Redis SET NX） |
 | 分布式锁 | 如 `lock:product:sku:*`（`DistributedLockService`） |
@@ -398,11 +398,13 @@ mvn -s .mvn/settings.xml -pl omni-admin -am spring-boot:run
 2. 是否误配了与 master 同址的 slave（双池翻倍）  
 3. MySQL 网络 RTT / `skip_name_resolve`；是否误开 Kafka/ES  
 
-登录：
+登录（先取 ticket，再登录；`omni.security.sign.enabled=false` 时可省略 ticket）：
 
 ```bash
+TICKET=$(curl -sS http://localhost:8080/api/auth/login-ticket | jq -r '.data.ticket')
 curl -X POST http://localhost:8080/api/auth/login \
   -H "Content-Type: application/json" \
+  -H "X-Omni-Login-Ticket: $TICKET" \
   -d "{\"username\":\"admin\",\"password\":\"admin123\"}"
 ```
 
@@ -428,8 +430,9 @@ npm run dev
 ```env
 VITE_APP_TITLE=Omni Admin
 VITE_API_BASE=/api
-VITE_OMNI_SIGN_SECRET=<与后端 omni.security.sign.secret 一致>
 ```
+
+登录 ticket 由后端 `GET /api/auth/login-ticket` 签发，前端**不要**配置任何签名密钥。
 
 ### Docker 一键部署（后端 + 中间件）
 
@@ -453,7 +456,6 @@ docker compose up -d --build
 | `DB_SLAVE_HOST` / `DB_SLAVE_PORT` / `DB_SLAVE_NAME` / `DB_SLAVE_USER` / `DB_SLAVE_PASSWORD` | 从库（读，可选；缺省=主库） |
 | `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` | Redis |
 | `OMNI_JWT_SECRET` | JWT 密钥（**生产必须更换**） |
-| `OMNI_SIGN_SECRET` | 登录请求签名密钥（**生产必须更换**） |
 | `OMNI_ADMIN_INITIAL_PASSWORD` | 首次生产启动替换 `admin/admin123`，至少 12 位 |
 | `OMNI_CORS_ORIGINS` | 生产站点 Origin（含协议）；Nginx 同源反代也必配，多个逗号分隔 |
 | `OMNI_FILE_STORAGE_TYPE` | `local` / `minio` / `oss` |
@@ -465,7 +467,7 @@ docker compose up -d --build
 
 ### 生产部署建议
 
-1. **密钥**：`OMNI_JWT_SECRET`、`OMNI_SIGN_SECRET`、DB/Redis 密码、Druid 控制台账号均走环境变量，禁止入库。  
+1. **密钥**：`OMNI_JWT_SECRET`、DB/Redis 密码、Druid 控制台账号均走环境变量，禁止入库；登录 ticket 不下发前端。  
 2. **水平扩展**：应用无状态（JWT）；多实例共享同一 MySQL + Redis；Quartz 必须 JDBC 集群。  
 3. **连接池**：主+从各一 Druid 池；单实例 `max-active` 总和 ≈ `floor(DB_max_connections * 0.7 / 实例数)`。  
 4. **优雅停机**：`server.shutdown=graceful`；滚动发布配合 readiness。  
@@ -568,6 +570,7 @@ spring:
 
 | Method | Path | 说明 |
 |--------|------|------|
+| GET | `/api/auth/login-ticket` | 登录一次性凭证 |
 | POST | `/api/auth/login` | 登录 |
 | GET | `/api/auth/me` | 当前用户 + 菜单 |
 | GET | `/api/system/users/{id}` | 用户详情（含角色权限） |

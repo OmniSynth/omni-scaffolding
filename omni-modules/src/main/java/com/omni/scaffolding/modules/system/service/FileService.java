@@ -22,8 +22,6 @@ import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -42,6 +40,8 @@ import java.util.UUID;
  * 统一文件服务：上传落库、分页查询、鉴权/签名内容下载、预览 URL、删除。
  *
  * <p>写路径：JPA + {@link FileStorageEngine}；列表读：MyBatis QueryMapper（从库约定）。
+ * 内容访问：短时 HMAC 签名合法即可（供 {@code <img>} 等无 Bearer 场景）；
+ * 否则须已登录且具备 {@code system:file:query} 或为上传者本人，禁止任意登录用户横向读文件。
  */
 @Service
 @RequiredArgsConstructor
@@ -141,20 +141,21 @@ public class FileService {
     }
 
     /**
-     * 签发短时预览 URL（文件须存在且未删除）。
+     * 签发短时预览 URL；须具备 {@code system:file:query} 或为上传者本人。
      *
      * @param id 文件主键
      * @return 预览地址与过期秒
      */
     public FilePreviewUrlView previewUrl(Long id) {
-        requireFile(id);
+        SysFile file = requireFile(id);
+        assertAuthorizedAccess(file);
         long expire = contentSigner.defaultExpireEpoch();
         String sign = contentSigner.sign(id, expire);
         return new FilePreviewUrlView(id, contentSigner.buildContentPath(id, expire, sign), expire);
     }
 
     /**
-     * 流式输出文件内容；须已登录（非匿名）或签名合法。
+     * 流式输出文件内容；短时签名合法，或已登录且具备对象级读权限。
      *
      * @param id     文件主键
      * @param expire 签名过期时间（Unix 秒）
@@ -162,8 +163,8 @@ public class FileService {
      * @return 带 Content-Type / Disposition 的流式响应
      */
     public ResponseEntity<InputStreamResource> content(Long id, Long expire, String sign) {
-        assertReadable(id, expire, sign);
         SysFile file = requireFile(id);
+        assertReadable(file, expire, sign);
         InputStream stream = storageEngine.open(new StoredObjectRef(
                 file.getStorageType(), file.getOssProvider(), file.getObjectKey()));
         MediaType mediaType = MediaType.APPLICATION_OCTET_STREAM;
@@ -203,19 +204,40 @@ public class FileService {
     }
 
     /**
-     * 断言可读：签名有效，或 SecurityContext 中已认证（非 anonymous）。
+     * 断言可读：短时签名合法则放行；否则走 {@link #assertAuthorizedAccess}。
+     *
+     * @param file   文件元数据
+     * @param expire 签名过期 Unix 秒；可为 {@code null}
+     * @param sign   HMAC 签名；可为 {@code null}
      */
-    private void assertReadable(Long id, Long expire, String sign) {
-        if (contentSigner.verify(id, expire, sign)) {
+    private void assertReadable(SysFile file, Long expire, String sign) {
+        if (contentSigner.verify(file.getId(), expire, sign)) {
             return;
         }
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth != null && auth.isAuthenticated()
-                && auth.getPrincipal() != null
-                && !"anonymousUser".equals(auth.getPrincipal())) {
+        assertAuthorizedAccess(file);
+    }
+
+    /**
+     * 对象级读权限：须已登录（{@link com.omni.scaffolding.security.AuthUser}），
+     * 且持有 {@code system:file:query} 或 {@code createdBy} 为本人。
+     *
+     * @param file 文件元数据
+     */
+    private void assertAuthorizedAccess(SysFile file) {
+        var authUser = SecurityUtils.getAuthUser();
+        if (authUser == null) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, "无权访问文件或签名已失效");
+        }
+        boolean canQuery = authUser.getAuthorities().stream()
+                .anyMatch(a -> "system:file:query".equals(a.getAuthority()));
+        if (canQuery) {
             return;
         }
-        throw new BusinessException(ErrorCode.UNAUTHORIZED, "无权访问文件或签名已失效");
+        Long uid = authUser.getId();
+        if (uid != null && uid.equals(file.getCreatedBy())) {
+            return;
+        }
+        throw new BusinessException(ErrorCode.FORBIDDEN, "无权访问该文件");
     }
 
     /**

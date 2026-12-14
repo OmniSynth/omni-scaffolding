@@ -71,6 +71,14 @@ public interface SysUserQueryMapper {
     List<Long> findRoleIdsByUserId(@Param("userId") Long userId);
 
     /**
+     * 用户可通过启用角色授予的菜单 ID 去重列表（授权子集校验用）。
+     *
+     * @param userId 用户主键
+     * @return 菜单 ID 列表，可能为空
+     */
+    List<Long> findMenuIdsByUserId(@Param("userId") Long userId);
+
+    /**
      * 用户已绑定角色名称列表（列表展示用中文名）。
      *
      * @param userId 用户主键

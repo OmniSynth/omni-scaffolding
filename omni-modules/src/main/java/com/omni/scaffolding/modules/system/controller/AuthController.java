@@ -12,6 +12,7 @@ import com.omni.scaffolding.modules.system.dto.auth.LoginResponse;
 import com.omni.scaffolding.modules.system.service.AuthService;
 import com.omni.scaffolding.security.captcha.CaptchaChallenge;
 import com.omni.scaffolding.security.sign.LoginSignHeaders;
+import com.omni.scaffolding.security.sign.LoginTicketView;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -26,8 +27,9 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 认证接口：登录换取 JWT；拉取当前用户与侧栏菜单；本人修改密码。
  *
- * <p>{@code /login}、{@code /captcha} 在 Security 白名单中；登录需携带加签头（见 {@link LoginSignHeaders}），
- * 同时被 Resilience4j 方法级限流保护；{@code /me}、{@code /password} 需已认证。
+ * <p>{@code /login}、{@code /login-ticket}、{@code /captcha} 在 Security 白名单中；
+ * 登录需先取服务端 ticket（见 {@link LoginSignHeaders}），再提交账号密码；
+ * {@code /me}、{@code /password} 需已认证。
  */
 @RestController
 @RequestMapping("/api/auth")
@@ -48,10 +50,29 @@ public class AuthController {
     }
 
     /**
-     * 登录并获取 JWT（需加签）。
+     * 签发一次性登录 ticket（Security 白名单；未启用时 {@code enabled=false}）。
+     *
+     * <p>服务端按 IP 限流；客户端须在随后的 {@code /login} 请求头携带
+     * {@link LoginSignHeaders#TICKET}。
+     *
+     * @param httpRequest HTTP 请求，用于解析客户端 IP
+     * @return ticket 读模型
+     */
+    @GetMapping("/login-ticket")
+    @RateLimiter(name = "api")
+    public ApiResponse<LoginTicketView> loginTicket(HttpServletRequest httpRequest) {
+        String ip = IpUtils.resolveClientIp(
+                httpRequest.getHeader("X-Forwarded-For"),
+                httpRequest.getHeader("X-Real-IP"),
+                httpRequest.getRemoteAddr());
+        return ApiResponse.ok(authService.createLoginTicket(ip));
+    }
+
+    /**
+     * 登录并获取 JWT（需服务端 ticket）。
      *
      * @param request     登录请求
-     * @param httpRequest HTTP 请求，用于解析 IP 与加签头
+     * @param httpRequest HTTP 请求，用于解析 IP 与 ticket 头
      * @return 访问令牌与权限摘要
      */
     @PostMapping("/login")
@@ -67,9 +88,7 @@ public class AuthController {
                 request,
                 ip,
                 httpRequest.getHeader("User-Agent"),
-                httpRequest.getHeader(LoginSignHeaders.TIMESTAMP),
-                httpRequest.getHeader(LoginSignHeaders.NONCE),
-                httpRequest.getHeader(LoginSignHeaders.SIGN)));
+                httpRequest.getHeader(LoginSignHeaders.TICKET)));
     }
 
     /**

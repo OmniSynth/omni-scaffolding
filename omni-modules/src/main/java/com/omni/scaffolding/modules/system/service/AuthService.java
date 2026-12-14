@@ -28,6 +28,7 @@ import com.omni.scaffolding.security.lock.LoginLockService;
 import com.omni.scaffolding.security.online.OnlineSessionService;
 import com.omni.scaffolding.security.password.PasswordPolicyValidator;
 import com.omni.scaffolding.security.sign.LoginSignService;
+import com.omni.scaffolding.security.sign.LoginTicketView;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -42,7 +43,7 @@ import java.util.List;
  *
  * <p>登录读路径走 MyBatis 联查（用户 + 角色 + 菜单权限 + 数据范围），一次组装 JWT Claims；
  * {@code GET /api/auth/me} 返回个人中心所需资料与侧栏菜单；支持本人修改密码。
- * 登录前校验验证码、失败锁定与 HMAC 加签；成功/失败均写入登录日志（独立事务）。
+ * 登录前校验验证码、失败锁定与服务端一次性 ticket；成功/失败均写入登录日志（独立事务）。
  */
 @Service
 @RequiredArgsConstructor
@@ -72,30 +73,36 @@ public class AuthService {
     }
 
     /**
-     * 校验加签、账号密码并签发 JWT。
+     * 签发一次性登录 ticket（委托 {@link LoginSignService#issueTicket}，含 IP 限流）。
+     *
+     * @param ip 客户端 IP
+     * @return ticket 读模型；关闭 ticket 时 {@code enabled=false}
+     */
+    public LoginTicketView createLoginTicket(String ip) {
+        return loginSignService.issueTicket(ip);
+    }
+
+    /**
+     * 校验登录 ticket、账号密码并签发 JWT。
      *
      * <p>对外统一返回“用户名或密码错误”，防止账号枚举；失败原因写入登录日志。
      *
      * @param request   登录请求
      * @param ip        客户端 IP
      * @param userAgent User-Agent
-     * @param timestamp 加签时间戳（毫秒）
-     * @param nonce     加签 nonce
-     * @param sign      HMAC 签名
+     * @param ticket    服务端签发的一次性登录凭证
      * @return 访问令牌与权限摘要
      */
     @Transactional(readOnly = true)
     public LoginResponse login(LoginRequest request,
                                String ip,
                                String userAgent,
-                               String timestamp,
-                               String nonce,
-                               String sign) {
+                               String ticket) {
         String username = request.getUsername() == null ? "" : request.getUsername().trim();
         try {
             captchaService.verifyAndConsume(request.getCaptchaId(), request.getCaptchaCode());
             loginLockService.assertNotLocked(username);
-            loginSignService.verify(timestamp, nonce, sign, username, request.getPassword(), ip);
+            loginSignService.verify(ticket, ip);
         } catch (BusinessException ex) {
             loginLogService.record(null, username, ip, userAgent, false, ex.getMessage());
             throw ex;

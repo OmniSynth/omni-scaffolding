@@ -50,7 +50,7 @@ cd omni-web && npm run build
 
 务必用环境变量覆盖（见 `.env.example`）：
 
-- `OMNI_JWT_SECRET` / `OMNI_SIGN_SECRET`（≥32 字节）
+- `OMNI_JWT_SECRET`（≥32 字节）
 - `OMNI_ADMIN_INITIAL_PASSWORD`
 - DB / Redis 密码
 
@@ -91,7 +91,7 @@ omni:
 
 - API 基路径由 `omni-web/src/utils/request.ts` 处理
 - 菜单 `component` 与菜单表一致；权限码与 `v-permission` / `@PreAuthorize` 同名
-- 登录加签密钥：`VITE_OMNI_SIGN_SECRET` 与后端 `OMNI_SIGN_SECRET` 一致
+- 登录：先请求 `/api/auth/login-ticket`，再带 `X-Omni-Login-Ticket` 登录；**勿**在前端配置签名密钥
 
 ## 6. 自检
 

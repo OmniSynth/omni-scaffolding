@@ -7,7 +7,7 @@ export function fetchCaptcha(): Promise<CaptchaChallenge> {
 }
 
 export async function login(data: LoginRequest): Promise<LoginResponse> {
-  const headers = await buildLoginSignHeaders(data.username, data.password)
+  const headers = await buildLoginSignHeaders()
   const res = await request.post<ApiResponse<LoginResponse>>('/auth/login', data, { headers })
   return res.data.data
 }

@@ -76,6 +76,7 @@ omni:
       enabled: false
     permit-all:
       - /api/auth/login
+      - /api/auth/login-ticket
       - /api/auth/captcha
       - /actuator/health/**
       - /api/system/files/*/content

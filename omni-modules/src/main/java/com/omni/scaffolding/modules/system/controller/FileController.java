@@ -28,7 +28,8 @@ import org.springframework.web.multipart.MultipartFile;
  * 统一文件管理接口。
  *
  * <p>权限码：{@code system:file:list|query|upload|remove}；上传亦允许用户编辑权限以便头像场景。
- * {@code GET .../content} 在 security permit-all 中，由服务校验 JWT 或短时签名。
+ * {@code GET .../content} 在 security permit-all 中，由服务校验短时签名或 JWT 对象级读权限
+ * （{@code system:file:query} / 上传者本人）。
  */
 @RestController
 @RequestMapping("/api/system/files")
@@ -92,7 +93,10 @@ public class FileController {
     }
 
     /**
-     * 生成短时预览 URL（需登录）。
+     * 生成短时预览 URL。
+     *
+     * <p>需登录；Service 内校验 {@code system:file:query} 或上传者本人后再签发 HMAC，
+     * 防止低权限用户为任意文件造签。
      *
      * @param id 文件主键
      * @return 预览地址与过期时间
@@ -109,7 +113,7 @@ public class FileController {
      *
      * @param id     文件主键
      * @param expire 签名过期时间（Unix 秒），可与 sign 成对使用
-     * @param sign   HMAC 签名；与 JWT 二选一
+     * @param sign   HMAC 签名；合法则匿名可读，否则需 JWT 对象级权限
      * @return 流式响应
      */
     @GetMapping("/{id}/content")

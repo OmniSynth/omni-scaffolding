@@ -45,6 +45,12 @@ export interface CaptchaChallenge {
   imageBase64?: string | null
 }
 
+export interface LoginTicketView {
+  enabled: boolean
+  ticket?: string | null
+  expireSeconds?: number
+}
+
 export interface MenuTreeNode {
   id: number
   parentId: number

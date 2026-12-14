@@ -3,7 +3,6 @@ package com.omni.scaffolding.security.sign;
 import com.omni.scaffolding.common.api.ErrorCode;
 import com.omni.scaffolding.common.cache.RedisKeys;
 import com.omni.scaffolding.common.exception.BusinessException;
-import com.omni.scaffolding.common.util.SignUtils;
 import com.omni.scaffolding.config.OmniSecurityProperties;
 import com.omni.scaffolding.infra.ratelimit.RedisRateLimiter;
 import com.omni.scaffolding.infra.redis.RedisService;
@@ -12,9 +11,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.time.Duration;
+import java.util.UUID;
 
 /**
- * 登录请求加签校验：时间窗、nonce 防重放、HMAC 验签，以及按 IP 限流。
+ * 登录 ticket：服务端签发一次性凭证并在签发/校验两侧做 IP 限流。
+ *
+ * <p>密钥仅留在服务端（Redis 存 ticket），前端只回传 {@link LoginSignHeaders#TICKET}，
+ * 不再使用浏览器侧 HMAC 共享密钥。
  */
 @Service
 @RequiredArgsConstructor
@@ -25,66 +28,68 @@ public class LoginSignService {
     private final RedisRateLimiter redisRateLimiter;
 
     /**
-     * 校验登录加签与 IP 限流；未启用时直接放行。
+     * 签发一次性登录 ticket；未启用时返回 {@link LoginTicketView#disabled()}。
      *
-     * @param timestamp 客户端毫秒时间戳
-     * @param nonce     一次性随机串
-     * @param sign      HMAC 签名（小写 hex）
-     * @param username  登录账号
-     * @param password  登录密码
-     * @param clientIp  客户端 IP（限流维度）
+     * <p>签发前按 IP 限流，防止刷 Redis；TTL 取 {@code omni.security.sign.skew-seconds}（至少 30 秒）。
+     *
+     * @param clientIp 客户端 IP（限流维度）
+     * @return ticket 读模型
      */
-    public void verify(String timestamp,
-                       String nonce,
-                       String sign,
-                       String username,
-                       String password,
-                       String clientIp) {
+    public LoginTicketView issueTicket(String clientIp) {
+        OmniSecurityProperties.Sign cfg = securityProperties.getSign();
+        if (cfg == null || !cfg.isEnabled()) {
+            return LoginTicketView.disabled();
+        }
+        assertIpRate(clientIp, cfg);
+        long ttlSeconds = Math.max(30L, cfg.getSkewSeconds());
+        String ticket = UUID.randomUUID().toString().replace("-", "");
+        boolean stored = redisService.setIfAbsent(
+                RedisKeys.loginTicket(ticket),
+                "1",
+                Duration.ofSeconds(ttlSeconds));
+        if (!stored) {
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "登录凭证签发失败");
+        }
+        return new LoginTicketView(true, ticket, ttlSeconds);
+    }
+
+    /**
+     * 校验并一次性消费登录 ticket；未启用时直接放行。
+     *
+     * <p>校验前按同一 IP 限流 Key 计数；消费失败（不存在/已用）返回 401。
+     *
+     * @param ticket   客户端回传的 ticket
+     * @param clientIp 客户端 IP（限流维度）
+     */
+    public void verify(String ticket, String clientIp) {
         OmniSecurityProperties.Sign cfg = securityProperties.getSign();
         if (cfg == null || !cfg.isEnabled()) {
             return;
         }
-        if (!StringUtils.hasText(cfg.getSecret())) {
-            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "登录签名密钥未配置");
+        assertIpRate(clientIp, cfg);
+        if (!StringUtils.hasText(ticket)) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, "缺少登录凭证");
         }
+        String value = ticket.trim();
+        if (value.length() < 16 || value.length() > 64) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, "登录凭证无效");
+        }
+        boolean consumed = redisService.delete(RedisKeys.loginTicket(value));
+        if (!consumed) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, "登录凭证无效或已使用");
+        }
+    }
 
+    /**
+     * 按 IP 申请登录窗口许可；超限抛 429。
+     *
+     * @param clientIp 客户端 IP；空则归为 {@code unknown}
+     * @param cfg      登录 ticket 配置（limit / window）
+     */
+    private void assertIpRate(String clientIp, OmniSecurityProperties.Sign cfg) {
         String ip = StringUtils.hasText(clientIp) ? clientIp.trim() : "unknown";
         if (!redisRateLimiter.tryAcquire(RedisKeys.loginIpRate(ip), cfg.getIpLimit(), cfg.getIpWindowSeconds())) {
             throw new BusinessException(ErrorCode.TOO_MANY_REQUESTS, "登录过于频繁，请稍后再试");
-        }
-
-        if (!StringUtils.hasText(timestamp) || !StringUtils.hasText(nonce) || !StringUtils.hasText(sign)) {
-            throw new BusinessException(ErrorCode.UNAUTHORIZED, "缺少登录签名");
-        }
-        long ts;
-        try {
-            ts = Long.parseLong(timestamp.trim());
-        } catch (NumberFormatException ex) {
-            throw new BusinessException(ErrorCode.UNAUTHORIZED, "登录时间戳无效");
-        }
-        long skewMs = Math.max(1L, cfg.getSkewSeconds()) * 1000L;
-        long now = System.currentTimeMillis();
-        if (Math.abs(now - ts) > skewMs) {
-            throw new BusinessException(ErrorCode.UNAUTHORIZED, "登录签名已过期");
-        }
-
-        String nonceVal = nonce.trim();
-        if (nonceVal.length() < 8 || nonceVal.length() > 64) {
-            throw new BusinessException(ErrorCode.UNAUTHORIZED, "登录随机串无效");
-        }
-        boolean firstSeen = redisService.setIfAbsent(
-                RedisKeys.loginNonce(nonceVal),
-                "1",
-                Duration.ofMillis(skewMs * 2));
-        if (!firstSeen) {
-            throw new BusinessException(ErrorCode.UNAUTHORIZED, "登录随机串已被使用");
-        }
-
-        String expected = SignUtils.hmacSha256Hex(
-                cfg.getSecret(),
-                SignUtils.loginPayload(timestamp.trim(), nonceVal, username, password));
-        if (!SignUtils.equalsHex(expected, sign.trim().toLowerCase())) {
-            throw new BusinessException(ErrorCode.UNAUTHORIZED, "登录签名无效");
         }
     }
 }

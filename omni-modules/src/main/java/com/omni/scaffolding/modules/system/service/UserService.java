@@ -43,6 +43,7 @@ import java.util.stream.Collectors;
  *   <li>写路径：JPA 写 {@link SysUser}，角色 / 岗位关联走 MyBatis</li>
  *   <li>读路径：MyBatis 联查部门 / 岗位 / 角色 / 权限</li>
  *   <li>列表与写操作均按当前登录用户数据范围校验，防止越权</li>
+ *   <li>可分配角色须为操作者自身角色子集；持有 ADMIN 者不受限；内置 {@code userId=1} 不可停用且须保留 ADMIN</li>
  * </ul>
  */
 @Service
@@ -50,6 +51,12 @@ import java.util.stream.Collectors;
 public class UserService {
 
     private static final Set<String> GENDERS = Set.of("UNKNOWN", "MALE", "FEMALE");
+
+    /**
+     * 内置超级管理员用户 / 角色 ID。
+     */
+    private static final long ADMIN_USER_ID = 1L;
+    private static final long ADMIN_ROLE_ID = 1L;
 
     /**
      * 导出最大行数，避免一次拉取过大。
@@ -70,6 +77,8 @@ public class UserService {
     /**
      * 创建用户（JPA 写入 + 分配角色 / 岗位）。
      *
+     * <p>角色分配受 {@link #assertAssignableRoles} 约束。
+     *
      * @param request 创建请求
      * @return 新建用户详情
      */
@@ -78,6 +87,7 @@ public class UserService {
     public UserDetailView createUser(CreateUserRequest request) {
         assertDeptExists(request.getDeptId());
         assertRolesExist(request.getRoleIds());
+        assertAssignableRoles(request.getRoleIds());
         assertPostsExist(request.getPostIds());
         assertDeptInScope(request.getDeptId());
         assertUniqueContact(null, request.getMobile(), request.getEmail());
@@ -115,6 +125,8 @@ public class UserService {
     /**
      * 修改用户档案、部门、角色、岗位；须在数据范围内。
      *
+     * <p>禁止停用内置管理员；角色分配受子集约束；内置管理员须保留 ADMIN 角色。
+     *
      * @param userId  用户主键
      * @param request 修改请求
      * @return 更新后详情
@@ -126,8 +138,13 @@ public class UserService {
                 .filter(u -> u.getDeleted() == 0)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "用户不存在"));
         assertInScope(user);
+        if (userId.equals(ADMIN_USER_ID) && Boolean.FALSE.equals(request.getEnabled())) {
+            throw new BusinessException(ErrorCode.FORBIDDEN, "不能停用管理员账号");
+        }
         assertDeptExists(request.getDeptId());
         assertRolesExist(request.getRoleIds());
+        assertAssignableRoles(request.getRoleIds());
+        assertAdminRolePreserved(userId, request.getRoleIds());
         assertPostsExist(request.getPostIds());
         assertDeptInScope(request.getDeptId());
         assertUniqueContact(userId, request.getMobile(), request.getEmail());
@@ -162,7 +179,7 @@ public class UserService {
                 .filter(u -> u.getDeleted() == 0)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "用户不存在"));
         assertInScope(user);
-        if (!enabled && userId.equals(1L)) {
+        if (!enabled && userId.equals(ADMIN_USER_ID)) {
             throw new BusinessException(ErrorCode.FORBIDDEN, "不能停用管理员账号");
         }
         if (!enabled && userId.equals(SecurityUtils.requireUserId())) {
@@ -186,7 +203,7 @@ public class UserService {
                 .filter(u -> u.getDeleted() == 0)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "用户不存在"));
         assertInScope(user);
-        if (userId.equals(1L)) {
+        if (userId.equals(ADMIN_USER_ID)) {
             throw new BusinessException(ErrorCode.FORBIDDEN, "不能删除管理员账号");
         }
         if (userId.equals(SecurityUtils.requireUserId())) {
@@ -443,6 +460,42 @@ public class UserService {
             if (!Boolean.TRUE.equals(role.getStatus())) {
                 throw new BusinessException(ErrorCode.BAD_REQUEST, "角色已停用: " + role.getName());
             }
+        }
+    }
+
+    /**
+     * 可分配角色须为操作者自身角色子集；持有 ADMIN（{@code roleId=1}）者可分配任意已存在角色。
+     *
+     * @param roleIds 拟分配的角色 ID 列表
+     */
+    private void assertAssignableRoles(List<Long> roleIds) {
+        if (roleIds == null || roleIds.isEmpty()) {
+            return;
+        }
+        List<Long> mine = userQueryMapper.findRoleIdsByUserId(SecurityUtils.requireUserId());
+        if (mine != null && mine.contains(ADMIN_ROLE_ID)) {
+            return;
+        }
+        Set<Long> allowed = mine == null ? Set.of() : Set.copyOf(mine);
+        for (Long roleId : roleIds) {
+            if (!allowed.contains(roleId)) {
+                throw new BusinessException(ErrorCode.FORBIDDEN, "不能分配超出自身权限的角色");
+            }
+        }
+    }
+
+    /**
+     * 内置管理员账号（{@code userId=1}）更新时必须仍包含 ADMIN 角色。
+     *
+     * @param userId  目标用户主键
+     * @param roleIds 拟写入的角色 ID 列表
+     */
+    private void assertAdminRolePreserved(Long userId, List<Long> roleIds) {
+        if (!Long.valueOf(ADMIN_USER_ID).equals(userId)) {
+            return;
+        }
+        if (roleIds == null || !roleIds.contains(ADMIN_ROLE_ID)) {
+            throw new BusinessException(ErrorCode.FORBIDDEN, "不能移除管理员账号的系统管理员角色");
         }
     }
 

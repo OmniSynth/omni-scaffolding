@@ -15,7 +15,6 @@ class ProdDeployConfigCheckerTest {
         MockEnvironment env = new MockEnvironment();
         env.setActiveProfiles("prod");
         env.setProperty("OMNI_JWT_SECRET", "123");
-        env.setProperty("OMNI_SIGN_SECRET", "short");
         env.setProperty("OMNI_ADMIN_INITIAL_PASSWORD", "tooshort");
         // CORS 故意不设
 
@@ -23,13 +22,13 @@ class ProdDeployConfigCheckerTest {
         String report = ProdDeployConfigChecker.formatReport(items);
 
         assertThat(items).hasSize(4);
-        assertThat(items.stream().filter(i -> !i.ok()).count()).isEqualTo(4);
+        assertThat(items.stream().filter(i -> !i.ok()).count()).isEqualTo(3);
         assertThat(report)
                 .contains("[FAIL] OMNI_JWT_SECRET")
-                .contains("[FAIL] OMNI_SIGN_SECRET")
+                .contains("[OK]   LOGIN_TICKET")
                 .contains("[FAIL] OMNI_ADMIN_INITIAL_PASSWORD")
                 .contains("[FAIL] OMNI_CORS_ORIGINS")
-                .contains("失败 4 项");
+                .contains("失败 3 项");
     }
 
     @Test
@@ -37,7 +36,6 @@ class ProdDeployConfigCheckerTest {
         MockEnvironment env = new MockEnvironment();
         env.setActiveProfiles("prod");
         env.setProperty("OMNI_JWT_SECRET", "vWcunHYLV2yGl9xQsjbpBJk8MRT0N7Sg");
-        env.setProperty("OMNI_SIGN_SECRET", "sign-secret-ok");
         // 仅长度规则：12 位即可，无 admin123 黑名单
         env.setProperty("OMNI_ADMIN_INITIAL_PASSWORD", "admin1234567");
         env.setProperty("OMNI_CORS_ORIGINS", "https://example.com");
@@ -51,7 +49,6 @@ class ProdDeployConfigCheckerTest {
         MockEnvironment env = new MockEnvironment();
         env.setActiveProfiles("prod");
         env.setProperty("OMNI_JWT_SECRET", "123");
-        env.setProperty("OMNI_SIGN_SECRET", "sign-ok-8");
         env.setProperty("OMNI_ADMIN_INITIAL_PASSWORD", "short");
         env.setProperty("OMNI_CORS_ORIGINS", "https://example.com");
 
