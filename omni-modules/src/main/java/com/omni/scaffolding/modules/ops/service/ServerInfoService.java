@@ -7,8 +7,6 @@ import com.omni.scaffolding.infra.redis.RedisService;
 import com.omni.scaffolding.modules.ops.dto.ServerRuntimeView;
 import com.zaxxer.hikari.HikariDataSource;
 import com.zaxxer.hikari.HikariPoolMXBean;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.info.BuildProperties;
 import org.springframework.core.env.Environment;
@@ -16,7 +14,6 @@ import org.springframework.data.redis.connection.RedisConnection;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-
 import javax.sql.DataSource;
 import java.io.File;
 import java.lang.management.ClassLoadingMXBean;
@@ -38,14 +35,10 @@ import java.util.regex.Pattern;
 /**
  * 采集当前进程运行环境全量信息（敏感项脱敏）。
  */
-@Slf4j
 @Service
-@RequiredArgsConstructor
 public class ServerInfoService {
-
-    private static final Pattern SENSITIVE = Pattern.compile(
-            "(?i).*(password|passwd|secret|token|credential|private.?key|access.?key|api.?key|jdbc\\.password).*");
-
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ServerInfoService.class);
+    private static final Pattern SENSITIVE = Pattern.compile("(?i).*(password|passwd|secret|token|credential|private.?key|access.?key|api.?key|jdbc\\.password).*");
     private final Environment environment;
     private final ObjectProvider<DataSource> dataSourceProvider;
     private final ObjectProvider<RedisService> redisServiceProvider;
@@ -89,8 +82,7 @@ public class ServerInfoService {
         app.setUserDir(System.getProperty("user.dir"));
         app.setUserTimezone(System.getProperty("user.timezone"));
         app.setFileEncoding(System.getProperty("file.encoding"));
-        app.setVirtualThreadsEnabled(
-                environment.getProperty("spring.threads.virtual.enabled", Boolean.class, Boolean.FALSE));
+        app.setVirtualThreadsEnabled(environment.getProperty("spring.threads.virtual.enabled", Boolean.class, Boolean.FALSE));
     }
 
     /**
@@ -103,7 +95,6 @@ public class ServerInfoService {
         ThreadMXBean threads = ManagementFactory.getThreadMXBean();
         ClassLoadingMXBean classes = ManagementFactory.getClassLoadingMXBean();
         OperatingSystemMXBean os = ManagementFactory.getOperatingSystemMXBean();
-
         jvm.setName(System.getProperty("java.vm.name"));
         jvm.setVersion(System.getProperty("java.version"));
         jvm.setVendor(System.getProperty("java.vendor"));
@@ -122,7 +113,6 @@ public class ServerInfoService {
         jvm.setDaemonThreadCount((long) threads.getDaemonThreadCount());
         jvm.setLoadedClassCount((long) classes.getLoadedClassCount());
         jvm.setUnloadedClassCount(classes.getUnloadedClassCount());
-
         if (os instanceof com.sun.management.OperatingSystemMXBean sunOs) {
             jvm.setProcessCpuLoad(roundLoad(sunOs.getProcessCpuLoad()));
             jvm.setSystemCpuLoad(roundLoad(sunOs.getCpuLoad()));
@@ -139,7 +129,6 @@ public class ServerInfoService {
         MemoryUsage heap = mx.getHeapMemoryUsage();
         MemoryUsage nonHeap = mx.getNonHeapMemoryUsage();
         Runtime rt = Runtime.getRuntime();
-
         memory.setHeapInit(heap.getInit());
         memory.setHeapUsed(heap.getUsed());
         memory.setHeapCommitted(heap.getCommitted());
@@ -225,8 +214,7 @@ public class ServerInfoService {
             String prefix = info.getPoolType() == null ? "Dynamic" : info.getPoolType() + "/Dynamic";
             info.setPoolType(prefix);
             String existing = info.getMessage();
-            info.setMessage((existing == null || existing.isBlank() ? "" : existing + "; ")
-                    + "dynamic keys=[" + keys + "], metrics=master");
+            info.setMessage((existing == null || existing.isBlank() ? "" : existing + "; ") + "dynamic keys=[" + keys + "], metrics=master");
             return;
         }
         fillPoolMetrics(dataSource, info);
@@ -267,18 +255,15 @@ public class ServerInfoService {
             }
         } else {
             info.setPoolType(dataSource.getClass().getSimpleName());
-            info.setJdbcUrl(maskSensitiveValue(firstNonBlank(
-                    environment.getProperty("spring.datasource.dynamic.datasource.master.url"),
-                    environment.getProperty("spring.datasource.url"))));
-            info.setUsername(firstNonBlank(
-                    environment.getProperty("spring.datasource.dynamic.datasource.master.username"),
-                    environment.getProperty("spring.datasource.username")));
-            info.setDriverClassName(firstNonBlank(
-                    environment.getProperty("spring.datasource.dynamic.datasource.master.driver-class-name"),
-                    environment.getProperty("spring.datasource.driver-class-name")));
+            info.setJdbcUrl(maskSensitiveValue(firstNonBlank(environment.getProperty("spring.datasource.dynamic.datasource.master.url"), environment.getProperty("spring.datasource.url"))));
+            info.setUsername(firstNonBlank(environment.getProperty("spring.datasource.dynamic.datasource.master.username"), environment.getProperty("spring.datasource.username")));
+            info.setDriverClassName(firstNonBlank(environment.getProperty("spring.datasource.dynamic.datasource.master.driver-class-name"), environment.getProperty("spring.datasource.driver-class-name")));
         }
     }
 
+    /**
+     * 返回首个非空白字符串，否则回落第二个。
+     */
     private static String firstNonBlank(String first, String second) {
         if (StringUtils.hasText(first)) {
             return first;
@@ -395,6 +380,13 @@ public class ServerInfoService {
         if (load < 0) {
             return null;
         }
-        return Math.round(load * 10_000d) / 100d;
+        return Math.round(load * 10000.0) / 100.0;
+    }
+
+    public ServerInfoService(final Environment environment, final ObjectProvider<DataSource> dataSourceProvider, final ObjectProvider<RedisService> redisServiceProvider, final ObjectProvider<BuildProperties> buildPropertiesProvider) {
+        this.environment = environment;
+        this.dataSourceProvider = dataSourceProvider;
+        this.redisServiceProvider = redisServiceProvider;
+        this.buildPropertiesProvider = buildPropertiesProvider;
     }
 }

@@ -12,10 +12,8 @@ import com.omni.scaffolding.common.file.StoredObject;
 import com.omni.scaffolding.common.file.StoredObjectRef;
 import com.omni.scaffolding.config.OmniFileProperties;
 import jakarta.annotation.PreDestroy;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
-
 import java.io.InputStream;
 import java.util.Map;
 
@@ -27,14 +25,11 @@ import java.util.Map;
  * 可选 {@code dir-prefix}。
  */
 @Component
-@RequiredArgsConstructor
 public class AliyunOssProviderPlugin implements OssProviderPlugin {
-
     /**
      * 插件 id，与配置 {@code omni.file.oss.provider} 对齐。
      */
     public static final String PROVIDER_ID = "aliyun";
-
     private final OmniFileProperties fileProperties;
     private volatile OSS client;
 
@@ -115,10 +110,7 @@ public class AliyunOssProviderPlugin implements OssProviderPlugin {
         synchronized (this) {
             if (client == null) {
                 Map<String, String> cfg = requireConfig();
-                client = new OSSClientBuilder().build(
-                        cfg.get("endpoint"),
-                        cfg.get("access-key-id"),
-                        cfg.get("access-key-secret"));
+                client = new OSSClientBuilder().build(cfg.get("endpoint"), cfg.get("access-key-id"), cfg.get("access-key-secret"));
             }
             return client;
         }
@@ -131,13 +123,8 @@ public class AliyunOssProviderPlugin implements OssProviderPlugin {
      */
     private Map<String, String> requireConfig() {
         Map<String, String> cfg = fileProperties.getOss().getProviders().get(PROVIDER_ID);
-        if (cfg == null
-                || !StringUtils.hasText(cfg.get("endpoint"))
-                || !StringUtils.hasText(cfg.get("access-key-id"))
-                || !StringUtils.hasText(cfg.get("access-key-secret"))
-                || !StringUtils.hasText(cfg.get("bucket"))) {
-            throw new BusinessException(ErrorCode.INTERNAL_ERROR,
-                    "请配置 omni.file.oss.providers.aliyun（endpoint/access-key-id/access-key-secret/bucket）");
+        if (cfg == null || !StringUtils.hasText(cfg.get("endpoint")) || !StringUtils.hasText(cfg.get("access-key-id")) || !StringUtils.hasText(cfg.get("access-key-secret")) || !StringUtils.hasText(cfg.get("bucket"))) {
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "请配置 omni.file.oss.providers.aliyun（endpoint/access-key-id/access-key-secret/bucket）");
         }
         return cfg;
     }
@@ -151,5 +138,12 @@ public class AliyunOssProviderPlugin implements OssProviderPlugin {
         }
         String p = prefix.replaceAll("^/+", "").replaceAll("/+$", "");
         return p + "/" + objectKey.replaceAll("^/+", "");
+    }
+
+    /**
+     * @param fileProperties 文件存储配置（读取 {@code providers.aliyun}）
+     */
+    public AliyunOssProviderPlugin(final OmniFileProperties fileProperties) {
+        this.fileProperties = fileProperties;
     }
 }

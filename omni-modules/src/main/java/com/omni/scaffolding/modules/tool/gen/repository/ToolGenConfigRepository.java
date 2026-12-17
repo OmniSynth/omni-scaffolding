@@ -11,9 +11,18 @@ import java.util.Optional;
  */
 public interface ToolGenConfigRepository extends JpaRepository<ToolGenConfig, Long> {
 
+    /**
+     * 按表名与删除标记查询配置。
+     */
     Optional<ToolGenConfig> findByTableNameAndDeleted(String tableName, Integer deleted);
 
+    /**
+     * 按删除标记列出配置，最近更新优先。
+     */
     List<ToolGenConfig> findByDeletedOrderByUpdatedAtDesc(Integer deleted);
 
+    /**
+     * 判断指定表名在未删除（或指定删除态）下是否已有配置。
+     */
     boolean existsByTableNameAndDeleted(String tableName, Integer deleted);
 }

@@ -2,7 +2,6 @@ package ${cfg.packageName}.dto.excel;
 
 import com.omni.scaffolding.common.excel.ExcelColumn;
 import com.omni.scaffolding.common.excel.ExcelSheet;
-import lombok.Data;
 <#if needBigDecimal>
 import java.math.BigDecimal;
 </#if>
@@ -15,7 +14,6 @@ import java.time.Instant;
  *
  * @author ${cfg.author}
  */
-@Data
 @ExcelSheet("${cfg.functionName}数据")
 public class ${functionCamel}ExportRow {
 
@@ -26,6 +24,26 @@ public class ${functionCamel}ExportRow {
     private String ${col.javaField};
 <#else>
     private ${col.javaType} ${col.javaField};
+</#if>
+
+</#list>
+<#list exportColumns as col>
+<#if col.javaType == "Boolean">
+    public String get${col.javaField?cap_first}() {
+        return ${col.javaField};
+    }
+
+    public void set${col.javaField?cap_first}(String ${col.javaField}) {
+        this.${col.javaField} = ${col.javaField};
+    }
+<#else>
+    public ${col.javaType} get${col.javaField?cap_first}() {
+        return ${col.javaField};
+    }
+
+    public void set${col.javaField?cap_first}(${col.javaType} ${col.javaField}) {
+        this.${col.javaField} = ${col.javaField};
+    }
 </#if>
 
 </#list>

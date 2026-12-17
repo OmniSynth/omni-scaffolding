@@ -10,24 +10,19 @@ import com.omni.scaffolding.modules.system.dto.log.SlowSqlLogView;
 import com.omni.scaffolding.modules.system.entity.SysSlowSqlLog;
 import com.omni.scaffolding.modules.system.mapper.SysSlowSqlLogQueryMapper;
 import com.omni.scaffolding.modules.system.repository.SysSlowSqlLogRepository;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.time.Instant;
 import java.util.List;
 
 /**
  * 慢 SQL 日志服务：异步入库 + 管理端查询删除。
  */
-@Slf4j
 @Service
-@RequiredArgsConstructor
 public class SlowSqlLogService {
-
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(SlowSqlLogService.class);
     private final SysSlowSqlLogRepository slowSqlLogRepository;
     private final SysSlowSqlLogQueryMapper slowSqlLogQueryMapper;
 
@@ -104,6 +99,9 @@ public class SlowSqlLogService {
         slowSqlLogQueryMapper.deleteByIds(ids);
     }
 
+    /**
+     * 空白串规范为 {@code null}，便于动态 SQL 忽略条件。
+     */
     private static String blankToNull(String value) {
         if (value == null || value.isBlank()) {
             return null;
@@ -111,10 +109,18 @@ public class SlowSqlLogService {
         return value.trim();
     }
 
+    /**
+     * 截断超长字符串，避免超出列宽。
+     */
     private static String truncate(String value, int max) {
         if (value == null) {
             return null;
         }
         return value.length() > max ? value.substring(0, max) : value;
+    }
+
+    public SlowSqlLogService(final SysSlowSqlLogRepository slowSqlLogRepository, final SysSlowSqlLogQueryMapper slowSqlLogQueryMapper) {
+        this.slowSqlLogRepository = slowSqlLogRepository;
+        this.slowSqlLogQueryMapper = slowSqlLogQueryMapper;
     }
 }

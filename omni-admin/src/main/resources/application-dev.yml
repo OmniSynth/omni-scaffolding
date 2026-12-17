@@ -1,6 +1,6 @@
 # =============================================================================
 # 开发环境配置（profile=dev）
-# 敏感信息可用环境变量覆盖：DB_* / DB_SLAVE_* / REDIS_*
+# 敏感信息用环境变量覆盖：DB_* / DB_SLAVE_* / REDIS_*（勿把真实口令提交进仓库）
 #
 # 启动加速约定（实测主因是 Druid 建池）：
 # 1. 默认只注册 master；单库勿再配同址 slave（会再开一整池，白白多十几秒）
@@ -17,9 +17,9 @@ spring:
         # 写库（主）；JPA / Quartz 走此库
         master:
           # openTelemetry=DISABLED：Connector/J 9 默认 PREFERRED，有 OTel API 时会对 IP 做 reverse DNS，单连接可卡数秒
-          url: jdbc:mysql://${DB_HOST:192.168.3.10}:${DB_PORT:40785}/${DB_NAME:omni-scaffolding}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false&connectTimeout=3000&socketTimeout=30000&openTelemetry=DISABLED
+          url: jdbc:mysql://${DB_HOST:127.0.0.1}:${DB_PORT:3306}/${DB_NAME:omni}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false&connectTimeout=3000&socketTimeout=30000&openTelemetry=DISABLED
           username: ${DB_USER:root}
-          password: ${DB_PASSWORD:SgQHvsy9M7LWKBCz}
+          password: ${DB_PASSWORD:change-me}
           driver-class-name: com.mysql.cj.jdbc.Driver
         # 读库（从）：有独立副本时取消注释；lazy=true 表示首次读才建池，不拖慢启动
         # slave:
@@ -37,11 +37,11 @@ spring:
 
   data:
     redis:
-      host: ${REDIS_HOST:192.168.3.10}
-      port: ${REDIS_PORT:40782}
-      password: ${REDIS_PASSWORD:123456}
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
       # Redis 逻辑库索引（0~15）
-      database: ${REDIS_DB:1}
+      database: ${REDIS_DB:0}
       lettuce:
         pool:
           # 开发不必预热多条空闲连接
@@ -51,11 +51,11 @@ spring:
     # 开发环境打印 SQL，便于对照双轨持久化
     show-sql: true
     hibernate:
-      # 与公共配置一致：改 Entity 后重启自动建表/补列
+      # 仅开发：改 Entity 后重启自动建表/补列；生产见 application-prod.yml（validate）
       ddl-auto: update
   # Kafka Broker（仅 omni.kafka.enabled=true 时连接）
   kafka:
-    bootstrap-servers: ${KAFKA_HOSTS:192.168.6.80}:${KAFKA_PORT:9092}
+    bootstrap-servers: ${KAFKA_HOSTS:127.0.0.1}:${KAFKA_PORT:9092}
 
 # Nginx 站点联调时放行浏览器 Origin（可被 OMNI_CORS_ORIGINS 覆盖）
 omni:
@@ -66,11 +66,13 @@ omni:
     cors:
       allowed-origin-patterns:
         - http://localhost:*
+        - https://localhost:*
         - http://127.0.0.1:*
+        - https://127.0.0.1:*
         - http://192.168.*.*:*
         - http://10.*.*.*:*
         - http://172.*.*.*:*
-        - ${OMNI_CORS_ORIGINS:https://omni-scaffolding.irez.cn}
+        - ${OMNI_CORS_ORIGINS:}
 
 logging:
   level:

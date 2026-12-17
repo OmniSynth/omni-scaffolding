@@ -14,13 +14,11 @@ import com.omni.scaffolding.modules.demo.entity.DemoProduct;
 import com.omni.scaffolding.modules.demo.es.DemoProductEsIndexer;
 import com.omni.scaffolding.modules.demo.mapper.DemoProductQueryMapper;
 import com.omni.scaffolding.modules.demo.repository.DemoProductRepository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
@@ -36,9 +34,7 @@ import java.util.concurrent.TimeUnit;
  * </ul>
  */
 @Service
-@RequiredArgsConstructor
 public class DemoProductService {
-
     private final DemoProductRepository productRepository;
     private final DemoProductQueryMapper productQueryMapper;
     private final DistributedLockService lockService;
@@ -64,7 +60,7 @@ public class DemoProductService {
                 throw new BusinessException(ErrorCode.CONFLICT, "SKU 已存在");
             }
             DemoProduct product = new DemoProduct();
-            product.setId(ThreadLocalRandom.current().nextLong(1_000_000L, Long.MAX_VALUE));
+            product.setId(ThreadLocalRandom.current().nextLong(1000000L, Long.MAX_VALUE));
             product.setSku(request.getSku());
             product.setName(request.getName());
             product.setCategory(request.getCategory());
@@ -86,9 +82,7 @@ public class DemoProductService {
      */
     @Transactional(readOnly = true)
     public DemoProduct getById(Long id) {
-        return productRepository.findById(id)
-                .filter(p -> p.getDeleted() == 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "商品不存在"));
+        return productRepository.findById(id).filter(p -> p.getDeleted() == 0).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "商品不存在"));
     }
 
     /**
@@ -104,20 +98,13 @@ public class DemoProductService {
      * @return 分页结果
      */
     @Transactional(readOnly = true)
-    public PageResult<ProductView> search(String category,
-                                          String keyword,
-                                          String status,
-                                          Long minPrice,
-                                          Long maxPrice,
-                                          Long page,
-                                          Long size) {
+    public PageResult<ProductView> search(String category, String keyword, String status, Long minPrice, Long maxPrice, Long page, Long size) {
         PageQuery pq = PageQuery.of(page, size);
         long total = productQueryMapper.countProducts(category, keyword, status, minPrice, maxPrice);
         if (total == 0) {
             return pq.toResult(0, List.of());
         }
-        return pq.toResult(total, productQueryMapper.searchProducts(
-                category, keyword, status, minPrice, maxPrice, pq.getSize(), pq.getOffset()));
+        return pq.toResult(total, productQueryMapper.searchProducts(category, keyword, status, minPrice, maxPrice, pq.getSize(), pq.getOffset()));
     }
 
     /**
@@ -148,5 +135,20 @@ public class DemoProductService {
         view.setStatus(product.getStatus());
         view.setCreatedAt(product.getCreatedAt());
         return view;
+    }
+
+    /**
+     * Creates a new {@code DemoProductService} instance.
+     *
+     * @param productRepository
+     * @param productQueryMapper
+     * @param lockService
+     * @param productEsIndexer ES 关闭时为空，不影响主流程。
+     */
+    public DemoProductService(final DemoProductRepository productRepository, final DemoProductQueryMapper productQueryMapper, final DistributedLockService lockService, final ObjectProvider<DemoProductEsIndexer> productEsIndexer) {
+        this.productRepository = productRepository;
+        this.productQueryMapper = productQueryMapper;
+        this.lockService = lockService;
+        this.productEsIndexer = productEsIndexer;
     }
 }

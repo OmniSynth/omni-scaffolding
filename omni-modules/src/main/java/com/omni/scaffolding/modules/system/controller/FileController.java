@@ -9,7 +9,6 @@ import com.omni.scaffolding.modules.system.dto.file.FilePreviewUrlView;
 import com.omni.scaffolding.modules.system.dto.file.FileView;
 import com.omni.scaffolding.modules.system.service.FileService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
-import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -33,9 +32,8 @@ import org.springframework.web.multipart.MultipartFile;
  */
 @RestController
 @RequestMapping("/api/system/files")
-@RequiredArgsConstructor
 public class FileController {
-
+    /** 文件领域服务。 */
     private final FileService fileService;
 
     /**
@@ -47,29 +45,23 @@ public class FileController {
      * @param contentTypePrefix 可选，MIME 前缀
      * @param page              页码
      * @param size              每页条数
-     * @return 分页结果（含 previewUrl）
+     * @return 分页结果（不含签名 URL，预览请调 {@code /{id}/preview-url}）
      */
     @GetMapping
-    @PreAuthorize("hasAuthority('system:file:list')")
+    @PreAuthorize("hasAuthority(\'system:file:list\')")
     @RateLimiter(name = "api")
-    public ApiResponse<PageResult<FileView>> page(@RequestParam(required = false) String keyword,
-                                                  @RequestParam(required = false) String bizType,
-                                                  @RequestParam(required = false) String storageType,
-                                                  @RequestParam(required = false) String contentTypePrefix,
-                                                  @RequestParam(required = false) Long page,
-                                                  @RequestParam(required = false) Long size) {
-        return ApiResponse.ok(fileService.page(keyword, bizType, storageType, contentTypePrefix,
-                PageQuery.of(page, size)));
+    public ApiResponse<PageResult<FileView>> page(@RequestParam(required = false) String keyword, @RequestParam(required = false) String bizType, @RequestParam(required = false) String storageType, @RequestParam(required = false) String contentTypePrefix, @RequestParam(required = false) Long page, @RequestParam(required = false) Long size) {
+        return ApiResponse.ok(fileService.page(keyword, bizType, storageType, contentTypePrefix, PageQuery.of(page, size)));
     }
 
     /**
      * 文件详情。
      *
      * @param id 文件主键
-     * @return 元数据（含 previewUrl）
+     * @return 元数据（不含签名 URL）
      */
     @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('system:file:query')")
+    @PreAuthorize("hasAuthority(\'system:file:query\')")
     @RateLimiter(name = "api")
     public ApiResponse<FileView> detail(@PathVariable Long id) {
         return ApiResponse.ok(fileService.get(id));
@@ -83,12 +75,11 @@ public class FileController {
      * @return 含 id 与 previewUrl 的读模型
      */
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasAuthority('system:file:upload') or hasAnyAuthority('system:user:add','system:user:edit')")
+    @PreAuthorize("hasAuthority(\'system:file:upload\') or hasAnyAuthority(\'system:user:add\',\'system:user:edit\')")
     @OperLog(module = "文件管理", action = "上传")
     @RateLimiter(name = "api")
     @RepeatSubmit
-    public ApiResponse<FileView> upload(@RequestPart("file") MultipartFile file,
-                                        @RequestParam(required = false, defaultValue = "common") String bizType) {
+    public ApiResponse<FileView> upload(@RequestPart("file") MultipartFile file, @RequestParam(required = false, defaultValue = "common") String bizType) {
         return ApiResponse.ok(fileService.upload(file, bizType));
     }
 
@@ -118,9 +109,7 @@ public class FileController {
      */
     @GetMapping("/{id}/content")
     @RateLimiter(name = "api")
-    public ResponseEntity<InputStreamResource> content(@PathVariable Long id,
-                                                       @RequestParam(required = false) Long expire,
-                                                       @RequestParam(required = false) String sign) {
+    public ResponseEntity<InputStreamResource> content(@PathVariable Long id, @RequestParam(required = false) Long expire, @RequestParam(required = false) String sign) {
         return fileService.content(id, expire, sign);
     }
 
@@ -131,12 +120,19 @@ public class FileController {
      * @return 空成功响应
      */
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('system:file:remove')")
+    @PreAuthorize("hasAuthority(\'system:file:remove\')")
     @OperLog(module = "文件管理", action = "删除")
     @RateLimiter(name = "api")
     @RepeatSubmit
     public ApiResponse<Void> remove(@PathVariable Long id) {
         fileService.remove(id);
         return ApiResponse.ok();
+    }
+
+    /**
+     * @param fileService 文件服务
+     */
+    public FileController(final FileService fileService) {
+        this.fileService = fileService;
     }
 }

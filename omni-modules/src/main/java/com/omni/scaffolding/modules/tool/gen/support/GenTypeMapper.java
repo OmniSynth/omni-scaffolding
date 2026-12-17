@@ -68,6 +68,9 @@ public final class GenTypeMapper {
         return "NONE";
     }
 
+    /**
+     * 去掉长度括号，取列类型基名（如 {@code varchar(64)} → {@code varchar}）。
+     */
     private static String baseType(String columnType) {
         if (columnType == null || columnType.isBlank()) {
             return "varchar";

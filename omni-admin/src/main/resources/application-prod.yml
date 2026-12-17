@@ -48,8 +48,8 @@ spring:
   jpa:
     show-sql: false
     hibernate:
-      # Schema 由 JPA 维护（与公共配置一致）
-      ddl-auto: update
+      # 生产禁止静默改表：仅校验 Entity 与库一致；DDL 走 sql/ 审阅脚本（见 docs/ADOPT.md）
+      ddl-auto: validate
 
 omni:
   security:
@@ -61,10 +61,16 @@ omni:
     sign:
       # 登录 ticket 不再依赖该密钥；保留可选以兼容旧环境变量
       secret: ${OMNI_SIGN_SECRET:}
+    captcha:
+      enabled: ${OMNI_SECURITY_CAPTCHA_ENABLED:true}
+    password-policy:
+      min-length: ${OMNI_SECURITY_PWD_MIN_LENGTH:8}
+      require-uppercase: ${OMNI_SECURITY_PWD_REQUIRE_UPPER:true}
+      require-lowercase: ${OMNI_SECURITY_PWD_REQUIRE_LOWER:true}
+      require-digit: ${OMNI_SECURITY_PWD_REQUIRE_DIGIT:true}
     # 生产站点 CORS：填浏览器 Origin（含协议）或裸域名；多个逗号分隔
     # 只配 http 也会自动放行同 host 的 https（反之亦然）
-    # 例：OMNI_CORS_ORIGINS=https://omni-scaffolding.irez.cn
-    # 例：OMNI_CORS_ORIGINS=omni-scaffolding.irez.cn
+    # 例：OMNI_CORS_ORIGINS=https://your.domain.example
     cors:
       allowed-origin-patterns:
         - ${OMNI_CORS_ORIGINS}

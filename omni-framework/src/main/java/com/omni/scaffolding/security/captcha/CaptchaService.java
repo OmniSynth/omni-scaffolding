@@ -5,10 +5,8 @@ import com.omni.scaffolding.common.cache.RedisKeys;
 import com.omni.scaffolding.common.exception.BusinessException;
 import com.omni.scaffolding.config.OmniSecurityProperties;
 import com.omni.scaffolding.infra.redis.RedisService;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-
 import javax.imageio.ImageIO;
 import java.awt.Color;
 import java.awt.Font;
@@ -27,12 +25,9 @@ import java.util.UUID;
  * 登录图形验证码：发挑战写入 Redis，登录时一次性校验并删除。
  */
 @Service
-@RequiredArgsConstructor
 public class CaptchaService {
-
     private static final String ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private static final SecureRandom RANDOM = new SecureRandom();
-
     private final OmniSecurityProperties securityProperties;
     private final RedisService redisService;
 
@@ -56,10 +51,7 @@ public class CaptchaService {
         String code = randomCode(len);
         String captchaId = UUID.randomUUID().toString().replace("-", "");
         int ttl = Math.max(30, cfg.getTtlSeconds());
-        redisService.set(
-                RedisKeys.loginCaptcha(captchaId),
-                code.toLowerCase(Locale.ROOT),
-                Duration.ofSeconds(ttl));
+        redisService.set(RedisKeys.loginCaptcha(captchaId), code.toLowerCase(Locale.ROOT), Duration.ofSeconds(ttl));
         String image = renderPngDataUrl(code);
         return new CaptchaChallenge(true, captchaId, image);
     }
@@ -88,6 +80,7 @@ public class CaptchaService {
         }
     }
 
+    /** 从易辨识字符集生成随机验证码。 */
     private static String randomCode(int length) {
         StringBuilder sb = new StringBuilder(length);
         for (int i = 0; i < length; i++) {
@@ -96,6 +89,7 @@ public class CaptchaService {
         return sb.toString();
     }
 
+    /** 将验证码绘制为 PNG 并返回 data URL。 */
     private static String renderPngDataUrl(String code) {
         int width = 120;
         int height = 40;
@@ -107,8 +101,7 @@ public class CaptchaService {
             g.fillRect(0, 0, width, height);
             for (int i = 0; i < 6; i++) {
                 g.setColor(new Color(148 + RANDOM.nextInt(80), 163 + RANDOM.nextInt(60), 184 + RANDOM.nextInt(40)));
-                g.drawLine(RANDOM.nextInt(width), RANDOM.nextInt(height),
-                        RANDOM.nextInt(width), RANDOM.nextInt(height));
+                g.drawLine(RANDOM.nextInt(width), RANDOM.nextInt(height), RANDOM.nextInt(width), RANDOM.nextInt(height));
             }
             g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 24));
             int charWidth = width / (code.length() + 1);
@@ -127,5 +120,10 @@ public class CaptchaService {
         } catch (IOException ex) {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "验证码生成失败");
         }
+    }
+
+    public CaptchaService(final OmniSecurityProperties securityProperties, final RedisService redisService) {
+        this.securityProperties = securityProperties;
+        this.redisService = redisService;
     }
 }

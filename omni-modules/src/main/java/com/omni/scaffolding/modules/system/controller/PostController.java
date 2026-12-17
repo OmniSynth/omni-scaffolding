@@ -12,7 +12,6 @@ import com.omni.scaffolding.modules.system.service.PostService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -32,9 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/system/posts")
-@RequiredArgsConstructor
 public class PostController {
-
     private final PostService postService;
 
     /**
@@ -46,11 +43,9 @@ public class PostController {
      * @return 分页结果
      */
     @GetMapping
-    @PreAuthorize("hasAnyAuthority('system:post:query','system:user:add','system:user:edit')")
+    @PreAuthorize("hasAnyAuthority(\'system:post:query\',\'system:user:add\',\'system:user:edit\')")
     @RateLimiter(name = "api")
-    public ApiResponse<PageResult<PostView>> list(@RequestParam(required = false) String keyword,
-                                                  @RequestParam(required = false) Long page,
-                                                  @RequestParam(required = false) Long size) {
+    public ApiResponse<PageResult<PostView>> list(@RequestParam(required = false) String keyword, @RequestParam(required = false) Long page, @RequestParam(required = false) Long size) {
         return ApiResponse.ok(postService.list(keyword, page, size));
     }
 
@@ -61,7 +56,7 @@ public class PostController {
      * @param response HTTP 响应，直接写入文件流
      */
     @GetMapping("/export")
-    @PreAuthorize("hasAuthority('system:post:export')")
+    @PreAuthorize("hasAuthority(\'system:post:export\')")
     @RateLimiter(name = "api")
     @OperLog(module = "岗位管理", action = "导出")
     public void export(@RequestParam(required = false) String keyword, HttpServletResponse response) {
@@ -75,7 +70,7 @@ public class PostController {
      * @return 读模型
      */
     @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('system:post:query')")
+    @PreAuthorize("hasAuthority(\'system:post:query\')")
     @RateLimiter(name = "api")
     public ApiResponse<PostView> detail(@PathVariable Long id) {
         return ApiResponse.ok(postService.detail(id));
@@ -88,7 +83,7 @@ public class PostController {
      * @return 新建读模型
      */
     @PostMapping
-    @PreAuthorize("hasAuthority('system:post:add')")
+    @PreAuthorize("hasAuthority(\'system:post:add\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "岗位管理", action = "新增")
@@ -104,7 +99,7 @@ public class PostController {
      * @return 更新后读模型
      */
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority('system:post:edit')")
+    @PreAuthorize("hasAuthority(\'system:post:edit\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "岗位管理", action = "修改")
@@ -119,12 +114,16 @@ public class PostController {
      * @return 空成功响应
      */
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('system:post:remove')")
+    @PreAuthorize("hasAuthority(\'system:post:remove\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "岗位管理", action = "删除")
     public ApiResponse<Void> remove(@PathVariable Long id) {
         postService.remove(id);
         return ApiResponse.ok();
+    }
+
+    public PostController(final PostService postService) {
+        this.postService = postService;
     }
 }

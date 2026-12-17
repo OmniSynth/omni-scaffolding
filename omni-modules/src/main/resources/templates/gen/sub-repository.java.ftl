@@ -10,7 +10,7 @@ import java.util.List;
  *
  * @author ${cfg.author}
  */
-public interface ${cfg.subClassName}Repository extends JpaRepository<${cfg.subClassName}, Long> {
+public interface ${cfg.subClassName}Repository extends JpaRepository<${cfg.subClassName}, ${subPkJavaType}> {
 
     List<${cfg.subClassName}> findBy${cfg.subFkField?cap_first}(${cfg.pkJavaType} ${cfg.subFkField});
 

@@ -8,16 +8,17 @@ import ${dtoPackage}.${functionCamel}View;
 import ${cfg.packageName}.entity.${cfg.className};
 import ${cfg.packageName}.mapper.${cfg.className}QueryMapper;
 import ${cfg.packageName}.repository.${cfg.className}Repository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * ${cfg.functionName}领域服务（树：JPA 写 / MyBatis 读）。
@@ -25,11 +26,16 @@ import java.util.Objects;
  * @author ${cfg.author}
  */
 @Service
-@RequiredArgsConstructor
 public class ${functionCamel}Service {
 
     private final ${cfg.className}Repository ${functionCamelLower}Repository;
     private final ${cfg.className}QueryMapper ${functionCamelLower}QueryMapper;
+
+    public ${functionCamel}Service(${cfg.className}Repository ${functionCamelLower}Repository,
+                                   ${cfg.className}QueryMapper ${functionCamelLower}QueryMapper) {
+        this.${functionCamelLower}Repository = ${functionCamelLower}Repository;
+        this.${functionCamelLower}QueryMapper = ${functionCamelLower}QueryMapper;
+    }
 
     /**
      * 树形列表。
@@ -70,7 +76,7 @@ public class ${functionCamel}Service {
     }
 
     /**
-     * 修改。
+     * 修改；禁止把父节点设为自己或自己的子孙（否则拼树成环，根列表会空）。
      */
     @Transactional
     public ${functionCamel}View update(${cfg.pkJavaType} ${cfg.pkField}, ${functionCamel}SaveRequest request) {
@@ -78,6 +84,10 @@ public class ${functionCamel}Service {
         ${cfg.pkJavaType} parent = request.get${cfg.treeParentField?cap_first}();
         if (parent != null && Objects.equals(parent, ${cfg.pkField})) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "父节点不能是自己");
+        }
+        if (parent != null && <#if cfg.pkJavaType == "Long">parent != 0L<#else>!Objects.equals(parent, 0)</#if>
+                && isDescendantOf(parent, ${cfg.pkField}, ${functionCamelLower}QueryMapper.listAll())) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "父节点不能是自己的下级");
         }
         applyMutable(entity, request);
         ${functionCamelLower}Repository.saveAndFlush(entity);
@@ -117,6 +127,23 @@ public class ${functionCamel}Service {
 <#list formColumns as col>
         entity.set${col.javaField?cap_first}(request.get${col.javaField?cap_first}());
 </#list>
+    }
+
+    /**
+     * {@code candidate} 是否为 {@code ancestorId} 的子孙节点。
+     */
+    private boolean isDescendantOf(${cfg.pkJavaType} candidate, ${cfg.pkJavaType} ancestorId, List<${functionCamel}View> flat) {
+        Set<${cfg.pkJavaType}> descendants = new HashSet<>();
+        collectDescendants(ancestorId, flat, descendants);
+        return descendants.contains(candidate);
+    }
+
+    private void collectDescendants(${cfg.pkJavaType} parentId, List<${functionCamel}View> flat, Set<${cfg.pkJavaType}> out) {
+        for (${functionCamel}View node : flat) {
+            if (Objects.equals(node.get${cfg.treeParentField?cap_first}(), parentId) && out.add(node.get${cfg.pkField?cap_first}())) {
+                collectDescendants(node.get${cfg.pkField?cap_first}(), flat, out);
+            }
+        }
     }
 
     private List<${functionCamel}View> buildTree(List<${functionCamel}View> flat) {

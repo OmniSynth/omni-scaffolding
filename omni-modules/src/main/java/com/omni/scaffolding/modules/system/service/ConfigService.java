@@ -12,12 +12,10 @@ import com.omni.scaffolding.modules.system.dto.excel.ConfigExportRow;
 import com.omni.scaffolding.modules.system.entity.SysConfig;
 import com.omni.scaffolding.modules.system.mapper.SysConfigQueryMapper;
 import com.omni.scaffolding.modules.system.repository.SysConfigRepository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.util.List;
 
 /**
@@ -27,14 +25,11 @@ import java.util.List;
  * 写操作会按键或全量失效 {@link CacheNames#SYS_CONFIG} 缓存。
  */
 @Service
-@RequiredArgsConstructor
 public class ConfigService {
-
     /**
      * 导出最大行数，避免一次拉取过大。
      */
-    private static final long EXPORT_LIMIT = 10_000L;
-
+    private static final long EXPORT_LIMIT = 10000L;
     private final SysConfigRepository configRepository;
     private final SysConfigQueryMapper configQueryMapper;
 
@@ -79,9 +74,7 @@ public class ConfigService {
      */
     @Transactional(readOnly = true)
     public List<ConfigExportRow> export(String keyword) {
-        return configQueryMapper.listConfigs(keyword, EXPORT_LIMIT, 0).stream()
-                .map(this::toExportRow)
-                .toList();
+        return configQueryMapper.listConfigs(keyword, EXPORT_LIMIT, 0).stream().map(this::toExportRow).toList();
     }
 
     /**
@@ -136,8 +129,7 @@ public class ConfigService {
     @Transactional
     @CacheEvict(cacheNames = CacheNames.SYS_CONFIG, allEntries = true)
     public ConfigView update(Long configId, ConfigSaveRequest request) {
-        SysConfig config = configRepository.findByIdAndDeleted(configId, 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "系统参数不存在"));
+        SysConfig config = configRepository.findByIdAndDeleted(configId, 0).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "系统参数不存在"));
         String newKey = request.getConfigKey().trim();
         if (Boolean.TRUE.equals(config.getBuiltin()) && !config.getConfigKey().equals(newKey)) {
             throw new BusinessException(ErrorCode.FORBIDDEN, "内置参数键不可修改");
@@ -165,8 +157,7 @@ public class ConfigService {
     @Transactional
     @CacheEvict(cacheNames = CacheNames.SYS_CONFIG, key = "#result.configKey")
     public ConfigView changeStatus(Long configId, boolean status) {
-        SysConfig config = configRepository.findByIdAndDeleted(configId, 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "系统参数不存在"));
+        SysConfig config = configRepository.findByIdAndDeleted(configId, 0).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "系统参数不存在"));
         config.setStatus(status);
         configRepository.saveAndFlush(config);
         return detail(configId);
@@ -181,8 +172,7 @@ public class ConfigService {
     @Transactional
     @CacheEvict(cacheNames = CacheNames.SYS_CONFIG, key = "#result")
     public String remove(Long configId) {
-        SysConfig config = configRepository.findByIdAndDeleted(configId, 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "系统参数不存在"));
+        SysConfig config = configRepository.findByIdAndDeleted(configId, 0).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "系统参数不存在"));
         if (Boolean.TRUE.equals(config.getBuiltin())) {
             throw new BusinessException(ErrorCode.FORBIDDEN, "内置参数不可删除");
         }
@@ -245,5 +235,9 @@ public class ConfigService {
         }
         return value.trim();
     }
-}
 
+    public ConfigService(final SysConfigRepository configRepository, final SysConfigQueryMapper configQueryMapper) {
+        this.configRepository = configRepository;
+        this.configQueryMapper = configQueryMapper;
+    }
+}

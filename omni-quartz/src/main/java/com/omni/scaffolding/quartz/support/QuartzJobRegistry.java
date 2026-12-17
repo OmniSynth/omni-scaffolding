@@ -1,14 +1,11 @@
 package com.omni.scaffolding.quartz.support;
 
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.aop.support.AopUtils;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
 import org.springframework.util.ReflectionUtils;
 import org.springframework.util.StringUtils;
-
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -22,13 +19,10 @@ import java.util.Set;
  * <p>启动时仅收集带 {@link QuartzInvokable} 的公开方法，运行时按原有
  * {@code beanName.methodName} 标识查找并调用，从而避免从管理台访问任意 Spring Bean。
  */
-@Slf4j
 @Component
-@RequiredArgsConstructor
 public class QuartzJobRegistry implements SmartInitializingSingleton {
-
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(QuartzJobRegistry.class);
     private final ApplicationContext applicationContext;
-
     private volatile Map<String, RegisteredMethod> methods = Map.of();
 
     /**
@@ -42,9 +36,7 @@ public class QuartzJobRegistry implements SmartInitializingSingleton {
             if (beanType == null) {
                 continue;
             }
-            ReflectionUtils.doWithMethods(beanType,
-                    method -> register(discovered, beanName, method),
-                    method -> method.isAnnotationPresent(QuartzInvokable.class));
+            ReflectionUtils.doWithMethods(beanType, method -> register(discovered, beanName, method), method -> method.isAnnotationPresent(QuartzInvokable.class));
         }
         methods = Map.copyOf(discovered);
         log.info("Registered {} Quartz invokable method(s): {}", methods.size(), methods.keySet());
@@ -75,12 +67,10 @@ public class QuartzJobRegistry implements SmartInitializingSingleton {
         if (registered == null) {
             throw new IllegalArgumentException("调用目标未注册或未标记 @QuartzInvokable: " + target);
         }
-
         boolean hasParams = StringUtils.hasText(jobParams);
         if (hasParams && !registered.acceptsString()) {
             throw new IllegalArgumentException("方法签名不匹配（目标仅支持无参调用）: " + target);
         }
-
         Object bean = applicationContext.getBean(registered.beanName());
         Method invocable = AopUtils.selectInvocableMethod(registered.method(), bean.getClass());
         try {
@@ -108,10 +98,12 @@ public class QuartzJobRegistry implements SmartInitializingSingleton {
         return methods.keySet();
     }
 
+    /**
+     * 将 {@code @QuartzInvokable} 方法登记到白名单（无参或单 String 参）。
+     */
     private static void register(Map<String, RegisteredMethod> discovered, String beanName, Method method) {
         if (!Modifier.isPublic(method.getModifiers())) {
-            throw new IllegalStateException("@QuartzInvokable 方法必须是 public: "
-                    + beanName + "." + method.getName());
+            throw new IllegalStateException("@QuartzInvokable 方法必须是 public: " + beanName + "." + method.getName());
         }
         Class<?>[] parameterTypes = method.getParameterTypes();
         boolean acceptsString;
@@ -120,24 +112,29 @@ public class QuartzJobRegistry implements SmartInitializingSingleton {
         } else if (parameterTypes.length == 1 && parameterTypes[0] == String.class) {
             acceptsString = true;
         } else {
-            throw new IllegalStateException("@QuartzInvokable 方法仅支持无参或单 String 参数: "
-                    + beanName + "." + method.getName());
+            throw new IllegalStateException("@QuartzInvokable 方法仅支持无参或单 String 参数: " + beanName + "." + method.getName());
         }
-
         String target = beanName + "." + method.getName();
         JobInvokeUtils.validateTarget(target);
-        RegisteredMethod previous = discovered.putIfAbsent(
-                target, new RegisteredMethod(beanName, method, acceptsString));
+        RegisteredMethod previous = discovered.putIfAbsent(target, new RegisteredMethod(beanName, method, acceptsString));
         if (previous != null) {
             throw new IllegalStateException("Quartz 调用目标重复，请勿重载或重复声明: " + target);
         }
     }
 
+    /**
+     * 校验调用目标格式并 trim。
+     */
     private static String normalize(String invokeTarget) {
         JobInvokeUtils.validateTarget(invokeTarget);
         return invokeTarget.trim();
     }
 
+
     private record RegisteredMethod(String beanName, Method method, boolean acceptsString) {
+    }
+
+    public QuartzJobRegistry(final ApplicationContext applicationContext) {
+        this.applicationContext = applicationContext;
     }
 }

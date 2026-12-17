@@ -1,7 +1,6 @@
 package com.omni.scaffolding.modules.system.job;
 
 import com.omni.scaffolding.quartz.support.QuartzInvokable;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
@@ -12,9 +11,9 @@ import org.springframework.stereotype.Component;
  *   <li>有参：{@code sampleScheduledTasks.echo}，参数为字符串/JSON</li>
  * </ul>
  */
-@Slf4j
 @Component("sampleScheduledTasks")
 public class SampleScheduledTasks {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(SampleScheduledTasks.class);
 
     /**
      * 无参心跳，调用目标 {@code sampleScheduledTasks.ping}。

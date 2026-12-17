@@ -14,10 +14,8 @@ import com.omni.scaffolding.modules.system.support.TreeBuilder;
 import com.omni.scaffolding.security.SecurityUtils;
 import com.omni.scaffolding.security.datascope.DataScopeQuery;
 import com.omni.scaffolding.security.datascope.DataScopeType;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -30,9 +28,7 @@ import java.util.Set;
  * 根部门（id=1）不可删除；有子部门或下属用户时不可删除。
  */
 @Service
-@RequiredArgsConstructor
 public class DeptService {
-
     private final SysDeptRepository deptRepository;
     private final SysDeptQueryMapper deptQueryMapper;
     private final SysUserQueryMapper userQueryMapper;
@@ -129,8 +125,7 @@ public class DeptService {
      */
     @Transactional
     public DeptView update(Long deptId, DeptSaveRequest request) {
-        SysDept dept = deptRepository.findByIdAndDeleted(deptId, 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "部门不存在"));
+        SysDept dept = deptRepository.findByIdAndDeleted(deptId, 0).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "部门不存在"));
         if (deptId.equals(request.getParentId())) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "上级部门不能是自己");
         }
@@ -157,8 +152,7 @@ public class DeptService {
         if (deptId.equals(1L)) {
             throw new BusinessException(ErrorCode.FORBIDDEN, "不能删除根部门");
         }
-        SysDept dept = deptRepository.findByIdAndDeleted(deptId, 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "部门不存在"));
+        SysDept dept = deptRepository.findByIdAndDeleted(deptId, 0).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "部门不存在"));
         if (deptRepository.countByParentIdAndDeleted(deptId, 0) > 0) {
             throw new BusinessException(ErrorCode.CONFLICT, "请先删除子部门");
         }
@@ -176,8 +170,7 @@ public class DeptService {
         if (parentId == null || parentId == 0L) {
             return "0";
         }
-        SysDept parent = deptRepository.findByIdAndDeleted(parentId, 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "上级部门不存在"));
+        SysDept parent = deptRepository.findByIdAndDeleted(parentId, 0).orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "上级部门不存在"));
         return parent.getAncestors() + "," + parent.getId();
     }
 
@@ -185,9 +178,13 @@ public class DeptService {
      * 从读模型列表中取回刚写入的部门（含用户数等聚合字段）。
      */
     private DeptView findView(Long id) {
-        return deptQueryMapper.listAll().stream()
-                .filter(d -> d.getId().equals(id))
-                .findFirst()
-                .orElseThrow(() -> new BusinessException(ErrorCode.INTERNAL_ERROR, "部门读取失败"));
+        return deptQueryMapper.listAll().stream().filter(d -> d.getId().equals(id)).findFirst().orElseThrow(() -> new BusinessException(ErrorCode.INTERNAL_ERROR, "部门读取失败"));
+    }
+
+    public DeptService(final SysDeptRepository deptRepository, final SysDeptQueryMapper deptQueryMapper, final SysUserQueryMapper userQueryMapper, final DataScopeResolver dataScopeResolver) {
+        this.deptRepository = deptRepository;
+        this.deptQueryMapper = deptQueryMapper;
+        this.userQueryMapper = userQueryMapper;
+        this.dataScopeResolver = dataScopeResolver;
     }
 }

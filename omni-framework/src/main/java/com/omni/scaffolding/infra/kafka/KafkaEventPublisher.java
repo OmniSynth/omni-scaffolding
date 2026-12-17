@@ -4,13 +4,10 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.omni.scaffolding.common.api.ErrorCode;
 import com.omni.scaffolding.common.exception.BusinessException;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.support.SendResult;
 import org.springframework.stereotype.Component;
-
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -18,12 +15,10 @@ import java.util.concurrent.CompletableFuture;
  *
  * <p>统一用 String Key + JSON Value，业务侧传 POJO 即可。
  */
-@Slf4j
 @Component
-@RequiredArgsConstructor
 @ConditionalOnProperty(prefix = "omni.kafka", name = "enabled", havingValue = "true")
 public class KafkaEventPublisher {
-
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(KafkaEventPublisher.class);
     private final KafkaTemplate<String, String> kafkaTemplate;
     private final ObjectMapper objectMapper;
 
@@ -91,5 +86,10 @@ public class KafkaEventPublisher {
         } catch (JsonProcessingException ex) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "Kafka 消息序列化失败");
         }
+    }
+
+    public KafkaEventPublisher(final KafkaTemplate<String, String> kafkaTemplate, final ObjectMapper objectMapper) {
+        this.kafkaTemplate = kafkaTemplate;
+        this.objectMapper = objectMapper;
     }
 }

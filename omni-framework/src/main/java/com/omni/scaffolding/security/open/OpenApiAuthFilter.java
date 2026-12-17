@@ -11,8 +11,6 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import lombok.RequiredArgsConstructor;
-import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -20,7 +18,6 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
-
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,9 +29,7 @@ import java.util.List;
  * 校验委托 {@link OpenApiAccessGuard}；成功后写入 {@link OpenApiClientPrincipal}。
  */
 @Component
-@RequiredArgsConstructor
 public class OpenApiAuthFilter extends OncePerRequestFilter {
-
     private final ObjectProvider<OpenApiAccessGuard> openApiAccessGuard;
     private final ObjectMapper objectMapper;
 
@@ -61,25 +56,18 @@ public class OpenApiAuthFilter extends OncePerRequestFilter {
      * @param filterChain 过滤链
      */
     @Override
-    protected void doFilterInternal(@NotNull HttpServletRequest request, @NotNull HttpServletResponse response, @NotNull FilterChain filterChain)
-            throws ServletException, IOException {
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
         OpenApiAccessGuard guard = openApiAccessGuard.getIfAvailable();
         String path = pathWithinApplication(request);
         String apiKey = request.getHeader(OpenApiHeaders.API_KEY);
-        String clientIp = IpUtils.resolveClientIp(
-                request.getHeader("X-Forwarded-For"),
-                request.getHeader("X-Real-IP"),
-                request.getRemoteAddr());
+        String clientIp = IpUtils.resolveClientIp(request.getHeader("X-Forwarded-For"), request.getHeader("X-Real-IP"), request.getRemoteAddr());
         try {
-            OpenApiClientPrincipal principal = guard.authenticate(
-                    apiKey, clientIp, request.getMethod(), path);
-            List<SimpleGrantedAuthority> authorities = new ArrayList<>(
-                    principal.getAuthorities().stream().map(SimpleGrantedAuthority::new).toList());
+            OpenApiClientPrincipal principal = guard.authenticate(apiKey, clientIp, request.getMethod(), path);
+            List<SimpleGrantedAuthority> authorities = new ArrayList<>(principal.getAuthorities().stream().map(SimpleGrantedAuthority::new).toList());
             if (authorities.isEmpty()) {
                 authorities.add(new SimpleGrantedAuthority("OPEN_API"));
             }
-            UsernamePasswordAuthenticationToken authentication =
-                    new UsernamePasswordAuthenticationToken(principal, null, authorities);
+            UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(principal, null, authorities);
             SecurityContextHolder.getContext().setAuthentication(authentication);
             filterChain.doFilter(request, response);
         } catch (BusinessException ex) {
@@ -111,7 +99,11 @@ public class OpenApiAuthFilter extends OncePerRequestFilter {
         }
         response.setStatus(status);
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        objectMapper.writeValue(response.getOutputStream(),
-                ApiResponse.fail(code, message).withTraceId(TraceContext.getTraceId()));
+        objectMapper.writeValue(response.getOutputStream(), ApiResponse.fail(code, message).withTraceId(TraceContext.getTraceId()));
+    }
+
+    public OpenApiAuthFilter(final ObjectProvider<OpenApiAccessGuard> openApiAccessGuard, final ObjectMapper objectMapper) {
+        this.openApiAccessGuard = openApiAccessGuard;
+        this.objectMapper = objectMapper;
     }
 }

@@ -11,10 +11,8 @@ import com.omni.scaffolding.modules.open.entity.OpenApiEndpoint;
 import com.omni.scaffolding.modules.open.mapper.OpenApiClientQueryMapper;
 import com.omni.scaffolding.modules.open.mapper.OpenApiEndpointQueryMapper;
 import com.omni.scaffolding.modules.open.repository.OpenApiEndpointRepository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.util.List;
 import java.util.Locale;
 
@@ -24,9 +22,7 @@ import java.util.Locale;
  * <p>维护可供第三方调用的 method + path_pattern；删除前须无客户端绑定。
  */
 @Service
-@RequiredArgsConstructor
 public class OpenApiEndpointService {
-
     private final OpenApiEndpointRepository endpointRepository;
     private final OpenApiEndpointQueryMapper endpointQueryMapper;
     private final OpenApiClientQueryMapper clientQueryMapper;
@@ -105,8 +101,7 @@ public class OpenApiEndpointService {
      */
     @Transactional
     public OpenEndpointView update(Long id, OpenEndpointSaveRequest request) {
-        OpenApiEndpoint entity = endpointRepository.findByIdAndDeleted(id, 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "开放接口不存在"));
+        OpenApiEndpoint entity = endpointRepository.findByIdAndDeleted(id, 0).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "开放接口不存在"));
         String code = request.getCode().trim();
         if (endpointRepository.existsByCodeAndDeletedAndIdNot(code, 0, id)) {
             throw new BusinessException(ErrorCode.CONFLICT, "接口编码已存在");
@@ -123,8 +118,7 @@ public class OpenApiEndpointService {
      */
     @Transactional
     public void remove(Long id) {
-        OpenApiEndpoint entity = endpointRepository.findByIdAndDeleted(id, 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "开放接口不存在"));
+        OpenApiEndpoint entity = endpointRepository.findByIdAndDeleted(id, 0).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "开放接口不存在"));
         if (clientQueryMapper.countBindingsByEndpointId(id) > 0) {
             throw new BusinessException(ErrorCode.CONFLICT, "仍有客户端绑定该接口，无法删除");
         }
@@ -142,5 +136,11 @@ public class OpenApiEndpointService {
         entity.setPathPattern(request.getPathPattern().trim());
         entity.setRemark(request.getRemark());
         entity.setStatus(Boolean.TRUE.equals(request.getStatus()));
+    }
+
+    public OpenApiEndpointService(final OpenApiEndpointRepository endpointRepository, final OpenApiEndpointQueryMapper endpointQueryMapper, final OpenApiClientQueryMapper clientQueryMapper) {
+        this.endpointRepository = endpointRepository;
+        this.endpointQueryMapper = endpointQueryMapper;
+        this.clientQueryMapper = clientQueryMapper;
     }
 }

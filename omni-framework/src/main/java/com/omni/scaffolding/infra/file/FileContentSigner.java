@@ -3,10 +3,8 @@ package com.omni.scaffolding.infra.file;
 import com.omni.scaffolding.common.util.SignUtils;
 import com.omni.scaffolding.config.OmniFileProperties;
 import com.omni.scaffolding.config.OmniSecurityProperties;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
-
 import java.time.Instant;
 
 /**
@@ -20,10 +18,10 @@ import java.time.Instant;
  * <p>签名原文：{@code fileId + "\n" + expireEpochSeconds}。
  */
 @Component
-@RequiredArgsConstructor
 public class FileContentSigner {
-
+    /** 文件配置（签名密钥 / TTL）。 */
     private final OmniFileProperties fileProperties;
+    /** 安全配置（JWT secret 作为签名密钥回落）。 */
     private final OmniSecurityProperties securityProperties;
 
     /**
@@ -77,11 +75,32 @@ public class FileContentSigner {
         return "/api/system/files/" + fileId + "/content?expire=" + expireEpochSeconds + "&sign=" + sign;
     }
 
+    /**
+     * 解析 HMAC 密钥：优先 {@code omni.file.sign-secret}，否则回落 JWT secret。
+     *
+     * @return 非空密钥材料
+     */
     private String secret() {
         return fileProperties.resolveSignSecret(securityProperties.getJwt().getSecret());
     }
 
+    /**
+     * 组装签名原文。
+     *
+     * @param fileId             文件主键
+     * @param expireEpochSeconds 过期 Unix 秒
+     * @return {@code fileId + "\n" + expire}
+     */
     private static String payload(long fileId, long expireEpochSeconds) {
         return fileId + "\n" + expireEpochSeconds;
+    }
+
+    /**
+     * @param fileProperties     文件配置
+     * @param securityProperties 安全配置
+     */
+    public FileContentSigner(final OmniFileProperties fileProperties, final OmniSecurityProperties securityProperties) {
+        this.fileProperties = fileProperties;
+        this.securityProperties = securityProperties;
     }
 }

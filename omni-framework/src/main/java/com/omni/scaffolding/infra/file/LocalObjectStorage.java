@@ -8,9 +8,7 @@ import com.omni.scaffolding.common.file.StoreRequest;
 import com.omni.scaffolding.common.file.StoredObject;
 import com.omni.scaffolding.common.file.StoredObjectRef;
 import com.omni.scaffolding.config.OmniFileProperties;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -24,9 +22,8 @@ import java.nio.file.StandardCopyOption;
  * 对外不提供静态映射，内容统一经鉴权/签名接口输出。
  */
 @Component
-@RequiredArgsConstructor
 public class LocalObjectStorage implements ObjectStorage {
-
+    /** 含 {@code local.base-dir} 的文件配置。 */
     private final OmniFileProperties fileProperties;
 
     /**
@@ -94,9 +91,18 @@ public class LocalObjectStorage implements ObjectStorage {
     }
 
     /**
-     * 规范化后的本地根目录。
+     * 规范化后的本地根目录（绝对路径）。
+     *
+     * @return 根目录 Path
      */
     private Path rootDir() {
         return Path.of(fileProperties.getLocal().getBaseDir()).toAbsolutePath().normalize();
+    }
+
+    /**
+     * @param fileProperties 文件配置
+     */
+    public LocalObjectStorage(final OmniFileProperties fileProperties) {
+        this.fileProperties = fileProperties;
     }
 }

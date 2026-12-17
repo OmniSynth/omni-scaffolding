@@ -8,7 +8,6 @@ import com.omni.scaffolding.modules.system.dto.menu.MenuTreeNode;
 import com.omni.scaffolding.modules.system.service.MenuService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,7 +17,6 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
 import java.util.List;
 
 /**
@@ -29,9 +27,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/api/system/menus")
-@RequiredArgsConstructor
 public class MenuController {
-
     private final MenuService menuService;
 
     /**
@@ -40,7 +36,7 @@ public class MenuController {
      * @return 树形节点列表
      */
     @GetMapping("/tree")
-    @PreAuthorize("hasAnyAuthority('system:menu:query','system:role:add','system:role:edit')")
+    @PreAuthorize("hasAnyAuthority(\'system:menu:query\',\'system:role:add\',\'system:role:edit\')")
     @RateLimiter(name = "api")
     public ApiResponse<List<MenuTreeNode>> tree() {
         return ApiResponse.ok(menuService.tree());
@@ -53,7 +49,7 @@ public class MenuController {
      * @return 新建节点
      */
     @PostMapping
-    @PreAuthorize("hasAuthority('system:menu:add')")
+    @PreAuthorize("hasAuthority(\'system:menu:add\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "菜单管理", action = "新增")
@@ -69,7 +65,7 @@ public class MenuController {
      * @return 更新后节点
      */
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority('system:menu:edit')")
+    @PreAuthorize("hasAuthority(\'system:menu:edit\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "菜单管理", action = "修改")
@@ -84,12 +80,16 @@ public class MenuController {
      * @return 空成功响应
      */
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('system:menu:remove')")
+    @PreAuthorize("hasAuthority(\'system:menu:remove\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "菜单管理", action = "删除")
     public ApiResponse<Void> remove(@PathVariable Long id) {
         menuService.remove(id);
         return ApiResponse.ok();
+    }
+
+    public MenuController(final MenuService menuService) {
+        this.menuService = menuService;
     }
 }

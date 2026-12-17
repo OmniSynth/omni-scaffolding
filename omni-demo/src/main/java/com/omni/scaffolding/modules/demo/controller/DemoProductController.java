@@ -10,7 +10,6 @@ import com.omni.scaffolding.modules.demo.entity.DemoProduct;
 import com.omni.scaffolding.modules.demo.service.DemoProductService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -19,7 +18,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
 import java.util.List;
 
 /**
@@ -29,9 +27,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/api/demo/products")
-@RequiredArgsConstructor
 public class DemoProductController {
-
     private final DemoProductService productService;
 
     /**
@@ -41,7 +37,7 @@ public class DemoProductController {
      * @return 创建后的读模型
      */
     @PostMapping
-    @PreAuthorize("hasAuthority('demo:product:write')")
+    @PreAuthorize("hasAuthority(\'demo:product:write\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     public ApiResponse<ProductView> create(@Valid @RequestBody ProductCreateRequest request) {
@@ -55,7 +51,7 @@ public class DemoProductController {
      * @return 商品实体
      */
     @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('demo:product:read')")
+    @PreAuthorize("hasAuthority(\'demo:product:read\')")
     @RateLimiter(name = "api")
     public ApiResponse<DemoProduct> get(@PathVariable Long id) {
         return ApiResponse.ok(productService.getById(id));
@@ -74,15 +70,9 @@ public class DemoProductController {
      * @return 分页结果
      */
     @GetMapping
-    @PreAuthorize("hasAuthority('demo:product:read')")
+    @PreAuthorize("hasAuthority(\'demo:product:read\')")
     @RateLimiter(name = "api")
-    public ApiResponse<PageResult<ProductView>> search(@RequestParam(required = false) String category,
-                                                       @RequestParam(required = false) String keyword,
-                                                       @RequestParam(required = false) String status,
-                                                       @RequestParam(required = false) Long minPrice,
-                                                       @RequestParam(required = false) Long maxPrice,
-                                                       @RequestParam(required = false) Long page,
-                                                       @RequestParam(required = false) Long size) {
+    public ApiResponse<PageResult<ProductView>> search(@RequestParam(required = false) String category, @RequestParam(required = false) String keyword, @RequestParam(required = false) String status, @RequestParam(required = false) Long minPrice, @RequestParam(required = false) Long maxPrice, @RequestParam(required = false) Long page, @RequestParam(required = false) Long size) {
         return ApiResponse.ok(productService.search(category, keyword, status, minPrice, maxPrice, page, size));
     }
 
@@ -92,9 +82,13 @@ public class DemoProductController {
      * @return 各类目商品数与金额汇总
      */
     @GetMapping("/stats/by-category")
-    @PreAuthorize("hasAuthority('demo:product:read')")
+    @PreAuthorize("hasAuthority(\'demo:product:read\')")
     @RateLimiter(name = "api")
     public ApiResponse<List<CategoryStatsView>> categoryStats() {
         return ApiResponse.ok(productService.categoryStats());
+    }
+
+    public DemoProductController(final DemoProductService productService) {
+        this.productService = productService;
     }
 }

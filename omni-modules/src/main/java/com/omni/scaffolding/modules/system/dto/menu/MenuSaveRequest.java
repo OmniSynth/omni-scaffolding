@@ -3,72 +3,279 @@ package com.omni.scaffolding.modules.system.dto.menu;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import lombok.Data;
 
 /**
  * 创建 / 修改菜单请求体。
  */
-@Data
 public class MenuSaveRequest {
-
     /**
      * 父节点 ID；根传 0。
      */
     @NotNull(message = "上级菜单不能为空")
     private Long parentId;
-
     /**
      * 节点类型：DIR / MENU / BUTTON。
      */
     @NotBlank(message = "菜单类型不能为空")
     private String type;
-
     /**
      * 显示名称。
      */
     @NotBlank(message = "菜单名称不能为空")
     @Size(max = 64, message = "菜单名称长度不能超过 64")
     private String name;
-
     /**
      * 路由 path（BUTTON 可空）。
      */
     @Size(max = 128, message = "路由路径长度不能超过 128")
     private String path;
-
     /**
      * 前端组件路径（可选）。
      */
     @Size(max = 128, message = "组件路径长度不能超过 128")
     private String component;
-
     /**
      * 图标名（可选）。
      */
     @Size(max = 64, message = "图标长度不能超过 64")
     private String icon;
-
     /**
      * 权限码，如 system:user:add。
      */
     @Size(max = 128, message = "权限码长度不能超过 128")
     private String perms;
-
     /**
      * 同级排序。
      */
     @NotNull(message = "排序不能为空")
     private Integer sort;
-
     /**
      * 是否侧栏可见。
      */
     @NotNull(message = "可见状态不能为空")
     private Boolean visible;
-
     /**
      * 是否启用。
      */
     @NotNull(message = "状态不能为空")
     private Boolean status;
+
+    /** 无参构造，供反序列化使用。 */
+    public MenuSaveRequest() {
+    }
+
+    /**
+     * 父节点 ID；根传 0。
+     */
+    public Long getParentId() {
+        return this.parentId;
+    }
+
+    /**
+     * 节点类型：DIR / MENU / BUTTON。
+     */
+    public String getType() {
+        return this.type;
+    }
+
+    /**
+     * 显示名称。
+     */
+    public String getName() {
+        return this.name;
+    }
+
+    /**
+     * 路由 path（BUTTON 可空）。
+     */
+    public String getPath() {
+        return this.path;
+    }
+
+    /**
+     * 前端组件路径（可选）。
+     */
+    public String getComponent() {
+        return this.component;
+    }
+
+    /**
+     * 图标名（可选）。
+     */
+    public String getIcon() {
+        return this.icon;
+    }
+
+    /**
+     * 权限码，如 system:user:add。
+     */
+    public String getPerms() {
+        return this.perms;
+    }
+
+    /**
+     * 同级排序。
+     */
+    public Integer getSort() {
+        return this.sort;
+    }
+
+    /**
+     * 是否侧栏可见。
+     */
+    public Boolean getVisible() {
+        return this.visible;
+    }
+
+    /**
+     * 是否启用。
+     */
+    public Boolean getStatus() {
+        return this.status;
+    }
+
+    /**
+     * 父节点 ID；根传 0。
+     */
+    public void setParentId(final Long parentId) {
+        this.parentId = parentId;
+    }
+
+    /**
+     * 节点类型：DIR / MENU / BUTTON。
+     */
+    public void setType(final String type) {
+        this.type = type;
+    }
+
+    /**
+     * 显示名称。
+     */
+    public void setName(final String name) {
+        this.name = name;
+    }
+
+    /**
+     * 路由 path（BUTTON 可空）。
+     */
+    public void setPath(final String path) {
+        this.path = path;
+    }
+
+    /**
+     * 前端组件路径（可选）。
+     */
+    public void setComponent(final String component) {
+        this.component = component;
+    }
+
+    /**
+     * 图标名（可选）。
+     */
+    public void setIcon(final String icon) {
+        this.icon = icon;
+    }
+
+    /**
+     * 权限码，如 system:user:add。
+     */
+    public void setPerms(final String perms) {
+        this.perms = perms;
+    }
+
+    /**
+     * 同级排序。
+     */
+    public void setSort(final Integer sort) {
+        this.sort = sort;
+    }
+
+    /**
+     * 是否侧栏可见。
+     */
+    public void setVisible(final Boolean visible) {
+        this.visible = visible;
+    }
+
+    /**
+     * 是否启用。
+     */
+    public void setStatus(final Boolean status) {
+        this.status = status;
+    }
+
+    @java.lang.Override
+    public boolean equals(final java.lang.Object o) {
+        if (o == this) return true;
+        if (!(o instanceof MenuSaveRequest)) return false;
+        final MenuSaveRequest other = (MenuSaveRequest) o;
+        if (!other.canEqual((java.lang.Object) this)) return false;
+        final java.lang.Object this$parentId = this.getParentId();
+        final java.lang.Object other$parentId = other.getParentId();
+        if (this$parentId == null ? other$parentId != null : !this$parentId.equals(other$parentId)) return false;
+        final java.lang.Object this$sort = this.getSort();
+        final java.lang.Object other$sort = other.getSort();
+        if (this$sort == null ? other$sort != null : !this$sort.equals(other$sort)) return false;
+        final java.lang.Object this$visible = this.getVisible();
+        final java.lang.Object other$visible = other.getVisible();
+        if (this$visible == null ? other$visible != null : !this$visible.equals(other$visible)) return false;
+        final java.lang.Object this$status = this.getStatus();
+        final java.lang.Object other$status = other.getStatus();
+        if (this$status == null ? other$status != null : !this$status.equals(other$status)) return false;
+        final java.lang.Object this$type = this.getType();
+        final java.lang.Object other$type = other.getType();
+        if (this$type == null ? other$type != null : !this$type.equals(other$type)) return false;
+        final java.lang.Object this$name = this.getName();
+        final java.lang.Object other$name = other.getName();
+        if (this$name == null ? other$name != null : !this$name.equals(other$name)) return false;
+        final java.lang.Object this$path = this.getPath();
+        final java.lang.Object other$path = other.getPath();
+        if (this$path == null ? other$path != null : !this$path.equals(other$path)) return false;
+        final java.lang.Object this$component = this.getComponent();
+        final java.lang.Object other$component = other.getComponent();
+        if (this$component == null ? other$component != null : !this$component.equals(other$component)) return false;
+        final java.lang.Object this$icon = this.getIcon();
+        final java.lang.Object other$icon = other.getIcon();
+        if (this$icon == null ? other$icon != null : !this$icon.equals(other$icon)) return false;
+        final java.lang.Object this$perms = this.getPerms();
+        final java.lang.Object other$perms = other.getPerms();
+        if (this$perms == null ? other$perms != null : !this$perms.equals(other$perms)) return false;
+        return true;
+    }
+
+    protected boolean canEqual(final java.lang.Object other) {
+        return other instanceof MenuSaveRequest;
+    }
+
+    @java.lang.Override
+    public int hashCode() {
+        final int PRIME = 59;
+        int result = 1;
+        final java.lang.Object $parentId = this.getParentId();
+        result = result * PRIME + ($parentId == null ? 43 : $parentId.hashCode());
+        final java.lang.Object $sort = this.getSort();
+        result = result * PRIME + ($sort == null ? 43 : $sort.hashCode());
+        final java.lang.Object $visible = this.getVisible();
+        result = result * PRIME + ($visible == null ? 43 : $visible.hashCode());
+        final java.lang.Object $status = this.getStatus();
+        result = result * PRIME + ($status == null ? 43 : $status.hashCode());
+        final java.lang.Object $type = this.getType();
+        result = result * PRIME + ($type == null ? 43 : $type.hashCode());
+        final java.lang.Object $name = this.getName();
+        result = result * PRIME + ($name == null ? 43 : $name.hashCode());
+        final java.lang.Object $path = this.getPath();
+        result = result * PRIME + ($path == null ? 43 : $path.hashCode());
+        final java.lang.Object $component = this.getComponent();
+        result = result * PRIME + ($component == null ? 43 : $component.hashCode());
+        final java.lang.Object $icon = this.getIcon();
+        result = result * PRIME + ($icon == null ? 43 : $icon.hashCode());
+        final java.lang.Object $perms = this.getPerms();
+        result = result * PRIME + ($perms == null ? 43 : $perms.hashCode());
+        return result;
+    }
+
+    @java.lang.Override
+    public java.lang.String toString() {
+        return "MenuSaveRequest(parentId=" + this.getParentId() + ", type=" + this.getType() + ", name=" + this.getName() + ", path=" + this.getPath() + ", component=" + this.getComponent() + ", icon=" + this.getIcon() + ", perms=" + this.getPerms() + ", sort=" + this.getSort() + ", visible=" + this.getVisible() + ", status=" + this.getStatus() + ")";
+    }
 }

@@ -29,6 +29,11 @@ final class DictTextBeanPropertyWriter extends BeanPropertyWriter {
         this.resolver = resolver;
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>写出源字段字典值对应的展示文本（同响应内带缓存）。
+     */
     @Override
     public void serializeAsField(Object bean, JsonGenerator gen, SerializerProvider serializers) throws Exception {
         Object value = source.get(bean);
@@ -55,6 +60,7 @@ final class DictTextBeanPropertyWriter extends BeanPropertyWriter {
         }
     }
 
+    /** 取当前序列化响应级的字典标签缓存，避免同响应内重复查库。 */
     @SuppressWarnings("unchecked")
     private static Map<String, String> responseCache(SerializerProvider serializers) {
         Object existing = serializers.getAttribute(RESPONSE_CACHE_KEY);

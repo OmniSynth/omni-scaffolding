@@ -8,7 +8,6 @@ import com.omni.scaffolding.modules.system.dto.log.SlowSqlLogView;
 import com.omni.scaffolding.modules.system.service.SlowSqlLogService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import jakarta.validation.constraints.NotEmpty;
-import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -18,7 +17,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
 import java.util.List;
 
 /**
@@ -29,9 +27,7 @@ import java.util.List;
 @Validated
 @RestController
 @RequestMapping("/api/system/slow-sql-logs")
-@RequiredArgsConstructor
 public class SlowSqlLogController {
-
     private final SlowSqlLogService slowSqlLogService;
 
     /**
@@ -45,13 +41,9 @@ public class SlowSqlLogController {
      * @return 分页结果
      */
     @GetMapping
-    @PreAuthorize("hasAuthority('system:slowSql:query')")
+    @PreAuthorize("hasAuthority(\'system:slowSql:query\')")
     @RateLimiter(name = "api")
-    public ApiResponse<PageResult<SlowSqlLogView>> search(@RequestParam(required = false) String keyword,
-                                                          @RequestParam(required = false) Long minCostMs,
-                                                          @RequestParam(required = false) String datasource,
-                                                          @RequestParam(required = false) Long page,
-                                                          @RequestParam(required = false) Long size) {
+    public ApiResponse<PageResult<SlowSqlLogView>> search(@RequestParam(required = false) String keyword, @RequestParam(required = false) Long minCostMs, @RequestParam(required = false) String datasource, @RequestParam(required = false) Long page, @RequestParam(required = false) Long size) {
         return ApiResponse.ok(slowSqlLogService.search(keyword, minCostMs, datasource, page, size));
     }
 
@@ -62,7 +54,7 @@ public class SlowSqlLogController {
      * @return 读模型
      */
     @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('system:slowSql:query')")
+    @PreAuthorize("hasAuthority(\'system:slowSql:query\')")
     @RateLimiter(name = "api")
     public ApiResponse<SlowSqlLogView> detail(@PathVariable Long id) {
         return ApiResponse.ok(slowSqlLogService.detail(id));
@@ -75,7 +67,7 @@ public class SlowSqlLogController {
      * @return 空成功响应
      */
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('system:slowSql:remove')")
+    @PreAuthorize("hasAuthority(\'system:slowSql:remove\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "慢SQL日志", action = "删除")
@@ -91,12 +83,16 @@ public class SlowSqlLogController {
      * @return 空成功响应
      */
     @DeleteMapping
-    @PreAuthorize("hasAuthority('system:slowSql:remove')")
+    @PreAuthorize("hasAuthority(\'system:slowSql:remove\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "慢SQL日志", action = "批量删除")
     public ApiResponse<Void> removeBatch(@RequestBody @NotEmpty List<Long> ids) {
         slowSqlLogService.removeBatch(ids);
         return ApiResponse.ok();
+    }
+
+    public SlowSqlLogController(final SlowSqlLogService slowSqlLogService) {
+        this.slowSqlLogService = slowSqlLogService;
     }
 }

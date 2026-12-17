@@ -9,7 +9,7 @@
 
 ## 0. 一句话心智模型
 
-单体多模块 Spring Boot：**写用 JPA（主库）· 复杂读用 MyBatis（从库）· Schema 由 JPA `ddl-auto=update` 维护 · Redis 统一 `RedisService` · API 统一 `ApiResponse` · 权限码进菜单表 · 前端 Vue3 跟后端权限同名。**
+单体多模块 Spring Boot：**写用 JPA（主库）· 复杂读用 MyBatis（从库）· Schema：开发 `ddl-auto=update`，生产 `ddl-auto=validate`（DDL 走 `sql/` 审阅脚本）· Redis 统一 `RedisService` · API 统一 `ApiResponse` · 权限码进菜单表 · 前端 Vue3 跟后端权限同名。**
 
 禁止把本仓库当成微服务拆分；禁止引入与现有栈冲突的新持久化/安全框架。
 
@@ -50,15 +50,16 @@ omni-admin → omni-modules / omni-demo / omni-quartz → omni-framework → omn
 
 ### A. 数据库 / Schema（必须）
 
-1. 新增或修改 JPA Entity（继承 `BaseAuditableEntity`）；重启后由 `ddl-auto=update` 建表/补列
-2. **仅 MyBatis 使用的关联表**也要有轻量 `@Entity`（如 `SysUserRole`），否则 update 建不出表
-3. 表字段惯例：
-   - 主键 `id` BIGINT（业务侧用 `IdGenerator.nextId()`，不用 DB 自增）
-   - `created_at` / `updated_at` / `version`（对齐 `BaseAuditableEntity`）
-   - 逻辑删除 `deleted` TINYINT：`0` 正常 / `1` 删除
-4. 菜单 + 按钮权限：优先在管理端「菜单管理」录入；若需空库默认数据，追加到 [`omni-admin/.../db/seed.sql`](omni-admin/src/main/resources/db/seed.sql)（仅空库执行一次）并为 ADMIN 写 `sys_role_menu`
-5. 权限码格式：`{域}:{资源}:{动作}`，如 `system:post:query|add|edit|remove|export`
-6. `update` **不会**可靠删列/改类型；破坏性变更需手工 SQL
+1. 新增或修改 JPA Entity（继承 `BaseAuditableEntity`）
+2. **开发**：重启后可由 `ddl-auto=update` 建表/补列；**生产**：`ddl-auto=validate`，须先把等价 DDL 写入 [`sql/`](sql/)（或运维变更流程）再发布
+3. **仅 MyBatis 使用的关联表**也要有轻量 `@Entity`（如 `SysUserRole`），否则开发 update 建不出表、生产 validate 也会缺表
+4. 表字段惯例：
+ - 主键 `id` BIGINT（业务侧用 `IdGenerator.nextId()`，不用 DB 自增）
+ - `created_at` / `updated_at` / `version`（对齐 `BaseAuditableEntity`）
+ - 逻辑删除 `deleted` TINYINT：`0` 正常 / `1` 删除
+5. 菜单 + 按钮权限：优先在管理端「菜单管理」录入；若需空库默认数据，追加到 [`omni-admin/.../db/seed.sql`](omni-admin/src/main/resources/db/seed.sql)（仅空库执行一次）并为 ADMIN 写 `sys_role_menu`
+6. 权限码格式：`{域}:{资源}:{动作}`，如 `system:post:query|add|edit|remove|export`
+7. `update` **不会**可靠删列/改类型；生产禁止依赖 update；破坏性变更必须走审阅 SQL
 
 ### B. 后端（`omni-modules`）
 
@@ -125,7 +126,7 @@ DTO **按聚合分子包**（已有：`dto.user` / `dto.role` / `dto.post` / `dt
 
 - 禁止用 JPA Entity 直接当复杂列表 DTO 返回（用 `*View`）
 - 禁止在 MyBatis 里更新审计字段替代 JPA 写主路径（除非明确是日志类物理删除）
-- 禁止重新引入 Flyway/Liquibase 作为 Schema 主路径；业务表以 Entity + `ddl-auto=update` 为准
+- 禁止把生产 `ddl-auto` 设回 `update`；生产以 Entity 对齐 + `validate` + `sql/` 审阅脚本为准（不强制引入 Flyway/Liquibase，若团队自选迁移工具须与 validate 一致）
 - 单库开发：**不要**注册与 master 同址的 slave（会双池拖慢启动）；`strict=false` 时缺省回落 master
 
 ---
@@ -140,8 +141,13 @@ DTO **按聚合分子包**（已有：`dto.user` / `dto.role` / `dto.post` / `dt
  */
 @RestController
 @RequestMapping("/api/system/posts")
-@RequiredArgsConstructor
 public class PostController {
+
+    private final PostService postService;
+
+    public PostController(PostService postService) {
+        this.postService = postService;
+    }
 
     /**
      * 岗位分页列表。
@@ -180,7 +186,7 @@ public class PostController {
 
 ## 5. Service / 异常 / ID
 
-- `@Service` + `@RequiredArgsConstructor`；写方法 `@Transactional`；只读 `@Transactional(readOnly = true)`
+- `@Service` + 显式构造器注入；写方法 `@Transactional`；只读 `@Transactional(readOnly = true)`；**勿**使用 Lombok
 - 业务错误：`throw new BusinessException(ErrorCode.NOT_FOUND, "岗位不存在")`  
   常用：`BAD_REQUEST` / `UNAUTHORIZED` / `FORBIDDEN` / `NOT_FOUND` / `CONFLICT` / `INTERNAL_ERROR`
 - 主键：`IdGenerator.nextId()`，创建时 `entity.setId(...)` 再 `saveAndFlush`
@@ -196,7 +202,7 @@ public class PostController {
 **Entity**
 
 - `@Entity` `@Table(name = "sys_xxx")`，继承 `BaseAuditableEntity`
-- `@Getter @Setter`（Lombok）；字段注释说明业务含义
+- 显式 getter/setter（**勿** Lombok）；字段注释说明业务含义
 - 表名/列名：小写蛇形；Java 驼峰
 
 **Repository**
@@ -263,7 +269,7 @@ boolean existsByCodeAndDeleted(String code, Integer deleted);
 |----|----------|
 | `save` 后立刻插关联表 | `saveAndFlush` |
 | 所有 `*QueryMapper` 方法都切从库 | 写方法留主库；读方法才切 slave |
-| 关联表无 Entity，空库缺表 | 为 `sys_user_role` 等补轻量 `@Entity`，靠 ddl-auto 建表 |
+| 关联表无 Entity，空库缺表 | 为 `sys_user_role` 等补轻量 `@Entity`；开发靠 update，生产靠 sql/ + validate |
 | 只改表结构忘菜单 | 菜单管理 UI 录入，或追加 `db/seed.sql`（仅空库生效） |
 | DTO 平铺在 `dto` 根包 | 按聚合分子包 |
 | framework 依赖 modules | 禁止；SPI 放 common，实现放 framework |
@@ -285,7 +291,7 @@ boolean existsByCodeAndDeleted(String code, Integer deleted);
 开始任务前可用自检：
 
 ```text
-[ ] Entity（含关联表）+ ddl-auto 可建表
+[ ] Entity（含关联表）；开发 update 可建表；生产 sql/ + validate
 [ ] Entity + Repository + QueryMapper/XML
 [ ] DTO 分包 + Service（saveAndFlush）+ Controller（权限/限流/防重/OperLog）
 [ ] 菜单权限 + ADMIN 授权（UI 或 seed.sql）

@@ -21,6 +21,11 @@ public class DictTextBeanSerializerModifier extends BeanSerializerModifier {
         this.resolver = resolver;
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>为带 {@link DictText} 的属性追加 {@code xxxText} 虚拟写出器。
+     */
     @Override
     public List<BeanPropertyWriter> changeProperties(SerializationConfig config,
                                                      BeanDescription beanDesc,

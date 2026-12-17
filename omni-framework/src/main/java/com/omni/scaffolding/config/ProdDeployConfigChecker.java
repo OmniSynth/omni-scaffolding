@@ -112,7 +112,8 @@ public final class ProdDeployConfigChecker {
         } else {
             int bytes = jwt.getBytes(StandardCharsets.UTF_8).length;
             if (bytes < 32) {
-                items.add(fail("OMNI_JWT_SECRET", "至少 32 字节，当前=" + jwt + "--" + bytes + "；生成：openssl rand -base64 32"));
+                // 禁止把密钥原文打进日志/报告
+                items.add(fail("OMNI_JWT_SECRET", "至少 32 字节，当前长度=" + bytes + "；生成：openssl rand -base64 32"));
             } else {
                 items.add(ok("OMNI_JWT_SECRET", "长度=" + bytes + " 字节"));
             }
@@ -159,6 +160,12 @@ public final class ProdDeployConfigChecker {
         return items;
     }
 
+    /**
+     * 将检查项格式化为运维可读的 [OK]/[FAIL] 清单文本。
+     *
+     * @param items 检查结果
+     * @return 多行报告
+     */
     public static String formatReport(List<CheckItem> items) {
         long failCount = items.stream().filter(i -> !i.ok()).count();
         StringBuilder sb = new StringBuilder();
@@ -181,6 +188,7 @@ public final class ProdDeployConfigChecker {
         return sb.toString();
     }
 
+    /** 逗号分隔的 active profiles 中是否包含 {@code prod}。 */
     private static boolean containsProd(String active) {
         if (!StringUtils.hasText(active)) {
             return false;
@@ -193,6 +201,7 @@ public final class ProdDeployConfigChecker {
         return false;
     }
 
+    /** 按候选键依次取首个非空配置；纯大写键还会回落环境变量。 */
     private static String first(Environment environment, String... keys) {
         if (environment == null) {
             return null;
@@ -215,10 +224,12 @@ public final class ProdDeployConfigChecker {
         return null;
     }
 
+    /** 构造通过项。 */
     private static CheckItem ok(String name, String detail) {
         return new CheckItem(name, true, detail);
     }
 
+    /** 构造失败项。 */
     private static CheckItem fail(String name, String detail) {
         return new CheckItem(name, false, detail);
     }

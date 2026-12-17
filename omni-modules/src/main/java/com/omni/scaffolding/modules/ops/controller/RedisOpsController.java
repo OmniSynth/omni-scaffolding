@@ -12,7 +12,6 @@ import com.omni.scaffolding.modules.ops.dto.RedisSetStringRequest;
 import com.omni.scaffolding.modules.ops.service.RedisOpsService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -23,7 +22,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
 import java.util.List;
 import java.util.Map;
 
@@ -34,10 +32,8 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/api/ops/redis")
-@RequiredArgsConstructor
 @Profile("!test")
 public class RedisOpsController {
-
     private final RedisOpsService redisOpsService;
 
     /**
@@ -46,7 +42,7 @@ public class RedisOpsController {
      * @return 版本、内存、连接数等
      */
     @GetMapping("/info")
-    @PreAuthorize("hasAuthority('ops:redis:query')")
+    @PreAuthorize("hasAuthority(\'ops:redis:query\')")
     @RateLimiter(name = "api")
     public ApiResponse<RedisInfoView> info() {
         return ApiResponse.ok(redisOpsService.info());
@@ -60,10 +56,9 @@ public class RedisOpsController {
      * @return Key 列表
      */
     @GetMapping("/keys")
-    @PreAuthorize("hasAuthority('ops:redis:query')")
+    @PreAuthorize("hasAuthority(\'ops:redis:query\')")
     @RateLimiter(name = "api")
-    public ApiResponse<List<RedisKeyView>> keys(@RequestParam(required = false) String pattern,
-                                                @RequestParam(required = false) Integer limit) {
+    public ApiResponse<List<RedisKeyView>> keys(@RequestParam(required = false) String pattern, @RequestParam(required = false) Integer limit) {
         return ApiResponse.ok(redisOpsService.scanKeys(pattern, limit));
     }
 
@@ -74,7 +69,7 @@ public class RedisOpsController {
      * @return 类型、TTL、值（大 value 截断）
      */
     @GetMapping("/key")
-    @PreAuthorize("hasAuthority('ops:redis:query')")
+    @PreAuthorize("hasAuthority(\'ops:redis:query\')")
     @RateLimiter(name = "api")
     public ApiResponse<RedisKeyDetailView> detail(@RequestParam String key) {
         return ApiResponse.ok(redisOpsService.detail(key));
@@ -87,7 +82,7 @@ public class RedisOpsController {
      * @return 更新后的 Key 详情
      */
     @PostMapping("/string")
-    @PreAuthorize("hasAuthority('ops:redis:edit')")
+    @PreAuthorize("hasAuthority(\'ops:redis:edit\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "Redis运维", action = "写入String")
@@ -102,7 +97,7 @@ public class RedisOpsController {
      * @return Key 摘要
      */
     @PutMapping("/expire")
-    @PreAuthorize("hasAuthority('ops:redis:edit')")
+    @PreAuthorize("hasAuthority(\'ops:redis:edit\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "Redis运维", action = "设置TTL")
@@ -117,11 +112,15 @@ public class RedisOpsController {
      * @return 实际删除数量
      */
     @DeleteMapping("/keys")
-    @PreAuthorize("hasAuthority('ops:redis:remove')")
+    @PreAuthorize("hasAuthority(\'ops:redis:remove\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "Redis运维", action = "删除Key")
     public ApiResponse<Map<String, Long>> deleteKeys(@Valid @RequestBody RedisDeleteKeysRequest request) {
         return ApiResponse.ok(Map.of("deleted", redisOpsService.deleteKeys(request.getKeys())));
+    }
+
+    public RedisOpsController(final RedisOpsService redisOpsService) {
+        this.redisOpsService = redisOpsService;
     }
 }

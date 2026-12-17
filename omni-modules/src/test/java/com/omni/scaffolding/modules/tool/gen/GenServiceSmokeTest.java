@@ -140,6 +140,8 @@ class GenServiceSmokeTest {
                 .orElseThrow();
         assertTrue(serviceJava.contains("buildTree"));
         assertTrue(serviceJava.contains("listAll"));
+        assertTrue(serviceJava.contains("isDescendantOf"));
+        assertTrue(serviceJava.contains("父节点不能是自己的下级"));
         String vue = byPath.entrySet().stream()
                 .filter(e -> e.getKey().endsWith("index.vue"))
                 .map(Map.Entry::getValue)
@@ -181,6 +183,13 @@ class GenServiceSmokeTest {
                 .orElseThrow();
         assertTrue(serviceJava.contains("saveAndFlush"));
         assertTrue(serviceJava.contains("replaceChildren"));
+        assertTrue(serviceJava.contains("child.setId(IdGenerator.nextId())"));
+        String repository = byPath.entrySet().stream()
+                .filter(e -> e.getKey().endsWith("SysNoticeItemRepository.java"))
+                .map(Map.Entry::getValue)
+                .findFirst()
+                .orElseThrow();
+        assertTrue(repository.contains("JpaRepository<SysNoticeItem, Long>"));
         String controller = byPath.entrySet().stream()
                 .filter(e -> e.getKey().endsWith("NoticeController.java"))
                 .map(Map.Entry::getValue)
@@ -194,6 +203,41 @@ class GenServiceSmokeTest {
                 .orElseThrow();
         assertTrue(apiTs.contains("children"));
         assertTrue(apiTs.contains("listNoticeChildren"));
+    }
+
+    @Test
+    void masterPreviewUsesSubPkFieldName() {
+        GenService service = new GenService(mock(MysqlOpsService.class), new GenTemplateEngine(),
+                mock(GenEntityIntrospector.class));
+        GenTableConfig cfg = sampleConfig();
+        cfg.setTplType("master");
+        cfg.setSubTableName("sys_notice_item");
+        cfg.setSubBusinessName("noticeItem");
+        cfg.setSubClassName("SysNoticeItem");
+        cfg.setSubFunctionName("通知明细");
+        cfg.setSubFkField("noticeId");
+        cfg.setSubFkColumn("notice_id");
+        cfg.setSubColumns(List.of(
+                col("item_id", "bigint", "主键", "itemId", "Long", true, false, false, true, false, false, "NONE", false, false),
+                col("notice_id", "bigint", "通知ID", "noticeId", "Long", false, false, false, true, false, false, "NONE", false, false),
+                col("content", "varchar(256)", "内容", "content", "String", false, false, false, true, true, true, "NONE", false, false)
+        ));
+
+        Map<String, String> byPath = service.preview(cfg).stream()
+                .collect(Collectors.toMap(GenFileView::getPath, GenFileView::getContent, (a, b) -> a));
+        String serviceJava = byPath.entrySet().stream()
+                .filter(e -> e.getKey().endsWith("NoticeService.java"))
+                .map(Map.Entry::getValue)
+                .findFirst()
+                .orElseThrow();
+        assertTrue(serviceJava.contains("child.setItemId(IdGenerator.nextId())"));
+        assertFalse(serviceJava.contains("child.setId("));
+        String repository = byPath.entrySet().stream()
+                .filter(e -> e.getKey().endsWith("SysNoticeItemRepository.java"))
+                .map(Map.Entry::getValue)
+                .findFirst()
+                .orElseThrow();
+        assertTrue(repository.contains("JpaRepository<SysNoticeItem, Long>"));
     }
 
     private static GenTableConfig sampleConfig() {

@@ -6,8 +6,6 @@ import com.omni.scaffolding.common.security.IpWhitelist;
 import com.omni.scaffolding.common.util.IpUtils;
 import com.omni.scaffolding.modules.system.service.IpWhitelistService;
 import jakarta.servlet.http.HttpServletRequest;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
@@ -16,7 +14,6 @@ import org.springframework.core.annotation.AnnotationUtils;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
-
 import java.lang.reflect.Method;
 
 /**
@@ -25,12 +22,10 @@ import java.lang.reflect.Method;
  * <p>拦截标注了 {@link IpWhitelist} 的 Controller 类或方法：
  * 方法注解优先于类注解；不在白名单则拒绝；放行后记录今日访问次数。
  */
-@Slf4j
 @Aspect
 @Component
-@RequiredArgsConstructor
 public class IpWhitelistAspect {
-
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(IpWhitelistAspect.class);
     private final IpWhitelistService ipWhitelistService;
 
     /**
@@ -40,28 +35,21 @@ public class IpWhitelistAspect {
      * @return 原方法返回值
      * @throws Throwable 业务拒绝或原方法异常
      */
-    @Around("@within(com.omni.scaffolding.common.security.IpWhitelist) || "
-            + "@annotation(com.omni.scaffolding.common.security.IpWhitelist)")
+    @Around("@within(com.omni.scaffolding.common.security.IpWhitelist) || " + "@annotation(com.omni.scaffolding.common.security.IpWhitelist)")
     public Object around(ProceedingJoinPoint pjp) throws Throwable {
         IpWhitelist ann = resolveAnnotation(pjp);
         if (ann == null) {
             return pjp.proceed();
         }
-
         HttpServletRequest request = currentRequest();
         if (request == null) {
             throw new BusinessException(ErrorCode.FORBIDDEN, "IP 不在白名单内");
         }
-        String clientIp = IpUtils.resolveClientIp(
-                request.getHeader("X-Forwarded-For"),
-                request.getHeader("X-Real-IP"),
-                request.getRemoteAddr());
-
+        String clientIp = IpUtils.resolveClientIp(request.getHeader("X-Forwarded-For"), request.getHeader("X-Real-IP"), request.getRemoteAddr());
         if (!ipWhitelistService.isAllowed(clientIp, ann.value())) {
             log.warn("IP whitelist denied: ip={}, uri={}", clientIp, request.getRequestURI());
             throw new BusinessException(ErrorCode.FORBIDDEN, "IP 不在白名单内");
         }
-
         long todayCount = ipWhitelistService.recordVisit(clientIp);
         log.debug("IP whitelist allowed: ip={}, todayCount={}, uri={}", clientIp, todayCount, request.getRequestURI());
         return pjp.proceed();
@@ -91,5 +79,9 @@ public class IpWhitelistAspect {
     private static HttpServletRequest currentRequest() {
         ServletRequestAttributes attrs = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
         return attrs == null ? null : attrs.getRequest();
+    }
+
+    public IpWhitelistAspect(final IpWhitelistService ipWhitelistService) {
+        this.ipWhitelistService = ipWhitelistService;
     }
 }

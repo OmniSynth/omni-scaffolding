@@ -6,11 +6,8 @@ import com.omni.scaffolding.common.api.ErrorCode;
 import com.omni.scaffolding.common.cache.RedisKeys;
 import com.omni.scaffolding.common.exception.BusinessException;
 import com.omni.scaffolding.infra.redis.RedisService;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -24,11 +21,9 @@ import java.util.concurrent.TimeUnit;
  *
  * <p>Redis Key 定义见 {@link RedisKeys}（online*）。
  */
-@Slf4j
 @Service
-@RequiredArgsConstructor
 public class OnlineSessionService {
-
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(OnlineSessionService.class);
     private final RedisService redisService;
     private final ObjectMapper objectMapper;
 
@@ -43,13 +38,7 @@ public class OnlineSessionService {
      * @param userAgent 客户端 User-Agent
      * @param expireAt  令牌过期时间
      */
-    public void register(String jti,
-                         Long userId,
-                         String username,
-                         Long deptId,
-                         String ip,
-                         String userAgent,
-                         Instant expireAt) {
+    public void register(String jti, Long userId, String username, Long deptId, String ip, String userAgent, Instant expireAt) {
         if (!StringUtils.hasText(jti) || userId == null || expireAt == null) {
             return;
         }
@@ -66,7 +55,6 @@ public class OnlineSessionService {
         session.setUserAgent(truncate(userAgent, 512));
         session.setLoginTime(Instant.now().toEpochMilli());
         session.setExpireAt(expireAt.toEpochMilli());
-
         String json = toJson(session);
         Duration ttl = Duration.ofMillis(ttlMs);
         redisService.set(RedisKeys.onlineSession(jti), json, ttl);
@@ -264,6 +252,7 @@ public class OnlineSessionService {
         return ttl == null || ttl < 0 ? 0L : ttl;
     }
 
+    /** 会话对象序列化为 JSON；失败抛业务异常。 */
     private String toJson(OnlineSession session) {
         try {
             return objectMapper.writeValueAsString(session);
@@ -272,6 +261,7 @@ public class OnlineSessionService {
         }
     }
 
+    /** 从 JSON 还原会话；空白或解析失败返回 null。 */
     private OnlineSession fromJson(String json) {
         if (!StringUtils.hasText(json)) {
             return null;
@@ -284,10 +274,16 @@ public class OnlineSessionService {
         }
     }
 
+    /** 截断字符串至最大长度；{@code null} 原样返回。 */
     private static String truncate(String value, int max) {
         if (value == null) {
             return null;
         }
         return value.length() <= max ? value : value.substring(0, max);
+    }
+
+    public OnlineSessionService(final RedisService redisService, final ObjectMapper objectMapper) {
+        this.redisService = redisService;
+        this.objectMapper = objectMapper;
     }
 }

@@ -15,6 +15,6 @@
           AND deleted = 0
 </#if>
 </#list>
-        ORDER BY id
+        ORDER BY ${subPkColumn}
     </select>
 </mapper>

@@ -13,7 +13,6 @@ import com.omni.scaffolding.modules.system.dto.job.JobView;
 import com.omni.scaffolding.modules.system.service.JobService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -32,9 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/system/jobs")
-@RequiredArgsConstructor
 public class JobController {
-
     private final JobService jobService;
 
     /**
@@ -47,12 +44,9 @@ public class JobController {
      * @return 分页结果
      */
     @GetMapping
-    @PreAuthorize("hasAuthority('system:job:query')")
+    @PreAuthorize("hasAuthority(\'system:job:query\')")
     @RateLimiter(name = "api")
-    public ApiResponse<PageResult<JobView>> list(@RequestParam(required = false) String keyword,
-                                                 @RequestParam(required = false) Boolean status,
-                                                 @RequestParam(required = false) Long page,
-                                                 @RequestParam(required = false) Long size) {
+    public ApiResponse<PageResult<JobView>> list(@RequestParam(required = false) String keyword, @RequestParam(required = false) Boolean status, @RequestParam(required = false) Long page, @RequestParam(required = false) Long size) {
         return ApiResponse.ok(jobService.list(keyword, status, page, size));
     }
 
@@ -63,7 +57,7 @@ public class JobController {
      * @return 校验结果
      */
     @PostMapping("/cron/validate")
-    @PreAuthorize("hasAuthority('system:job:query')")
+    @PreAuthorize("hasAuthority(\'system:job:query\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     public ApiResponse<CronValidateView> validateCron(@Valid @RequestBody CronValidateRequest request) {
@@ -77,7 +71,7 @@ public class JobController {
      * @return 读模型
      */
     @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('system:job:query')")
+    @PreAuthorize("hasAuthority(\'system:job:query\')")
     @RateLimiter(name = "api")
     public ApiResponse<JobView> detail(@PathVariable Long id) {
         return ApiResponse.ok(jobService.detail(id));
@@ -90,7 +84,7 @@ public class JobController {
      * @return 新建任务读模型
      */
     @PostMapping
-    @PreAuthorize("hasAuthority('system:job:add')")
+    @PreAuthorize("hasAuthority(\'system:job:add\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "定时任务", action = "新增")
@@ -106,7 +100,7 @@ public class JobController {
      * @return 更新后的读模型
      */
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority('system:job:edit')")
+    @PreAuthorize("hasAuthority(\'system:job:edit\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "定时任务", action = "修改")
@@ -122,7 +116,7 @@ public class JobController {
      * @return 更新后的读模型
      */
     @PutMapping("/{id}/status")
-    @PreAuthorize("hasAuthority('system:job:edit')")
+    @PreAuthorize("hasAuthority(\'system:job:edit\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "定时任务", action = "变更状态")
@@ -137,7 +131,7 @@ public class JobController {
      * @return 空成功响应
      */
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('system:job:remove')")
+    @PreAuthorize("hasAuthority(\'system:job:remove\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "定时任务", action = "删除")
@@ -153,7 +147,7 @@ public class JobController {
      * @return 空成功响应
      */
     @PostMapping("/{id}/run")
-    @PreAuthorize("hasAuthority('system:job:run')")
+    @PreAuthorize("hasAuthority(\'system:job:run\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "定时任务", action = "立即执行")
@@ -171,11 +165,9 @@ public class JobController {
      * @return 分页结果
      */
     @GetMapping("/{id}/logs")
-    @PreAuthorize("hasAuthority('system:job:query')")
+    @PreAuthorize("hasAuthority(\'system:job:query\')")
     @RateLimiter(name = "api")
-    public ApiResponse<PageResult<JobLogView>> logs(@PathVariable Long id,
-                                                    @RequestParam(required = false) Long page,
-                                                    @RequestParam(required = false) Long size) {
+    public ApiResponse<PageResult<JobLogView>> logs(@PathVariable Long id, @RequestParam(required = false) Long page, @RequestParam(required = false) Long size) {
         return ApiResponse.ok(jobService.listLogs(id, page, size));
     }
 
@@ -186,12 +178,16 @@ public class JobController {
      * @return 空成功响应
      */
     @DeleteMapping("/{id}/logs")
-    @PreAuthorize("hasAuthority('system:job:remove')")
+    @PreAuthorize("hasAuthority(\'system:job:remove\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "定时任务", action = "清空日志")
     public ApiResponse<Void> clearLogs(@PathVariable Long id) {
         jobService.clearLogs(id);
         return ApiResponse.ok();
+    }
+
+    public JobController(final JobService jobService) {
+        this.jobService = jobService;
     }
 }

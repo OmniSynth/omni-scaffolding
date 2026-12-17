@@ -63,6 +63,7 @@ public final class HmacUtils {
         return hmac("HmacSHA512", secret, payload);
     }
 
+    /** 计算指定算法的 HMAC；密钥不可为空。 */
     private static byte[] hmac(String algorithm, byte[] secret, byte[] payload) {
         if (secret == null || secret.length == 0) {
             throw new IllegalArgumentException("hmac secret must not be empty");
@@ -76,6 +77,7 @@ public final class HmacUtils {
         }
     }
 
+    /** 非空字符串转 UTF-8 字节；空白时抛异常（{@code name} 用于报错）。 */
     private static byte[] bytes(String value, String name) {
         if (value == null || value.isBlank()) {
             throw new IllegalArgumentException(name + " must not be blank");
@@ -83,6 +85,7 @@ public final class HmacUtils {
         return value.getBytes(StandardCharsets.UTF_8);
     }
 
+    /** 可空文本转 UTF-8 字节；{@code null} 按空串。 */
     private static byte[] bytesNullable(String text) {
         return (text == null ? "" : text).getBytes(StandardCharsets.UTF_8);
     }

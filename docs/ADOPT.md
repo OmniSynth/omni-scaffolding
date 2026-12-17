@@ -78,14 +78,20 @@ omni:
       force-change-on-reset: true
 ```
 
-开发默认验证码开启、密码策略较宽松（兼容种子账号 `admin123`），按环境收紧即可。
+开发默认验证码关闭、密码策略较宽松（兼容种子账号 `admin123`）；**生产**在 `application-prod.yml` 默认开启验证码并提高密码强度，可用环境变量覆盖。
 
 ## 4. 数据库
 
-- Schema 由 JPA `ddl-auto=update` 维护（改 Entity 后重启）
-- 空库种子：`omni-admin/src/main/resources/db/seed.sql`（`DataSeedRunner` 仅在无用户时执行）
+| 环境 | `ddl-auto` | 说明 |
+|------|------------|------|
+| 开发（`dev`） | `update` | 改 Entity 后重启可建表/补列，便于换皮联调 |
+| 生产（`prod`） | **`validate`** | **禁止**静默改表；发布前用 [`sql/`](../sql/)（或等价审阅脚本）变更 Schema |
+| 测试（`test`） | `update`（H2） | 集成测试自建表 |
+
+- 空库种子：`omni-admin/src/main/resources/db/seed.sql`（`DataSeedRunner` 仅在无用户时执行；admin 首次登录须改密）
 - 关联表也需有轻量 Entity；Quartz 表由 `initialize-schema=always` 创建
 - 单库开发只注册 `master`，勿配同址 slave
+- 本地 DB/Redis 地址与口令用环境变量（见 `.env.example`），勿把实验室真实口令写进 `application-dev.yml`
 
 ## 5. 前端
 

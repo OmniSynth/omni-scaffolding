@@ -33,6 +33,11 @@ public class ElasticsearchEnableEnvironmentPostProcessor implements EnvironmentP
         return ConfigDataEnvironmentPostProcessor.ORDER + 20;
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>{@code omni.elasticsearch.enabled=false} 时追加 ES 自动配置排除并关闭 Health。
+     */
     @Override
     public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
         boolean enabled = environment.getProperty(ENABLED_KEY, Boolean.class, false);

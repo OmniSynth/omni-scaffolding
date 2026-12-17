@@ -7,7 +7,6 @@ import com.omni.scaffolding.common.web.RepeatSubmit;
 import com.omni.scaffolding.modules.system.dto.log.OperLogView;
 import com.omni.scaffolding.modules.system.service.OperLogService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
-import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,9 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/system/oper-logs")
-@RequiredArgsConstructor
 public class OperLogController {
-
     private final OperLogService operLogService;
 
     /**
@@ -39,13 +36,9 @@ public class OperLogController {
      * @return 分页结果
      */
     @GetMapping
-    @PreAuthorize("hasAuthority('system:operLog:query')")
+    @PreAuthorize("hasAuthority(\'system:operLog:query\')")
     @RateLimiter(name = "api")
-    public ApiResponse<PageResult<OperLogView>> search(@RequestParam(required = false) String username,
-                                                       @RequestParam(required = false) String module,
-                                                       @RequestParam(required = false) String status,
-                                                       @RequestParam(required = false) Long page,
-                                                       @RequestParam(required = false) Long size) {
+    public ApiResponse<PageResult<OperLogView>> search(@RequestParam(required = false) String username, @RequestParam(required = false) String module, @RequestParam(required = false) String status, @RequestParam(required = false) Long page, @RequestParam(required = false) Long size) {
         return ApiResponse.ok(operLogService.search(username, module, status, page, size));
     }
 
@@ -56,12 +49,16 @@ public class OperLogController {
      * @return 空成功响应
      */
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('system:operLog:remove')")
+    @PreAuthorize("hasAuthority(\'system:operLog:remove\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "操作日志", action = "删除")
     public ApiResponse<Void> remove(@PathVariable Long id) {
         operLogService.remove(id);
         return ApiResponse.ok();
+    }
+
+    public OperLogController(final OperLogService operLogService) {
+        this.operLogService = operLogService;
     }
 }

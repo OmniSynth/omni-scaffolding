@@ -194,6 +194,9 @@ public class GenEntityIntrospector {
         return types;
     }
 
+    /**
+     * 收集本类及父类声明字段（不含 Object）。
+     */
     private static List<Field> collectFields(Class<?> type) {
         List<Field> fields = new ArrayList<>();
         Class<?> cur = type;
@@ -206,6 +209,9 @@ public class GenEntityIntrospector {
         return fields;
     }
 
+    /**
+     * 从全限定名解析 {@code system}/{@code ops} 模块名；其它返回 null。
+     */
     private static String resolveModule(String fqcn) {
         String prefix = "com.omni.scaffolding.modules.";
         if (!fqcn.startsWith(prefix)) {
@@ -223,10 +229,16 @@ public class GenEntityIntrospector {
         return null;
     }
 
+    /**
+     * 是否审计基类字段（createdAt / updatedAt / version）。
+     */
     private static boolean isAuditBaseField(String javaField) {
         return "createdAt".equals(javaField) || "updatedAt".equals(javaField) || "version".equals(javaField);
     }
 
+    /**
+     * 将 Java 类型映射为生成器用简单类型名。
+     */
     private static String toJavaTypeName(Class<?> type) {
         if (type == Long.class || type == long.class) {
             return "Long";
@@ -250,6 +262,9 @@ public class GenEntityIntrospector {
         return "String";
     }
 
+    /**
+     * 按 Java 类型猜测默认列类型。
+     */
     private static String guessColumnType(String javaType) {
         return switch (javaType) {
             case "Long" -> "bigint";
@@ -261,6 +276,9 @@ public class GenEntityIntrospector {
         };
     }
 
+    /**
+     * 驼峰名转下划线。
+     */
     private static String toSnake(String name) {
         if (!StringUtils.hasText(name)) {
             return name;

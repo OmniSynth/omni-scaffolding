@@ -4,7 +4,6 @@ import ${subDtoPackage}.${subCamel}SaveRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import lombok.Data;
 <#if needBigDecimal>
 import java.math.BigDecimal;
 </#if>
@@ -19,7 +18,6 @@ import java.util.List;
  *
  * @author ${cfg.author}
  */
-@Data
 public class ${functionCamel}SaveRequest {
 
 <#list formColumns as col>
@@ -35,4 +33,22 @@ public class ${functionCamel}SaveRequest {
     /** 子表行。 */
     @Valid
     private List<${subCamel}SaveRequest> children = new ArrayList<>();
+
+<#list formColumns as col>
+    public ${col.javaType} get${col.javaField?cap_first}() {
+        return ${col.javaField};
+    }
+
+    public void set${col.javaField?cap_first}(${col.javaType} ${col.javaField}) {
+        this.${col.javaField} = ${col.javaField};
+    }
+
+</#list>
+    public List<${subCamel}SaveRequest> getChildren() {
+        return children;
+    }
+
+    public void setChildren(List<${subCamel}SaveRequest> children) {
+        this.children = children;
+    }
 }

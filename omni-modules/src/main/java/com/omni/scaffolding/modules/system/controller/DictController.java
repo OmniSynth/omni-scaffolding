@@ -17,7 +17,6 @@ import com.omni.scaffolding.modules.system.service.DictService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,7 +27,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
 import java.util.List;
 
 /**
@@ -39,15 +37,12 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/api/system/dicts")
-@RequiredArgsConstructor
 public class DictController {
-
     private final DictService dictService;
 
     // -------------------------------------------------------------------------
     // 业务复用
     // -------------------------------------------------------------------------
-
     /**
      * 按类型编码获取启用中的下拉选项。
      *
@@ -64,7 +59,6 @@ public class DictController {
     // -------------------------------------------------------------------------
     // 类型
     // -------------------------------------------------------------------------
-
     /**
      * 字典类型分页列表。
      *
@@ -74,11 +68,9 @@ public class DictController {
      * @return 分页结果
      */
     @GetMapping("/types")
-    @PreAuthorize("hasAuthority('system:dict:query')")
+    @PreAuthorize("hasAuthority(\'system:dict:query\')")
     @RateLimiter(name = "api")
-    public ApiResponse<PageResult<DictTypeView>> listTypes(@RequestParam(required = false) String keyword,
-                                                           @RequestParam(required = false) Long page,
-                                                           @RequestParam(required = false) Long size) {
+    public ApiResponse<PageResult<DictTypeView>> listTypes(@RequestParam(required = false) String keyword, @RequestParam(required = false) Long page, @RequestParam(required = false) Long size) {
         return ApiResponse.ok(dictService.listTypes(keyword, page, size));
     }
 
@@ -89,7 +81,7 @@ public class DictController {
      * @param response HTTP 响应，直接写入文件流
      */
     @GetMapping("/types/export")
-    @PreAuthorize("hasAuthority('system:dict:export')")
+    @PreAuthorize("hasAuthority(\'system:dict:export\')")
     @RateLimiter(name = "api")
     @OperLog(module = "数据字典", action = "导出类型")
     public void exportTypes(@RequestParam(required = false) String keyword, HttpServletResponse response) {
@@ -103,7 +95,7 @@ public class DictController {
      * @return 读模型
      */
     @GetMapping("/types/{id}")
-    @PreAuthorize("hasAuthority('system:dict:query')")
+    @PreAuthorize("hasAuthority(\'system:dict:query\')")
     @RateLimiter(name = "api")
     public ApiResponse<DictTypeView> typeDetail(@PathVariable Long id) {
         return ApiResponse.ok(dictService.getType(id));
@@ -116,7 +108,7 @@ public class DictController {
      * @return 新建读模型
      */
     @PostMapping("/types")
-    @PreAuthorize("hasAuthority('system:dict:add')")
+    @PreAuthorize("hasAuthority(\'system:dict:add\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "数据字典", action = "新增类型")
@@ -132,7 +124,7 @@ public class DictController {
      * @return 更新后读模型
      */
     @PutMapping("/types/{id}")
-    @PreAuthorize("hasAuthority('system:dict:edit')")
+    @PreAuthorize("hasAuthority(\'system:dict:edit\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "数据字典", action = "修改类型")
@@ -148,12 +140,11 @@ public class DictController {
      * @return 更新后读模型
      */
     @PutMapping("/types/{id}/status")
-    @PreAuthorize("hasAuthority('system:dict:edit')")
+    @PreAuthorize("hasAuthority(\'system:dict:edit\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "数据字典", action = "变更类型状态")
-    public ApiResponse<DictTypeView> changeTypeStatus(@PathVariable Long id,
-                                                      @Valid @RequestBody DictStatusRequest request) {
+    public ApiResponse<DictTypeView> changeTypeStatus(@PathVariable Long id, @Valid @RequestBody DictStatusRequest request) {
         return ApiResponse.ok(dictService.changeTypeStatus(id, Boolean.TRUE.equals(request.getStatus())));
     }
 
@@ -164,7 +155,7 @@ public class DictController {
      * @return 空成功响应
      */
     @DeleteMapping("/types/{id}")
-    @PreAuthorize("hasAuthority('system:dict:remove')")
+    @PreAuthorize("hasAuthority(\'system:dict:remove\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "数据字典", action = "删除类型")
@@ -176,7 +167,6 @@ public class DictController {
     // -------------------------------------------------------------------------
     // 数据
     // -------------------------------------------------------------------------
-
     /**
      * 字典数据分页列表。
      *
@@ -187,12 +177,9 @@ public class DictController {
      * @return 分页结果
      */
     @GetMapping("/data")
-    @PreAuthorize("hasAuthority('system:dict:query')")
+    @PreAuthorize("hasAuthority(\'system:dict:query\')")
     @RateLimiter(name = "api")
-    public ApiResponse<PageResult<DictDataView>> listData(@RequestParam String typeCode,
-                                                          @RequestParam(required = false) String keyword,
-                                                          @RequestParam(required = false) Long page,
-                                                          @RequestParam(required = false) Long size) {
+    public ApiResponse<PageResult<DictDataView>> listData(@RequestParam String typeCode, @RequestParam(required = false) String keyword, @RequestParam(required = false) Long page, @RequestParam(required = false) Long size) {
         return ApiResponse.ok(dictService.listData(typeCode, keyword, page, size));
     }
 
@@ -204,14 +191,11 @@ public class DictController {
      * @param response HTTP 响应，直接写入文件流
      */
     @GetMapping("/data/export")
-    @PreAuthorize("hasAuthority('system:dict:export')")
+    @PreAuthorize("hasAuthority(\'system:dict:export\')")
     @RateLimiter(name = "api")
     @OperLog(module = "数据字典", action = "导出数据")
-    public void exportData(@RequestParam String typeCode,
-                           @RequestParam(required = false) String keyword,
-                           HttpServletResponse response) {
-        ExcelExportHelper.write(response, "字典数据.xlsx", DictDataExportRow.class,
-                dictService.exportData(typeCode, keyword));
+    public void exportData(@RequestParam String typeCode, @RequestParam(required = false) String keyword, HttpServletResponse response) {
+        ExcelExportHelper.write(response, "字典数据.xlsx", DictDataExportRow.class, dictService.exportData(typeCode, keyword));
     }
 
     /**
@@ -221,7 +205,7 @@ public class DictController {
      * @return 读模型
      */
     @GetMapping("/data/{id}")
-    @PreAuthorize("hasAuthority('system:dict:query')")
+    @PreAuthorize("hasAuthority(\'system:dict:query\')")
     @RateLimiter(name = "api")
     public ApiResponse<DictDataView> dataDetail(@PathVariable Long id) {
         return ApiResponse.ok(dictService.getData(id));
@@ -234,7 +218,7 @@ public class DictController {
      * @return 新建读模型
      */
     @PostMapping("/data")
-    @PreAuthorize("hasAuthority('system:dict:add')")
+    @PreAuthorize("hasAuthority(\'system:dict:add\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "数据字典", action = "新增数据")
@@ -250,7 +234,7 @@ public class DictController {
      * @return 更新后读模型
      */
     @PutMapping("/data/{id}")
-    @PreAuthorize("hasAuthority('system:dict:edit')")
+    @PreAuthorize("hasAuthority(\'system:dict:edit\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "数据字典", action = "修改数据")
@@ -266,12 +250,11 @@ public class DictController {
      * @return 更新后读模型
      */
     @PutMapping("/data/{id}/status")
-    @PreAuthorize("hasAuthority('system:dict:edit')")
+    @PreAuthorize("hasAuthority(\'system:dict:edit\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "数据字典", action = "变更数据状态")
-    public ApiResponse<DictDataView> changeDataStatus(@PathVariable Long id,
-                                                      @Valid @RequestBody DictStatusRequest request) {
+    public ApiResponse<DictDataView> changeDataStatus(@PathVariable Long id, @Valid @RequestBody DictStatusRequest request) {
         return ApiResponse.ok(dictService.changeDataStatus(id, Boolean.TRUE.equals(request.getStatus())));
     }
 
@@ -282,12 +265,16 @@ public class DictController {
      * @return 空成功响应
      */
     @DeleteMapping("/data/{id}")
-    @PreAuthorize("hasAuthority('system:dict:remove')")
+    @PreAuthorize("hasAuthority(\'system:dict:remove\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "数据字典", action = "删除数据")
     public ApiResponse<Void> removeData(@PathVariable Long id) {
         dictService.removeData(id);
         return ApiResponse.ok();
+    }
+
+    public DictController(final DictService dictService) {
+        this.dictService = dictService;
     }
 }

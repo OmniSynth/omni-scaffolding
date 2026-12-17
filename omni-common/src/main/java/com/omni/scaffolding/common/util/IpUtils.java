@@ -55,6 +55,7 @@ public final class IpUtils {
         return comma >= 0 ? xForwardedFor.substring(0, comma).trim() : xForwardedFor.trim();
     }
 
+    /** 是否空白或字面量 {@code unknown}（代理头占位）。 */
     private static boolean isBlankOrUnknown(String ip) {
         return ip == null || ip.isBlank() || "unknown".equalsIgnoreCase(ip.trim());
     }

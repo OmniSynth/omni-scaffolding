@@ -1,8 +1,6 @@
 package com.omni.scaffolding.security.open;
 
-import lombok.Getter;
 import org.springframework.security.core.AuthenticatedPrincipal;
-
 import java.io.Serializable;
 import java.util.Collections;
 import java.util.Set;
@@ -13,24 +11,19 @@ import java.util.Set;
  * <p>由 {@link OpenApiAuthFilter} 在校验通过后写入 {@code SecurityContext}，
  * 业务 Controller 可据此识别第三方调用方。
  */
-@Getter
 public class OpenApiClientPrincipal implements AuthenticatedPrincipal, Serializable {
-
     /**
      * 客户端主键。
      */
     private final Long clientId;
-
     /**
      * 客户端名称。
      */
     private final String name;
-
     /**
      * 公开 AccessKey。
      */
     private final String accessKey;
-
     /**
      * 预留权限集合（首期可为空，过滤器会补默认 {@code OPEN_API}）。
      */
@@ -55,5 +48,26 @@ public class OpenApiClientPrincipal implements AuthenticatedPrincipal, Serializa
     @Override
     public String getName() {
         return name;
+    }
+
+    /**
+     * 客户端主键。
+     */
+    public Long getClientId() {
+        return this.clientId;
+    }
+
+    /**
+     * 公开 AccessKey。
+     */
+    public String getAccessKey() {
+        return this.accessKey;
+    }
+
+    /**
+     * 预留权限集合（首期可为空，过滤器会补默认 {@code OPEN_API}）。
+     */
+    public Set<String> getAuthorities() {
+        return this.authorities;
     }
 }

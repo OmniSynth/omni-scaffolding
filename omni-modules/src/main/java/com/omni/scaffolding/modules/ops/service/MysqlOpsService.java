@@ -12,13 +12,11 @@ import com.omni.scaffolding.modules.ops.dto.MysqlOverviewView;
 import com.omni.scaffolding.modules.ops.dto.MysqlProcessView;
 import com.omni.scaffolding.modules.ops.dto.MysqlTableDetailView;
 import com.omni.scaffolding.modules.ops.dto.MysqlTableView;
-import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -37,12 +35,9 @@ import java.util.stream.Collectors;
  */
 @Service
 @Profile("!test")
-@RequiredArgsConstructor
 public class MysqlOpsService {
-
     private static final Pattern IDENTIFIER = Pattern.compile("^[A-Za-z0-9_]{1,64}$");
     private static final int MAX_INDEX_COLUMNS = 16;
-
     private final JdbcTemplate jdbcTemplate;
 
     /**
@@ -55,27 +50,25 @@ public class MysqlOpsService {
         MysqlOverviewView view = new MysqlOverviewView();
         view.setVersion(jdbcTemplate.queryForObject("SELECT VERSION()", String.class));
         view.setSchema(schema);
-
         Map<String, Object> agg = jdbcTemplate.queryForMap("""
-                SELECT COUNT(*) AS table_count,
-                       COALESCE(SUM(TABLE_ROWS), 0) AS total_rows,
-                       COALESCE(SUM(DATA_LENGTH), 0) AS data_length,
-                       COALESCE(SUM(INDEX_LENGTH), 0) AS index_length,
-                       COALESCE(SUM(DATA_FREE), 0) AS data_free
-                FROM information_schema.TABLES
-                WHERE TABLE_SCHEMA = ? AND TABLE_TYPE = 'BASE TABLE'
-                """, schema);
+            SELECT COUNT(*) AS table_count,
+                   COALESCE(SUM(TABLE_ROWS), 0) AS total_rows,
+                   COALESCE(SUM(DATA_LENGTH), 0) AS data_length,
+                   COALESCE(SUM(INDEX_LENGTH), 0) AS index_length,
+                   COALESCE(SUM(DATA_FREE), 0) AS data_free
+            FROM information_schema.TABLES
+            WHERE TABLE_SCHEMA = ? AND TABLE_TYPE = \'BASE TABLE\'
+            """, schema);
         view.setTableCount(asLong(agg.get("table_count")));
         view.setTotalRows(asLong(agg.get("total_rows")));
         view.setDataLength(asLong(agg.get("data_length")));
         view.setIndexLength(asLong(agg.get("index_length")));
         view.setDataFree(asLong(agg.get("data_free")));
-
         Map<String, Object> charset = jdbcTemplate.queryForMap("""
-                SELECT DEFAULT_CHARACTER_SET_NAME AS cs, DEFAULT_COLLATION_NAME AS coll
-                FROM information_schema.SCHEMATA
-                WHERE SCHEMA_NAME = ?
-                """, schema);
+            SELECT DEFAULT_CHARACTER_SET_NAME AS cs, DEFAULT_COLLATION_NAME AS coll
+            FROM information_schema.SCHEMATA
+            WHERE SCHEMA_NAME = ?
+            """, schema);
         view.setCharacterSet(asString(charset.get("cs")));
         view.setCollation(asString(charset.get("coll")));
         return view;
@@ -90,18 +83,16 @@ public class MysqlOpsService {
     public List<MysqlTableView> listTables(String keyword) {
         String schema = currentSchema();
         String kw = StringUtils.hasText(keyword) ? keyword.trim() : null;
-        if (kw != null && !IDENTIFIER.matcher(kw.replace("%", "").replace("*", "")).matches()
-                && !kw.chars().allMatch(c -> Character.isLetterOrDigit(c) || c == '_' || c == '%' || c == '*')) {
+        if (kw != null && !IDENTIFIER.matcher(kw.replace("%", "").replace("*", "")).matches() && !kw.chars().allMatch(c -> Character.isLetterOrDigit(c) || c == '_' || c == '%' || c == '*')) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "关键字包含非法字符");
         }
         String like = kw == null ? null : kw.replace('*', '%');
-
         String sql = """
-                SELECT TABLE_NAME, ENGINE, TABLE_ROWS, DATA_LENGTH, INDEX_LENGTH, DATA_FREE,
-                       TABLE_COLLATION, TABLE_COMMENT, CREATE_TIME, UPDATE_TIME
-                FROM information_schema.TABLES
-                WHERE TABLE_SCHEMA = ? AND TABLE_TYPE = 'BASE TABLE'
-                """;
+            SELECT TABLE_NAME, ENGINE, TABLE_ROWS, DATA_LENGTH, INDEX_LENGTH, DATA_FREE,
+                   TABLE_COLLATION, TABLE_COMMENT, CREATE_TIME, UPDATE_TIME
+            FROM information_schema.TABLES
+            WHERE TABLE_SCHEMA = ? AND TABLE_TYPE = \'BASE TABLE\'
+            """;
         List<Object> args = new ArrayList<>();
         args.add(schema);
         if (like != null) {
@@ -109,7 +100,6 @@ public class MysqlOpsService {
             args.add(like);
         }
         sql += " ORDER BY TABLE_NAME";
-
         return jdbcTemplate.query(sql, (rs, rowNum) -> {
             MysqlTableView t = new MysqlTableView();
             t.setName(rs.getString("TABLE_NAME"));
@@ -148,21 +138,15 @@ public class MysqlOpsService {
      * @param hideSysTables 是否隐藏 {@code sys_*} 表
      * @return 分页表列表
      */
-    public PageResult<MysqlTableView> listTables(String keyword,
-                                                 Long page,
-                                                 Long size,
-                                                 boolean excludeQuartz,
-                                                 boolean hideSysTables) {
+    public PageResult<MysqlTableView> listTables(String keyword, Long page, Long size, boolean excludeQuartz, boolean hideSysTables) {
         String schema = currentSchema();
         String kw = StringUtils.hasText(keyword) ? keyword.trim() : null;
-        if (kw != null && !IDENTIFIER.matcher(kw.replace("%", "").replace("*", "")).matches()
-                && !kw.chars().allMatch(c -> Character.isLetterOrDigit(c) || c == '_' || c == '%' || c == '*')) {
+        if (kw != null && !IDENTIFIER.matcher(kw.replace("%", "").replace("*", "")).matches() && !kw.chars().allMatch(c -> Character.isLetterOrDigit(c) || c == '_' || c == '%' || c == '*')) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "关键字包含非法字符");
         }
         String like = kw == null ? null : kw.replace('*', '%');
         PageQuery pq = PageQuery.of(page, size);
-
-        String where = " WHERE TABLE_SCHEMA = ? AND TABLE_TYPE = 'BASE TABLE'";
+        String where = " WHERE TABLE_SCHEMA = ? AND TABLE_TYPE = \'BASE TABLE\'";
         List<Object> args = new ArrayList<>();
         args.add(schema);
         if (like != null) {
@@ -170,26 +154,21 @@ public class MysqlOpsService {
             args.add(like);
         }
         if (excludeQuartz) {
-            where += " AND LEFT(UPPER(TABLE_NAME), 5) <> 'QRTZ_'";
+            where += " AND LEFT(UPPER(TABLE_NAME), 5) <> \'QRTZ_\'";
         }
         if (hideSysTables) {
-            where += " AND LEFT(UPPER(TABLE_NAME), 4) <> 'SYS_'";
+            where += " AND LEFT(UPPER(TABLE_NAME), 4) <> \'SYS_\'";
         }
-
-        Long count = jdbcTemplate.queryForObject(
-                "SELECT COUNT(1) FROM information_schema.TABLES" + where,
-                Long.class,
-                args.toArray());
+        Long count = jdbcTemplate.queryForObject("SELECT COUNT(1) FROM information_schema.TABLES" + where, Long.class, args.toArray());
         long total = count == null ? 0 : count;
         if (total == 0) {
             return pq.toResult(0, List.of());
         }
-
         String sql = """
-                SELECT TABLE_NAME, ENGINE, TABLE_ROWS, DATA_LENGTH, INDEX_LENGTH, DATA_FREE,
-                       TABLE_COLLATION, TABLE_COMMENT, CREATE_TIME, UPDATE_TIME
-                FROM information_schema.TABLES
-                """ + where + " ORDER BY TABLE_NAME LIMIT ? OFFSET ?";
+            SELECT TABLE_NAME, ENGINE, TABLE_ROWS, DATA_LENGTH, INDEX_LENGTH, DATA_FREE,
+                   TABLE_COLLATION, TABLE_COMMENT, CREATE_TIME, UPDATE_TIME
+            FROM information_schema.TABLES
+            """ + where + " ORDER BY TABLE_NAME LIMIT ? OFFSET ?";
         args.add(pq.getSize());
         args.add(pq.getOffset());
         List<MysqlTableView> records = jdbcTemplate.query(sql, (rs, rowNum) -> {
@@ -219,20 +198,15 @@ public class MysqlOpsService {
         String tableName = requireIdentifier(table, "表名");
         String schema = currentSchema();
         ensureTableExists(schema, tableName);
-
         MysqlTableDetailView detail = new MysqlTableDetailView();
-        detail.setTable(listTables(tableName).stream()
-                .filter(t -> tableName.equalsIgnoreCase(t.getName()))
-                .findFirst()
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "表不存在: " + tableName)));
-
+        detail.setTable(listTables(tableName).stream().filter(t -> tableName.equalsIgnoreCase(t.getName())).findFirst().orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "表不存在: " + tableName)));
         detail.setColumns(jdbcTemplate.query("""
-                SELECT COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE, COLUMN_KEY, COLUMN_DEFAULT, EXTRA,
-                       COLUMN_COMMENT, ORDINAL_POSITION
-                FROM information_schema.COLUMNS
-                WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?
-                ORDER BY ORDINAL_POSITION
-                """, (rs, rowNum) -> {
+            SELECT COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE, COLUMN_KEY, COLUMN_DEFAULT, EXTRA,
+                   COLUMN_COMMENT, ORDINAL_POSITION
+            FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?
+            ORDER BY ORDINAL_POSITION
+            """, (rs, rowNum) -> {
             MysqlColumnView c = new MysqlColumnView();
             c.setName(rs.getString("COLUMN_NAME"));
             c.setType(rs.getString("COLUMN_TYPE"));
@@ -244,9 +218,7 @@ public class MysqlOpsService {
             c.setOrdinalPosition(asLong(rs.getObject("ORDINAL_POSITION")));
             return c;
         }, schema, tableName));
-
         detail.setIndexes(loadIndexes(schema, tableName));
-
         Map<String, Object> create = jdbcTemplate.queryForMap("SHOW CREATE TABLE `" + tableName + "`");
         Object ddl = create.get("Create Table");
         if (ddl == null) {
@@ -272,18 +244,15 @@ public class MysqlOpsService {
         String schema = currentSchema();
         ensureTableExists(schema, table);
         columns = resolveColumnNames(schema, table, columns);
-
         Integer exists = jdbcTemplate.queryForObject("""
-                SELECT COUNT(*) FROM information_schema.STATISTICS
-                WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND INDEX_NAME = ?
-                """, Integer.class, schema, table, indexName);
+            SELECT COUNT(*) FROM information_schema.STATISTICS
+            WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND INDEX_NAME = ?
+            """, Integer.class, schema, table, indexName);
         if (exists != null && exists > 0) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "索引已存在: " + indexName);
         }
-
         String colSql = columns.stream().map(c -> "`" + c + "`").collect(Collectors.joining(", "));
-        String ddl = (request.isUnique() ? "CREATE UNIQUE INDEX " : "CREATE INDEX ")
-                + "`" + indexName + "` ON `" + table + "` (" + colSql + ")";
+        String ddl = (request.isUnique() ? "CREATE UNIQUE INDEX " : "CREATE INDEX ") + "`" + indexName + "` ON `" + table + "` (" + colSql + ")";
         try {
             jdbcTemplate.execute(ddl);
         } catch (DataAccessException ex) {
@@ -306,15 +275,13 @@ public class MysqlOpsService {
         }
         String schema = currentSchema();
         ensureTableExists(schema, table);
-
         Integer exists = jdbcTemplate.queryForObject("""
-                SELECT COUNT(*) FROM information_schema.STATISTICS
-                WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND INDEX_NAME = ?
-                """, Integer.class, schema, table, indexName);
+            SELECT COUNT(*) FROM information_schema.STATISTICS
+            WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND INDEX_NAME = ?
+            """, Integer.class, schema, table, indexName);
         if (exists == null || exists == 0) {
             throw new BusinessException(ErrorCode.NOT_FOUND, "索引不存在: " + indexName);
         }
-
         String ddl = "DROP INDEX `" + indexName + "` ON `" + table + "`";
         try {
             jdbcTemplate.execute(ddl);
@@ -391,12 +358,11 @@ public class MysqlOpsService {
      */
     private List<MysqlIndexView> loadIndexes(String schema, String tableName) {
         List<Map<String, Object>> rows = jdbcTemplate.queryForList("""
-                SELECT INDEX_NAME, NON_UNIQUE, INDEX_TYPE, COLUMN_NAME, SEQ_IN_INDEX, CARDINALITY
-                FROM information_schema.STATISTICS
-                WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?
-                ORDER BY INDEX_NAME, SEQ_IN_INDEX
-                """, schema, tableName);
-
+            SELECT INDEX_NAME, NON_UNIQUE, INDEX_TYPE, COLUMN_NAME, SEQ_IN_INDEX, CARDINALITY
+            FROM information_schema.STATISTICS
+            WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?
+            ORDER BY INDEX_NAME, SEQ_IN_INDEX
+            """, schema, tableName);
         Map<String, MysqlIndexView> byName = new LinkedHashMap<>();
         Map<String, List<String>> cols = new LinkedHashMap<>();
         for (Map<String, Object> row : rows) {
@@ -442,9 +408,9 @@ public class MysqlOpsService {
      */
     private void ensureTableExists(String schema, String table) {
         Integer count = jdbcTemplate.queryForObject("""
-                SELECT COUNT(*) FROM information_schema.TABLES
-                WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND TABLE_TYPE = 'BASE TABLE'
-                """, Integer.class, schema, table);
+            SELECT COUNT(*) FROM information_schema.TABLES
+            WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND TABLE_TYPE = \'BASE TABLE\'
+            """, Integer.class, schema, table);
         if (count == null || count == 0) {
             throw new BusinessException(ErrorCode.NOT_FOUND, "表不存在: " + table);
         }
@@ -461,9 +427,9 @@ public class MysqlOpsService {
     private List<String> resolveColumnNames(String schema, String table, List<String> columns) {
         Map<String, String> byLower = new LinkedHashMap<>();
         jdbcTemplate.query("""
-                SELECT COLUMN_NAME FROM information_schema.COLUMNS
-                WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?
-                """, rs -> {
+            SELECT COLUMN_NAME FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?
+            """, rs -> {
             String name = rs.getString(1);
             byLower.putIfAbsent(name.toLowerCase(Locale.ROOT), name);
         }, schema, table);
@@ -572,5 +538,9 @@ public class MysqlOpsService {
         }
         String msg = cur.getMessage();
         return StringUtils.hasText(msg) ? msg : ex.getMessage();
+    }
+
+    public MysqlOpsService(final JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
     }
 }

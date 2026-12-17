@@ -1,14 +1,11 @@
 package com.omni.scaffolding.config;
 
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.util.CollectionUtils;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -23,11 +20,9 @@ import java.util.Set;
  * <p>配置了 {@code http://host} 时会自动补上 {@code https://host}（反之亦然），
  * 避免 Nginx 仅配 80、外层已上 HTTPS 时出现 {@code Invalid CORS request}。
  */
-@Slf4j
 @Configuration
-@RequiredArgsConstructor
 public class CorsConfig {
-
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(CorsConfig.class);
     private final OmniSecurityProperties securityProperties;
 
     /**
@@ -42,7 +37,6 @@ public class CorsConfig {
             throw new IllegalStateException("omni.security.cors.allowed-origin-patterns 不能为空");
         }
         log.info("CORS allowedOriginPatterns={}", patterns);
-
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOriginPatterns(patterns);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
@@ -50,7 +44,6 @@ public class CorsConfig {
         config.setExposedHeaders(List.of("X-Trace-Id"));
         config.setAllowCredentials(true);
         config.setMaxAge(3600L);
-
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
         return source;
@@ -89,5 +82,9 @@ public class CorsConfig {
             }
         }
         return new ArrayList<>(out);
+    }
+
+    public CorsConfig(final OmniSecurityProperties securityProperties) {
+        this.securityProperties = securityProperties;
     }
 }

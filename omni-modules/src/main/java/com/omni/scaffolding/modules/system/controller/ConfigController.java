@@ -13,7 +13,6 @@ import com.omni.scaffolding.modules.system.service.ConfigService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -33,9 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/system/configs")
-@RequiredArgsConstructor
 public class ConfigController {
-
     private final ConfigService configService;
 
     /**
@@ -57,7 +54,7 @@ public class ConfigController {
      * @return 空成功响应
      */
     @PostMapping("/cache/refresh")
-    @PreAuthorize("hasAuthority('system:config:refresh')")
+    @PreAuthorize("hasAuthority(\'system:config:refresh\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "系统参数", action = "刷新缓存")
@@ -75,11 +72,9 @@ public class ConfigController {
      * @return 分页结果
      */
     @GetMapping
-    @PreAuthorize("hasAuthority('system:config:query')")
+    @PreAuthorize("hasAuthority(\'system:config:query\')")
     @RateLimiter(name = "api")
-    public ApiResponse<PageResult<ConfigView>> list(@RequestParam(required = false) String keyword,
-                                                    @RequestParam(required = false) Long page,
-                                                    @RequestParam(required = false) Long size) {
+    public ApiResponse<PageResult<ConfigView>> list(@RequestParam(required = false) String keyword, @RequestParam(required = false) Long page, @RequestParam(required = false) Long size) {
         return ApiResponse.ok(configService.list(keyword, page, size));
     }
 
@@ -90,7 +85,7 @@ public class ConfigController {
      * @param response HTTP 响应，直接写入文件流
      */
     @GetMapping("/export")
-    @PreAuthorize("hasAuthority('system:config:export')")
+    @PreAuthorize("hasAuthority(\'system:config:export\')")
     @RateLimiter(name = "api")
     @OperLog(module = "系统参数", action = "导出")
     public void export(@RequestParam(required = false) String keyword, HttpServletResponse response) {
@@ -104,7 +99,7 @@ public class ConfigController {
      * @return 读模型
      */
     @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('system:config:query')")
+    @PreAuthorize("hasAuthority(\'system:config:query\')")
     @RateLimiter(name = "api")
     public ApiResponse<ConfigView> detail(@PathVariable Long id) {
         return ApiResponse.ok(configService.detail(id));
@@ -117,7 +112,7 @@ public class ConfigController {
      * @return 新建参数读模型
      */
     @PostMapping
-    @PreAuthorize("hasAuthority('system:config:add')")
+    @PreAuthorize("hasAuthority(\'system:config:add\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "系统参数", action = "新增")
@@ -133,7 +128,7 @@ public class ConfigController {
      * @return 更新后的读模型
      */
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority('system:config:edit')")
+    @PreAuthorize("hasAuthority(\'system:config:edit\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "系统参数", action = "修改")
@@ -149,7 +144,7 @@ public class ConfigController {
      * @return 更新后的读模型
      */
     @PutMapping("/{id}/status")
-    @PreAuthorize("hasAuthority('system:config:edit')")
+    @PreAuthorize("hasAuthority(\'system:config:edit\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "系统参数", action = "变更状态")
@@ -164,12 +159,16 @@ public class ConfigController {
      * @return 空成功响应
      */
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('system:config:remove')")
+    @PreAuthorize("hasAuthority(\'system:config:remove\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "系统参数", action = "删除")
     public ApiResponse<Void> remove(@PathVariable Long id) {
         configService.remove(id);
         return ApiResponse.ok();
+    }
+
+    public ConfigController(final ConfigService configService) {
+        this.configService = configService;
     }
 }

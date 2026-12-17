@@ -16,22 +16,18 @@ import com.omni.scaffolding.modules.system.repository.SysJobRepository;
 import com.omni.scaffolding.quartz.support.ManagedJobDefinition;
 import com.omni.scaffolding.quartz.support.QuartzJobRegistry;
 import com.omni.scaffolding.quartz.support.QuartzJobScheduler;
-import lombok.RequiredArgsConstructor;
 import org.quartz.SchedulerException;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
-
 import java.util.List;
 
 /**
  * 定时任务管理：元数据 CRUD + 与 Quartz Scheduler 同步。
  */
 @Service
-@RequiredArgsConstructor
 public class JobService {
-
     private final SysJobRepository jobRepository;
     private final SysJobLogRepository jobLogRepository;
     private final SysJobQueryMapper jobQueryMapper;
@@ -225,17 +221,7 @@ public class JobService {
      * @return 调度定义
      */
     public ManagedJobDefinition toDefinition(SysJob job) {
-        return new ManagedJobDefinition(
-                job.getId(),
-                job.getJobName(),
-                job.getJobGroup(),
-                job.getInvokeTarget(),
-                job.getJobParams(),
-                job.getCronExpression(),
-                job.getMisfirePolicy() == null ? 0 : job.getMisfirePolicy(),
-                Boolean.TRUE.equals(job.getConcurrent()),
-                Boolean.TRUE.equals(job.getStatus())
-        );
+        return new ManagedJobDefinition(job.getId(), job.getJobName(), job.getJobGroup(), job.getInvokeTarget(), job.getJobParams(), job.getCronExpression(), job.getMisfirePolicy() == null ? 0 : job.getMisfirePolicy(), Boolean.TRUE.equals(job.getConcurrent()), Boolean.TRUE.equals(job.getStatus()));
     }
 
     /**
@@ -266,9 +252,7 @@ public class JobService {
      */
     private void applyMutable(SysJob job, JobSaveRequest request) {
         job.setJobName(request.getJobName().trim());
-        job.setJobGroup(StringUtils.hasText(request.getJobGroup())
-                ? request.getJobGroup().trim()
-                : QuartzJobScheduler.DEFAULT_GROUP);
+        job.setJobGroup(StringUtils.hasText(request.getJobGroup()) ? request.getJobGroup().trim() : QuartzJobScheduler.DEFAULT_GROUP);
         job.setInvokeTarget(request.getInvokeTarget().trim());
         job.setJobParams(StringUtils.hasText(request.getJobParams()) ? request.getJobParams().trim() : null);
         job.setCronExpression(request.getCronExpression().trim());
@@ -285,8 +269,7 @@ public class JobService {
      * @return 未删除的任务实体
      */
     private SysJob requireJob(Long jobId) {
-        return jobRepository.findByIdAndDeleted(jobId, 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "定时任务不存在"));
+        return jobRepository.findByIdAndDeleted(jobId, 0).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "定时任务不存在"));
     }
 
     /**
@@ -314,10 +297,16 @@ public class JobService {
     private QuartzJobScheduler requireScheduler() {
         QuartzJobScheduler scheduler = quartzJobScheduler.getIfAvailable();
         if (scheduler == null) {
-            throw new BusinessException(ErrorCode.BAD_REQUEST,
-                    "Quartz 调度器不可用，请确认 omni.quartz.enabled=true 且已成功启动 Scheduler");
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "Quartz 调度器不可用，请确认 omni.quartz.enabled=true 且已成功启动 Scheduler");
         }
         return scheduler;
     }
-}
 
+    public JobService(final SysJobRepository jobRepository, final SysJobLogRepository jobLogRepository, final SysJobQueryMapper jobQueryMapper, final ObjectProvider<QuartzJobScheduler> quartzJobScheduler, final QuartzJobRegistry quartzJobRegistry) {
+        this.jobRepository = jobRepository;
+        this.jobLogRepository = jobLogRepository;
+        this.jobQueryMapper = jobQueryMapper;
+        this.quartzJobScheduler = quartzJobScheduler;
+        this.quartzJobRegistry = quartzJobRegistry;
+    }
+}

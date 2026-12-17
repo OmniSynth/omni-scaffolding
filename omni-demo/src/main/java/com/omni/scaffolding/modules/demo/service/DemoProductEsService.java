@@ -10,8 +10,6 @@ import com.omni.scaffolding.modules.demo.entity.DemoProduct;
 import com.omni.scaffolding.modules.demo.es.DemoProductDocument;
 import com.omni.scaffolding.modules.demo.es.DemoProductEsIndexer;
 import com.omni.scaffolding.modules.demo.repository.DemoProductRepository;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -24,19 +22,16 @@ import org.springframework.data.elasticsearch.core.SearchHits;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * 商品 ES 检索演示：建索引、全量重建、多字段搜索。
  */
-@Slf4j
 @Service
-@RequiredArgsConstructor
 @ConditionalOnProperty(prefix = "omni.elasticsearch", name = "enabled", havingValue = "true")
 public class DemoProductEsService implements ApplicationRunner {
-
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(DemoProductEsService.class);
     private final ElasticsearchOperations elasticsearchOperations;
     private final OmniElasticsearchProperties elasticsearchProperties;
     private final DemoProductRepository productRepository;
@@ -59,9 +54,7 @@ public class DemoProductEsService implements ApplicationRunner {
      */
     public int reindexAll() {
         ensureIndex();
-        List<DemoProduct> products = productRepository.findAll().stream()
-                .filter(p -> p.getDeleted() == null || p.getDeleted() == 0)
-                .toList();
+        List<DemoProduct> products = productRepository.findAll().stream().filter(p -> p.getDeleted() == null || p.getDeleted() == 0).toList();
         for (DemoProduct product : products) {
             productEsIndexer.index(product);
         }
@@ -82,17 +75,9 @@ public class DemoProductEsService implements ApplicationRunner {
     public PageResult<ProductView> search(String keyword, String category, String status, Long page, Long size) {
         PageQuery pq = PageQuery.of(page, size);
         Query query = buildQuery(keyword, category, status);
-        NativeQuery nativeQuery = NativeQuery.builder()
-                .withQuery(query)
-                .withPageable(PageRequest.of((int) (pq.getPage() - 1), (int) pq.getSize()))
-                .build();
-
-        SearchHits<DemoProductDocument> hits = elasticsearchOperations
-                .search(nativeQuery, DemoProductDocument.class, indexCoordinates());
-        List<ProductView> records = hits.getSearchHits().stream()
-                .map(SearchHit::getContent)
-                .map(this::toView)
-                .toList();
+        NativeQuery nativeQuery = NativeQuery.builder().withQuery(query).withPageable(PageRequest.of((int) (pq.getPage() - 1), (int) pq.getSize())).build();
+        SearchHits<DemoProductDocument> hits = elasticsearchOperations.search(nativeQuery, DemoProductDocument.class, indexCoordinates());
+        List<ProductView> records = hits.getSearchHits().stream().map(SearchHit::getContent).map(this::toView).toList();
         return pq.toResult(hits.getTotalHits(), records);
     }
 
@@ -127,11 +112,8 @@ public class DemoProductEsService implements ApplicationRunner {
     private static Query buildQuery(String keyword, String category, String status) {
         List<Query> must = new ArrayList<>();
         List<Query> filter = new ArrayList<>();
-
         if (StringUtils.hasText(keyword)) {
-            must.add(Query.of(q -> q.multiMatch(m -> m
-                    .query(keyword.trim())
-                    .fields("name^2", "sku", "category"))));
+            must.add(Query.of(q -> q.multiMatch(m -> m.query(keyword.trim()).fields("name^2", "sku", "category"))));
         }
         if (StringUtils.hasText(category)) {
             filter.add(Query.of(q -> q.term(t -> t.field("category").value(category.trim()))));
@@ -139,11 +121,9 @@ public class DemoProductEsService implements ApplicationRunner {
         if (StringUtils.hasText(status)) {
             filter.add(Query.of(q -> q.term(t -> t.field("status").value(status.trim()))));
         }
-
         if (must.isEmpty() && filter.isEmpty()) {
             return Query.of(q -> q.matchAll(m -> m));
         }
-
         BoolQuery.Builder bool = new BoolQuery.Builder();
         must.forEach(bool::must);
         filter.forEach(bool::filter);
@@ -167,5 +147,12 @@ public class DemoProductEsService implements ApplicationRunner {
         view.setStatus(doc.getStatus());
         view.setCreatedAt(doc.getCreatedAt());
         return view;
+    }
+
+    public DemoProductEsService(final ElasticsearchOperations elasticsearchOperations, final OmniElasticsearchProperties elasticsearchProperties, final DemoProductRepository productRepository, final DemoProductEsIndexer productEsIndexer) {
+        this.elasticsearchOperations = elasticsearchOperations;
+        this.elasticsearchProperties = elasticsearchProperties;
+        this.productRepository = productRepository;
+        this.productEsIndexer = productEsIndexer;
     }
 }

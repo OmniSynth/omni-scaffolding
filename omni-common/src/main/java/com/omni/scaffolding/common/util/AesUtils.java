@@ -249,12 +249,14 @@ public final class AesUtils {
         return DigestUtils.sha256(passphrase.getBytes(StandardCharsets.UTF_8));
     }
 
+    /** 校验 AES 密钥长度须为 16 / 24 / 32 字节。 */
     private static void requireKey(byte[] key) {
         if (key == null || (key.length != 16 && key.length != 24 && key.length != 32)) {
             throw new IllegalArgumentException("AES key length must be 16, 24 or 32 bytes");
         }
     }
 
+    /** 校验密文 Base64 非空并原样返回。 */
     private static String requireCipherText(String cipherTextBase64) {
         if (cipherTextBase64 == null || cipherTextBase64.isBlank()) {
             throw new IllegalArgumentException("cipher text must not be blank");
@@ -262,6 +264,7 @@ public final class AesUtils {
         return cipherTextBase64;
     }
 
+    /** 字符串密钥按 UTF-8 转字节；{@code null} 抛异常。 */
     private static byte[] keyBytes(String key) {
         if (key == null) {
             throw new IllegalArgumentException("AES key must not be null");
@@ -269,10 +272,12 @@ public final class AesUtils {
         return key.getBytes(StandardCharsets.UTF_8);
     }
 
+    /** 文本转 UTF-8 字节；{@code null} 按空串。 */
     private static byte[] bytes(String text) {
         return (text == null ? "" : text).getBytes(StandardCharsets.UTF_8);
     }
 
+    /** 拼接两段字节（如 IV + ciphertext）。 */
     private static byte[] concat(byte[] left, byte[] right) {
         return ByteBuffer.allocate(left.length + right.length).put(left).put(right).array();
     }

@@ -6,7 +6,6 @@ import com.omni.scaffolding.modules.demo.kafka.DemoKafkaEvent;
 import com.omni.scaffolding.modules.demo.kafka.DemoKafkaPublishRequest;
 import com.omni.scaffolding.modules.demo.service.DemoKafkaService;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -19,10 +18,8 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/demo/kafka")
-@RequiredArgsConstructor
 @ConditionalOnProperty(prefix = "omni.kafka", name = "enabled", havingValue = "true")
 public class DemoKafkaController {
-
     private final DemoKafkaService demoKafkaService;
 
     /**
@@ -36,5 +33,9 @@ public class DemoKafkaController {
     @RepeatSubmit
     public ApiResponse<DemoKafkaEvent> publish(@Valid @RequestBody DemoKafkaPublishRequest request) {
         return ApiResponse.ok(demoKafkaService.publish(request));
+    }
+
+    public DemoKafkaController(final DemoKafkaService demoKafkaService) {
+        this.demoKafkaService = demoKafkaService;
     }
 }

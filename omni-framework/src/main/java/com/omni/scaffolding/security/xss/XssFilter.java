@@ -6,14 +6,11 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.util.AntPathMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
-
 import java.io.IOException;
 import java.util.List;
 
@@ -23,12 +20,10 @@ import java.util.List;
  * <p>顺序紧随 {@code TraceIdFilter}，早于 Spring Security / JWT，保证后续链路读到的已是清洗后数据。
  * 可通过 {@code omni.security.xss.enabled=false} 关闭。
  */
-@Slf4j
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 20)
-@RequiredArgsConstructor
 public class XssFilter extends OncePerRequestFilter {
-
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(XssFilter.class);
     private final OmniSecurityProperties securityProperties;
     private final ObjectMapper objectMapper;
     private final AntPathMatcher pathMatcher = new AntPathMatcher();
@@ -61,10 +56,14 @@ public class XssFilter extends OncePerRequestFilter {
      * @param filterChain 过滤链
      */
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
-            throws ServletException, IOException {
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
         XssMode mode = securityProperties.getXss().getMode();
         XssHttpServletRequestWrapper wrapped = new XssHttpServletRequestWrapper(request, mode, objectMapper);
         filterChain.doFilter(wrapped, response);
+    }
+
+    public XssFilter(final OmniSecurityProperties securityProperties, final ObjectMapper objectMapper) {
+        this.securityProperties = securityProperties;
+        this.objectMapper = objectMapper;
     }
 }

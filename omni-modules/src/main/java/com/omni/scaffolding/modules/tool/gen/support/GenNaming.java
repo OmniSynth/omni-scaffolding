@@ -61,6 +61,9 @@ public final class GenNaming {
         return toCamel(tableName, true);
     }
 
+    /**
+     * 去掉 {@code sys_}/{@code biz_} 等常见表前缀。
+     */
     private static String stripPrefix(String tableName) {
         String t = tableName == null ? "" : tableName.trim().toLowerCase();
         for (String p : new String[]{"sys_", "biz_", "t_", "tb_"}) {

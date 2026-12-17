@@ -11,7 +11,6 @@ import ${dtoPackage}.${functionCamel}View;
 import ${cfg.packageName}.entity.${cfg.className};
 import ${cfg.packageName}.mapper.${cfg.className}QueryMapper;
 import ${cfg.packageName}.repository.${cfg.className}Repository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 <#if needInstant>
@@ -25,13 +24,18 @@ import java.util.List;
  * @author ${cfg.author}
  */
 @Service
-@RequiredArgsConstructor
 public class ${functionCamel}Service {
 
     private static final long EXPORT_LIMIT = 10_000L;
 
     private final ${cfg.className}Repository ${functionCamelLower}Repository;
     private final ${cfg.className}QueryMapper ${functionCamelLower}QueryMapper;
+
+    public ${functionCamel}Service(${cfg.className}Repository ${functionCamelLower}Repository,
+                                   ${cfg.className}QueryMapper ${functionCamelLower}QueryMapper) {
+        this.${functionCamelLower}Repository = ${functionCamelLower}Repository;
+        this.${functionCamelLower}QueryMapper = ${functionCamelLower}QueryMapper;
+    }
 
     /**
      * 分页查询。

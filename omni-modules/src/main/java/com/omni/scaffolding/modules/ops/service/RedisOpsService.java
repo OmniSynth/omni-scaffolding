@@ -10,7 +10,6 @@ import com.omni.scaffolding.modules.ops.dto.RedisKeyDetailView;
 import com.omni.scaffolding.modules.ops.dto.RedisKeyView;
 import com.omni.scaffolding.modules.ops.dto.RedisSetStringRequest;
 import com.omni.scaffolding.infra.redis.RedisService;
-import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.data.redis.connection.DataType;
 import org.springframework.data.redis.connection.RedisConnection;
@@ -20,7 +19,6 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ZSetOperations;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -36,13 +34,10 @@ import java.util.Set;
  */
 @Service
 @Profile("!test")
-@RequiredArgsConstructor
 public class RedisOpsService {
-
     private static final int MAX_SCAN = 200;
-    private static final int MAX_VALUE_CHARS = 4_000;
+    private static final int MAX_VALUE_CHARS = 4000;
     private static final int MAX_COLLECTION_ITEMS = 100;
-
     private final RedisService redisService;
     private final ObjectMapper objectMapper;
 
@@ -170,12 +165,7 @@ public class RedisOpsService {
         if (keys == null || keys.isEmpty()) {
             return 0L;
         }
-        List<String> normalized = keys.stream()
-                .filter(StringUtils::hasText)
-                .map(String::trim)
-                .distinct()
-                .limit(100)
-                .toList();
+        List<String> normalized = keys.stream().filter(StringUtils::hasText).map(String::trim).distinct().limit(100).toList();
         if (normalized.isEmpty()) {
             return 0L;
         }
@@ -217,9 +207,7 @@ public class RedisOpsService {
                 view.setSize(size == null ? 0L : size);
                 List<String> range = template.opsForList().range(key, 0, MAX_COLLECTION_ITEMS - 1L);
                 view.setTruncated(size != null && size > MAX_COLLECTION_ITEMS);
-                view.setValue(toJson(range == null ? List.of() : range.stream()
-                        .map(v -> truncatePlain(v, 500))
-                        .toList()));
+                view.setValue(toJson(range == null ? List.of() : range.stream().map(v -> truncatePlain(v, 500)).toList()));
             }
             case SET -> {
                 long size = redisService.sCard(key);
@@ -239,8 +227,7 @@ public class RedisOpsService {
             case ZSET -> {
                 Long size = template.opsForZSet().zCard(key);
                 view.setSize(size == null ? 0L : size);
-                Set<ZSetOperations.TypedTuple<String>> tuples =
-                        template.opsForZSet().rangeWithScores(key, 0, MAX_COLLECTION_ITEMS - 1L);
+                Set<ZSetOperations.TypedTuple<String>> tuples = template.opsForZSet().rangeWithScores(key, 0, MAX_COLLECTION_ITEMS - 1L);
                 List<Map<String, Object>> limited = new ArrayList<>();
                 if (tuples != null) {
                     for (ZSetOperations.TypedTuple<String> t : tuples) {
@@ -380,5 +367,10 @@ public class RedisOpsService {
         if (StringUtils.hasText(value)) {
             extras.put(key, value);
         }
+    }
+
+    public RedisOpsService(final RedisService redisService, final ObjectMapper objectMapper) {
+        this.redisService = redisService;
+        this.objectMapper = objectMapper;
     }
 }

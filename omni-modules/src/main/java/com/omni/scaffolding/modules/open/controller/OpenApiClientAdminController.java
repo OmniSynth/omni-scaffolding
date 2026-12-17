@@ -10,7 +10,6 @@ import com.omni.scaffolding.modules.open.dto.client.OpenClientView;
 import com.omni.scaffolding.modules.open.service.OpenApiClientService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,9 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/open/admin/clients")
-@RequiredArgsConstructor
 public class OpenApiClientAdminController {
-
     private final OpenApiClientService clientService;
 
     /**
@@ -45,12 +42,9 @@ public class OpenApiClientAdminController {
      * @return 分页结果
      */
     @GetMapping
-    @PreAuthorize("hasAuthority('open:client:query')")
+    @PreAuthorize("hasAuthority(\'open:client:query\')")
     @RateLimiter(name = "api")
-    public ApiResponse<PageResult<OpenClientView>> list(@RequestParam(required = false) String keyword,
-                                                        @RequestParam(required = false) Boolean status,
-                                                        @RequestParam(required = false) Long page,
-                                                        @RequestParam(required = false) Long size) {
+    public ApiResponse<PageResult<OpenClientView>> list(@RequestParam(required = false) String keyword, @RequestParam(required = false) Boolean status, @RequestParam(required = false) Long page, @RequestParam(required = false) Long size) {
         return ApiResponse.ok(clientService.list(keyword, status, page, size));
     }
 
@@ -61,7 +55,7 @@ public class OpenApiClientAdminController {
      * @return 读模型
      */
     @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('open:client:query')")
+    @PreAuthorize("hasAuthority(\'open:client:query\')")
     @RateLimiter(name = "api")
     public ApiResponse<OpenClientView> detail(@PathVariable Long id) {
         return ApiResponse.ok(clientService.detail(id));
@@ -74,7 +68,7 @@ public class OpenApiClientAdminController {
      * @return 明文凭证
      */
     @PostMapping
-    @PreAuthorize("hasAuthority('open:client:add')")
+    @PreAuthorize("hasAuthority(\'open:client:add\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "开放客户端", action = "新增")
@@ -90,12 +84,11 @@ public class OpenApiClientAdminController {
      * @return 更新后读模型
      */
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority('open:client:edit')")
+    @PreAuthorize("hasAuthority(\'open:client:edit\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "开放客户端", action = "修改")
-    public ApiResponse<OpenClientView> update(@PathVariable Long id,
-                                              @Valid @RequestBody OpenClientSaveRequest request) {
+    public ApiResponse<OpenClientView> update(@PathVariable Long id, @Valid @RequestBody OpenClientSaveRequest request) {
         return ApiResponse.ok(clientService.update(id, request));
     }
 
@@ -106,7 +99,7 @@ public class OpenApiClientAdminController {
      * @return 新明文凭证
      */
     @PostMapping("/{id}/reset-keys")
-    @PreAuthorize("hasAuthority('open:client:resetKey')")
+    @PreAuthorize("hasAuthority(\'open:client:resetKey\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "开放客户端", action = "重置密钥")
@@ -121,12 +114,16 @@ public class OpenApiClientAdminController {
      * @return 空成功响应
      */
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('open:client:remove')")
+    @PreAuthorize("hasAuthority(\'open:client:remove\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "开放客户端", action = "删除")
     public ApiResponse<Void> remove(@PathVariable Long id) {
         clientService.remove(id);
         return ApiResponse.ok();
+    }
+
+    public OpenApiClientAdminController(final OpenApiClientService clientService) {
+        this.clientService = clientService;
     }
 }

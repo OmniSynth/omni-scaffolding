@@ -5,7 +5,6 @@ import com.omni.scaffolding.common.api.ErrorCode;
 import com.omni.scaffolding.common.trace.TraceContext;
 import io.github.resilience4j.ratelimiter.RequestNotPermitted;
 import jakarta.validation.ConstraintViolationException;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -21,9 +20,9 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  *
  * <p>未知异常只打错误日志、不回传堆栈给客户端，避免信息泄露。
  */
-@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     /**
      * 业务异常 → 统一响应，并按错误码映射 HTTP 状态。
@@ -43,9 +42,7 @@ public class GlobalExceptionHandler {
             case BAD_REQUEST -> HttpStatus.BAD_REQUEST;
             default -> HttpStatus.OK;
         };
-        return ResponseEntity.status(status)
-                .body(ApiResponse.<Void>fail(ex.getErrorCode(), ex.getMessage())
-                        .withTraceId(TraceContext.getTraceId()));
+        return ResponseEntity.status(status).body(ApiResponse.<Void>fail(ex.getErrorCode(), ex.getMessage()).withTraceId(TraceContext.getTraceId()));
     }
 
     /**
@@ -54,33 +51,15 @@ public class GlobalExceptionHandler {
      * @param ex 校验或参数异常
      * @return 带首条错误信息的失败响应
      */
-    @ExceptionHandler({MethodArgumentNotValidException.class, BindException.class, ConstraintViolationException.class,
-            IllegalArgumentException.class})
+    @ExceptionHandler({MethodArgumentNotValidException.class, BindException.class, ConstraintViolationException.class, IllegalArgumentException.class})
     public ResponseEntity<ApiResponse<Void>> handleValidation(Exception ex) {
         String message = switch (ex) {
-            case MethodArgumentNotValidException manv -> manv.getBindingResult().getFieldErrors().stream()
-                    .findFirst()
-                    .map(err -> err.getDefaultMessage() == null || err.getDefaultMessage().isBlank()
-                            ? ErrorCode.BAD_REQUEST.getMessage()
-                            : err.getDefaultMessage())
-                    .orElse(ErrorCode.BAD_REQUEST.getMessage());
-            case BindException be -> be.getBindingResult().getFieldErrors().stream()
-                    .findFirst()
-                    .map(err -> err.getDefaultMessage() == null || err.getDefaultMessage().isBlank()
-                            ? ErrorCode.BAD_REQUEST.getMessage()
-                            : err.getDefaultMessage())
-                    .orElse(ErrorCode.BAD_REQUEST.getMessage());
-            case ConstraintViolationException cve -> cve.getConstraintViolations().stream()
-                    .findFirst()
-                    .map(v -> v.getMessage() == null || v.getMessage().isBlank()
-                            ? ErrorCode.BAD_REQUEST.getMessage()
-                            : v.getMessage())
-                    .orElse(ErrorCode.BAD_REQUEST.getMessage());
+            case MethodArgumentNotValidException manv -> manv.getBindingResult().getFieldErrors().stream().findFirst().map(err -> err.getDefaultMessage() == null || err.getDefaultMessage().isBlank() ? ErrorCode.BAD_REQUEST.getMessage() : err.getDefaultMessage()).orElse(ErrorCode.BAD_REQUEST.getMessage());
+            case BindException be -> be.getBindingResult().getFieldErrors().stream().findFirst().map(err -> err.getDefaultMessage() == null || err.getDefaultMessage().isBlank() ? ErrorCode.BAD_REQUEST.getMessage() : err.getDefaultMessage()).orElse(ErrorCode.BAD_REQUEST.getMessage());
+            case ConstraintViolationException cve -> cve.getConstraintViolations().stream().findFirst().map(v -> v.getMessage() == null || v.getMessage().isBlank() ? ErrorCode.BAD_REQUEST.getMessage() : v.getMessage()).orElse(ErrorCode.BAD_REQUEST.getMessage());
             default -> ex.getMessage() == null ? ErrorCode.BAD_REQUEST.getMessage() : ex.getMessage();
         };
-        return ResponseEntity.badRequest()
-                .body(ApiResponse.<Void>fail(ErrorCode.BAD_REQUEST, message)
-                        .withTraceId(TraceContext.getTraceId()));
+        return ResponseEntity.badRequest().body(ApiResponse.<Void>fail(ErrorCode.BAD_REQUEST, message).withTraceId(TraceContext.getTraceId()));
     }
 
     /**
@@ -91,9 +70,7 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(RequestNotPermitted.class)
     public ResponseEntity<ApiResponse<Void>> handleRateLimit(RequestNotPermitted ex) {
-        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
-                .body(ApiResponse.<Void>fail(ErrorCode.TOO_MANY_REQUESTS)
-                        .withTraceId(TraceContext.getTraceId()));
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(ApiResponse.<Void>fail(ErrorCode.TOO_MANY_REQUESTS).withTraceId(TraceContext.getTraceId()));
     }
 
     /**
@@ -104,12 +81,8 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler({BadCredentialsException.class, AuthenticationException.class})
     public ResponseEntity<ApiResponse<Void>> handleAuth(AuthenticationException ex) {
-        String message = ex instanceof BadCredentialsException
-                ? "用户名或密码错误"
-                : ErrorCode.UNAUTHORIZED.getMessage();
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body(ApiResponse.<Void>fail(ErrorCode.UNAUTHORIZED, message)
-                        .withTraceId(TraceContext.getTraceId()));
+        String message = ex instanceof BadCredentialsException ? "用户名或密码错误" : ErrorCode.UNAUTHORIZED.getMessage();
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ApiResponse.<Void>fail(ErrorCode.UNAUTHORIZED, message).withTraceId(TraceContext.getTraceId()));
     }
 
     /**
@@ -120,9 +93,7 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiResponse<Void>> handleAccessDenied(AccessDeniedException ex) {
-        return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                .body(ApiResponse.<Void>fail(ErrorCode.FORBIDDEN)
-                        .withTraceId(TraceContext.getTraceId()));
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ApiResponse.<Void>fail(ErrorCode.FORBIDDEN).withTraceId(TraceContext.getTraceId()));
     }
 
     /**
@@ -134,8 +105,6 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleUnknown(Exception ex) {
         log.error("Unhandled exception", ex);
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(ApiResponse.<Void>fail(ErrorCode.INTERNAL_ERROR)
-                        .withTraceId(TraceContext.getTraceId()));
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ApiResponse.<Void>fail(ErrorCode.INTERNAL_ERROR).withTraceId(TraceContext.getTraceId()));
     }
 }

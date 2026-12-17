@@ -29,12 +29,10 @@ import com.omni.scaffolding.security.online.OnlineSessionService;
 import com.omni.scaffolding.security.password.PasswordPolicyValidator;
 import com.omni.scaffolding.security.sign.LoginSignService;
 import com.omni.scaffolding.security.sign.LoginTicketView;
-import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.time.Instant;
 import java.util.List;
 
@@ -46,9 +44,7 @@ import java.util.List;
  * 登录前校验验证码、失败锁定与服务端一次性 ticket；成功/失败均写入登录日志（独立事务）。
  */
 @Service
-@RequiredArgsConstructor
 public class AuthService {
-
     private final SysUserQueryMapper userQueryMapper;
     private final SysMenuQueryMapper menuQueryMapper;
     private final SysUserRepository userRepository;
@@ -94,10 +90,7 @@ public class AuthService {
      * @return 访问令牌与权限摘要
      */
     @Transactional(readOnly = true)
-    public LoginResponse login(LoginRequest request,
-                               String ip,
-                               String userAgent,
-                               String ticket) {
+    public LoginResponse login(LoginRequest request, String ip, String userAgent, String ticket) {
         String username = request.getUsername() == null ? "" : request.getUsername().trim();
         try {
             captchaService.verifyAndConsume(request.getCaptchaId(), request.getCaptchaCode());
@@ -107,7 +100,6 @@ public class AuthService {
             loginLogService.record(null, username, ip, userAgent, false, ex.getMessage());
             throw ex;
         }
-
         UserAuthView user = userQueryMapper.findAuthViewByUsername(username);
         if (user == null) {
             loginLockService.recordFailure(username);
@@ -123,23 +115,18 @@ public class AuthService {
             loginLogService.record(user.getId(), username, ip, userAgent, false, "用户名或密码错误");
             throw new BusinessException(ErrorCode.UNAUTHORIZED, "用户名或密码错误");
         }
-
         loginLockService.clearFailures(username);
         // 登录前失效动态权限缓存，避免 seed/后台改菜单后仍命中旧权限导致 403
         permissionCacheEvictor.evictUser(user.getId());
         List<String> roles = userQueryMapper.findRoleCodesByUserId(user.getId());
         List<String> permissions = userQueryMapper.findPermissionCodesByUserId(user.getId());
         String dataScope = mergeDataScope(userQueryMapper.findDataScopesByUserId(user.getId())).name();
-        IssuedToken issued = jwtService.generateToken(
-                user.getUsername(), user.getId(), user.getDeptId(), dataScope, roles, permissions);
-        onlineSessionService.register(
-                issued.jti(), user.getId(), user.getUsername(), user.getDeptId(), ip, userAgent, issued.expireAt());
+        IssuedToken issued = jwtService.generateToken(user.getUsername(), user.getId(), user.getDeptId(), dataScope, roles, permissions);
+        onlineSessionService.register(issued.jti(), user.getId(), user.getUsername(), user.getDeptId(), ip, userAgent, issued.expireAt());
         enforceSessionLimit(user.getId());
         loginLogService.record(user.getId(), username, ip, userAgent, true, "登录成功");
         boolean mustChange = Boolean.TRUE.equals(user.getMustChangePwd());
-        return new LoginResponse(
-                issued.accessToken(), "Bearer", user.getId(), user.getUsername(), user.getDeptId(),
-                dataScope, roles, permissions, mustChange);
+        return new LoginResponse(issued.accessToken(), "Bearer", user.getId(), user.getUsername(), user.getDeptId(), dataScope, roles, permissions, mustChange);
     }
 
     /**
@@ -153,7 +140,6 @@ public class AuthService {
         OmniSecurityProperties.SessionLimit defaults = securityProperties.getSessionLimit();
         boolean enabled = defaults.isEnabled();
         int maxDevices = defaults.getMaxDevices();
-
         String enabledCfg = configService.getValue(ConfigKeys.SECURITY_SESSION_LIMIT_ENABLED);
         if (enabledCfg != null && !enabledCfg.isBlank()) {
             enabled = Boolean.parseBoolean(enabledCfg.trim());
@@ -163,9 +149,9 @@ public class AuthService {
             try {
                 maxDevices = Integer.parseInt(maxCfg.trim());
             } catch (NumberFormatException ignored) {
-                // 非法值回落 YAML
             }
         }
+        // 非法值回落 YAML
         if (!enabled || maxDevices <= 0) {
             return;
         }
@@ -191,9 +177,7 @@ public class AuthService {
         if (detail == null) {
             throw new BusinessException(ErrorCode.NOT_FOUND, "用户不存在");
         }
-        SysUser entity = userRepository.findById(userId)
-                .filter(u -> u.getDeleted() == 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "用户不存在"));
+        SysUser entity = userRepository.findById(userId).filter(u -> u.getDeleted() == 0).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "用户不存在"));
         boolean dynamic = securityProperties.getDynamicPermission().isEnabled();
         CurrentUserView view = new CurrentUserView();
         view.setUserId(detail.getId());
@@ -222,8 +206,7 @@ public class AuthService {
         view.setPermissions(detail.getPermissions());
         view.setDynamicPermission(dynamic);
         view.setMustChangePwd(Boolean.TRUE.equals(entity.getMustChangePwd()));
-        List<MenuTreeNode> flat = TreeBuilder.retainEffectiveSidebarMenus(
-                menuQueryMapper.listSidebarMenusByUserId(userId));
+        List<MenuTreeNode> flat = TreeBuilder.retainEffectiveSidebarMenus(menuQueryMapper.listSidebarMenusByUserId(userId));
         view.setMenus(TreeBuilder.buildMenuTree(flat));
         return view;
     }
@@ -237,9 +220,7 @@ public class AuthService {
     @CacheEvict(cacheNames = CacheNames.USERS, allEntries = true)
     public void changePassword(ChangePasswordRequest request) {
         Long userId = SecurityUtils.requireUserId();
-        SysUser user = userRepository.findById(userId)
-                .filter(u -> u.getDeleted() == 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "用户不存在"));
+        SysUser user = userRepository.findById(userId).filter(u -> u.getDeleted() == 0).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "用户不存在"));
         if (!passwordEncoder.matches(request.getOldPassword(), user.getPasswordHash())) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "原密码不正确");
         }
@@ -266,5 +247,23 @@ public class AuthService {
             result = DataScopeType.max(result, DataScopeType.from(scope));
         }
         return result;
+    }
+
+    public AuthService(final SysUserQueryMapper userQueryMapper, final SysMenuQueryMapper menuQueryMapper, final SysUserRepository userRepository, final PasswordEncoder passwordEncoder, final JwtService jwtService, final OmniSecurityProperties securityProperties, final PermissionCacheEvictor permissionCacheEvictor, final LoginLogService loginLogService, final LoginSignService loginSignService, final OnlineSessionService onlineSessionService, final FileContentSigner fileContentSigner, final CaptchaService captchaService, final LoginLockService loginLockService, final PasswordPolicyValidator passwordPolicyValidator, final ConfigService configService) {
+        this.userQueryMapper = userQueryMapper;
+        this.menuQueryMapper = menuQueryMapper;
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
+        this.securityProperties = securityProperties;
+        this.permissionCacheEvictor = permissionCacheEvictor;
+        this.loginLogService = loginLogService;
+        this.loginSignService = loginSignService;
+        this.onlineSessionService = onlineSessionService;
+        this.fileContentSigner = fileContentSigner;
+        this.captchaService = captchaService;
+        this.loginLockService = loginLockService;
+        this.passwordPolicyValidator = passwordPolicyValidator;
+        this.configService = configService;
     }
 }

@@ -5,19 +5,15 @@ import com.omni.scaffolding.common.cache.RedisKeys;
 import com.omni.scaffolding.common.exception.BusinessException;
 import com.omni.scaffolding.config.OmniSecurityProperties;
 import com.omni.scaffolding.infra.redis.RedisService;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-
 import java.time.Duration;
 
 /**
  * 登录失败锁定：按用户名计数，超过阈值后在 TTL 内拒绝登录。
  */
 @Service
-@RequiredArgsConstructor
 public class LoginLockService {
-
     private final OmniSecurityProperties securityProperties;
     private final RedisService redisService;
 
@@ -47,8 +43,7 @@ public class LoginLockService {
         }
         Long ttl = redisService.getExpireSeconds(key);
         long remain = ttl == null || ttl < 0 ? cfg.getLockSeconds() : ttl;
-        throw new BusinessException(ErrorCode.TOO_MANY_REQUESTS,
-                "登录失败次数过多，请 " + Math.max(1, remain) + " 秒后再试");
+        throw new BusinessException(ErrorCode.TOO_MANY_REQUESTS, "登录失败次数过多，请 " + Math.max(1, remain) + " 秒后再试");
     }
 
     /**
@@ -77,7 +72,13 @@ public class LoginLockService {
         redisService.delete(RedisKeys.loginFailUser(normalize(username)));
     }
 
+    /** 用户名规范化：去空白并转小写，保证计数 Key 一致。 */
     private static String normalize(String username) {
         return username.trim().toLowerCase();
+    }
+
+    public LoginLockService(final OmniSecurityProperties securityProperties, final RedisService redisService) {
+        this.securityProperties = securityProperties;
+        this.redisService = redisService;
     }
 }

@@ -10,12 +10,9 @@ import com.omni.scaffolding.modules.system.dto.log.LoginLogView;
 import com.omni.scaffolding.modules.system.entity.SysLoginLog;
 import com.omni.scaffolding.modules.system.mapper.SysLoginLogQueryMapper;
 import com.omni.scaffolding.modules.system.repository.SysLoginLogRepository;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.time.Instant;
 import java.util.List;
 
@@ -24,13 +21,10 @@ import java.util.List;
  *
  * <p>写入使用独立事务，避免登录失败回滚时日志一并丢失。
  */
-@Slf4j
 @Service
-@RequiredArgsConstructor
 public class LoginLogService {
-
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(LoginLogService.class);
     private static final int MAX_UA = 512;
-
     private final SysLoginLogRepository loginLogRepository;
     private final SysLoginLogQueryMapper loginLogQueryMapper;
 
@@ -125,5 +119,10 @@ public class LoginLogService {
             return null;
         }
         return value.trim();
+    }
+
+    public LoginLogService(final SysLoginLogRepository loginLogRepository, final SysLoginLogQueryMapper loginLogQueryMapper) {
+        this.loginLogRepository = loginLogRepository;
+        this.loginLogQueryMapper = loginLogQueryMapper;
     }
 }

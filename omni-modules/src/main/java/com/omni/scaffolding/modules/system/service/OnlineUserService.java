@@ -8,10 +8,8 @@ import com.omni.scaffolding.modules.system.mapper.SysUserQueryMapper;
 import com.omni.scaffolding.security.SecurityUtils;
 import com.omni.scaffolding.security.online.OnlineSession;
 import com.omni.scaffolding.security.online.OnlineSessionService;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-
 import java.util.List;
 import java.util.Locale;
 
@@ -21,9 +19,7 @@ import java.util.Locale;
  * <p>基于 Redis 在线会话列表；踢下线会将 jti 加入黑名单。
  */
 @Service
-@RequiredArgsConstructor
 public class OnlineUserService {
-
     private final OnlineSessionService onlineSessionService;
     private final SysUserQueryMapper userQueryMapper;
 
@@ -37,11 +33,7 @@ public class OnlineUserService {
     public List<OnlineUserView> list(String username, String ip) {
         String usernameKeyword = normalize(username);
         String ipKeyword = normalize(ip);
-        return onlineSessionService.listOnline().stream()
-                .filter(session -> match(session.getUsername(), usernameKeyword))
-                .filter(session -> match(session.getIp(), ipKeyword))
-                .map(this::toView)
-                .toList();
+        return onlineSessionService.listOnline().stream().filter(session -> match(session.getUsername(), usernameKeyword)).filter(session -> match(session.getIp(), ipKeyword)).map(this::toView).toList();
     }
 
     /**
@@ -113,5 +105,10 @@ public class OnlineUserService {
             return false;
         }
         return source.toLowerCase(Locale.ROOT).contains(keyword);
+    }
+
+    public OnlineUserService(final OnlineSessionService onlineSessionService, final SysUserQueryMapper userQueryMapper) {
+        this.onlineSessionService = onlineSessionService;
+        this.userQueryMapper = userQueryMapper;
     }
 }

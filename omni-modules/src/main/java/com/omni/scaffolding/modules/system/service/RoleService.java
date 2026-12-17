@@ -15,10 +15,8 @@ import com.omni.scaffolding.modules.system.repository.SysMenuRepository;
 import com.omni.scaffolding.modules.system.repository.SysRoleRepository;
 import com.omni.scaffolding.security.SecurityUtils;
 import com.omni.scaffolding.security.datascope.DataScopeType;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -37,16 +35,12 @@ import java.util.Set;
  * 菜单或数据范围超出自身天花板的角色，且仅可授予自身已有菜单子集。
  */
 @Service
-@RequiredArgsConstructor
 public class RoleService {
-
     /**
      * 内置超级管理员角色 ID，受保护。
      */
     private static final long ADMIN_ROLE_ID = 1L;
-
-    private static final long EXPORT_LIMIT = 10_000L;
-
+    private static final long EXPORT_LIMIT = 10000L;
     private final SysRoleRepository roleRepository;
     private final SysMenuRepository menuRepository;
     private final SysRoleQueryMapper roleQueryMapper;
@@ -77,9 +71,7 @@ public class RoleService {
      */
     @Transactional(readOnly = true)
     public List<RoleExportRow> exportRoles() {
-        return roleQueryMapper.listRoles(EXPORT_LIMIT, 0).stream()
-                .map(this::toExportRow)
-                .toList();
+        return roleQueryMapper.listRoles(EXPORT_LIMIT, 0).stream().map(this::toExportRow).toList();
     }
 
     /**
@@ -177,8 +169,7 @@ public class RoleService {
     @Transactional
     public RoleView update(Long roleId, RoleSaveRequest request) {
         validateDataScope(request.getDataScope());
-        SysRole role = roleRepository.findByIdAndDeleted(roleId, 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "角色不存在"));
+        SysRole role = roleRepository.findByIdAndDeleted(roleId, 0).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "角色不存在"));
         assertCanManageRole(role);
         assertDataScopeWithinCeiling(request.getDataScope());
         roleRepository.findByCodeAndDeleted(request.getCode(), 0).ifPresent(other -> {
@@ -219,8 +210,7 @@ public class RoleService {
         if (roleId.equals(ADMIN_ROLE_ID) && !status) {
             throw new BusinessException(ErrorCode.FORBIDDEN, "不能停用系统管理员角色");
         }
-        SysRole role = roleRepository.findByIdAndDeleted(roleId, 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "角色不存在"));
+        SysRole role = roleRepository.findByIdAndDeleted(roleId, 0).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "角色不存在"));
         assertCanManageRole(role);
         role.setStatus(status);
         roleRepository.saveAndFlush(role);
@@ -240,8 +230,7 @@ public class RoleService {
         if (roleId.equals(ADMIN_ROLE_ID)) {
             throw new BusinessException(ErrorCode.FORBIDDEN, "不能删除系统管理员角色");
         }
-        SysRole role = roleRepository.findByIdAndDeleted(roleId, 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "角色不存在"));
+        SysRole role = roleRepository.findByIdAndDeleted(roleId, 0).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "角色不存在"));
         assertCanManageRole(role);
         if (roleQueryMapper.countUsersByRoleId(roleId) > 0) {
             throw new BusinessException(ErrorCode.CONFLICT, "角色已分配给用户，无法删除");
@@ -273,8 +262,7 @@ public class RoleService {
             return;
         }
         for (Long menuId : menuIds) {
-            menuRepository.findByIdAndDeleted(menuId, 0)
-                    .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "菜单不存在: " + menuId));
+            menuRepository.findByIdAndDeleted(menuId, 0).orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "菜单不存在: " + menuId));
         }
     }
 
@@ -389,5 +377,13 @@ public class RoleService {
         } catch (Exception ex) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "数据范围取值无效");
         }
+    }
+
+    public RoleService(final SysRoleRepository roleRepository, final SysMenuRepository menuRepository, final SysRoleQueryMapper roleQueryMapper, final SysUserQueryMapper userQueryMapper, final PermissionCacheEvictor permissionCacheEvictor) {
+        this.roleRepository = roleRepository;
+        this.menuRepository = menuRepository;
+        this.roleQueryMapper = roleQueryMapper;
+        this.userQueryMapper = userQueryMapper;
+        this.permissionCacheEvictor = permissionCacheEvictor;
     }
 }

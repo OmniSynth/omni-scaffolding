@@ -35,7 +35,7 @@ public interface SysFileQueryMapper {
      * @param contentTypePrefix 可选，MIME 前缀
      * @param limit             每页条数
      * @param offset            偏移量
-     * @return 当前页记录（不含 previewUrl，由服务层填充）
+     * @return 当前页记录（不含 previewUrl；预览由 {@code preview-url} 接口按需签发）
      */
     List<FileView> searchFiles(@Param("keyword") String keyword,
                                @Param("bizType") String bizType,

@@ -9,10 +9,8 @@ import com.omni.scaffolding.common.file.StoreRequest;
 import com.omni.scaffolding.common.file.StoredObject;
 import com.omni.scaffolding.common.file.StoredObjectRef;
 import com.omni.scaffolding.config.OmniFileProperties;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
-
 import java.io.InputStream;
 import java.util.List;
 import java.util.Locale;
@@ -27,9 +25,7 @@ import java.util.stream.Collectors;
  * 以便切换厂商后仍能访问旧对象。
  */
 @Component
-@RequiredArgsConstructor
 public class OssObjectStorage implements ObjectStorage {
-
     private final OmniFileProperties fileProperties;
     private final List<OssProviderPlugin> plugins;
 
@@ -54,9 +50,7 @@ public class OssObjectStorage implements ObjectStorage {
      */
     @Override
     public InputStream open(StoredObjectRef ref) {
-        String provider = StringUtils.hasText(ref.ossProvider())
-                ? ref.ossProvider()
-                : fileProperties.getOss().getProvider();
+        String provider = StringUtils.hasText(ref.ossProvider()) ? ref.ossProvider() : fileProperties.getOss().getProvider();
         return resolve(provider).open(ref);
     }
 
@@ -65,9 +59,7 @@ public class OssObjectStorage implements ObjectStorage {
      */
     @Override
     public void delete(StoredObjectRef ref) {
-        String provider = StringUtils.hasText(ref.ossProvider())
-                ? ref.ossProvider()
-                : fileProperties.getOss().getProvider();
+        String provider = StringUtils.hasText(ref.ossProvider()) ? ref.ossProvider() : fileProperties.getOss().getProvider();
         resolve(provider).delete(ref);
     }
 
@@ -81,16 +73,20 @@ public class OssObjectStorage implements ObjectStorage {
         if (!StringUtils.hasText(providerId)) {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "未配置 omni.file.oss.provider");
         }
-        Map<String, OssProviderPlugin> map = plugins.stream()
-                .collect(Collectors.toMap(
-                        p -> p.providerId().toLowerCase(Locale.ROOT),
-                        Function.identity(),
-                        (a, b) -> a));
+        Map<String, OssProviderPlugin> map = plugins.stream().collect(Collectors.toMap(p -> p.providerId().toLowerCase(Locale.ROOT), Function.identity(), (a, b) -> a));
         OssProviderPlugin plugin = map.get(providerId.toLowerCase(Locale.ROOT));
         if (plugin == null) {
-            throw new BusinessException(ErrorCode.INTERNAL_ERROR,
-                    "未找到 OSS 插件: " + providerId + "，已注册: " + map.keySet());
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "未找到 OSS 插件: " + providerId + "，已注册: " + map.keySet());
         }
         return plugin;
+    }
+
+    /**
+     * @param fileProperties 文件存储配置（含默认 OSS provider）
+     * @param plugins        已注册的 OSS 厂商插件
+     */
+    public OssObjectStorage(final OmniFileProperties fileProperties, final List<OssProviderPlugin> plugins) {
+        this.fileProperties = fileProperties;
+        this.plugins = plugins;
     }
 }

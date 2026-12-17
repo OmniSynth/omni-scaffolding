@@ -37,6 +37,7 @@ spring:
     open-in-view: false
     hibernate:
       # Schema 由 JPA 维护：改 Entity 后重启自动建表/补列（不删列、不改类型）
+      # 默认 update 便于本地/开发；生产由 application-prod.yml 覆盖为 validate
       ddl-auto: update
     properties:
       hibernate:
@@ -227,6 +228,20 @@ omni:
     storage-type: ${OMNI_FILE_STORAGE_TYPE:local}
     max-bytes: ${OMNI_FILE_MAX_BYTES:20971520}
     avatar-max-bytes: ${OMNI_FILE_AVATAR_MAX_BYTES:2097152}
+    # 空列表表示不限制；默认白名单拒绝 HTML/SVG 等可执行内容
+    allowed-content-types:
+      - image/jpeg
+      - image/png
+      - image/gif
+      - image/webp
+      - application/pdf
+      - application/msword
+      - application/vnd.openxmlformats-officedocument.wordprocessingml.document
+      - application/vnd.ms-excel
+      - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+      - application/zip
+      - application/x-zip-compressed
+      - text/plain
     sign-secret: ${OMNI_FILE_SIGN_SECRET:}
     sign-ttl-seconds: ${OMNI_FILE_SIGN_TTL_SECONDS:900}
     physical-delete: true

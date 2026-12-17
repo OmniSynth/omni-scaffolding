@@ -2,8 +2,6 @@ package com.omni.scaffolding.modules.demo.es;
 
 import com.omni.scaffolding.config.OmniElasticsearchProperties;
 import com.omni.scaffolding.modules.demo.entity.DemoProduct;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
@@ -12,12 +10,10 @@ import org.springframework.stereotype.Component;
 /**
  * 将 MySQL 商品同步写入 ES（仅 {@code omni.elasticsearch.enabled=true} 时注册）。
  */
-@Slf4j
 @Component
-@RequiredArgsConstructor
 @ConditionalOnProperty(prefix = "omni.elasticsearch", name = "enabled", havingValue = "true")
 public class DemoProductEsIndexer {
-
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(DemoProductEsIndexer.class);
     private final ElasticsearchOperations elasticsearchOperations;
     private final OmniElasticsearchProperties elasticsearchProperties;
 
@@ -57,5 +53,10 @@ public class DemoProductEsIndexer {
         doc.setStatus(product.getStatus());
         doc.setCreatedAt(product.getCreatedAt());
         return doc;
+    }
+
+    public DemoProductEsIndexer(final ElasticsearchOperations elasticsearchOperations, final OmniElasticsearchProperties elasticsearchProperties) {
+        this.elasticsearchOperations = elasticsearchOperations;
+        this.elasticsearchProperties = elasticsearchProperties;
     }
 }

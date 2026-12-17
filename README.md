@@ -1,6 +1,6 @@
 # Omni Scaffolding
 
-Java 21 + Spring Boot 3.4 单体脚手架，面向高并发、高可用业务场景。默认开启虚拟线程，采用 **JPA（写/简单 CRUD）+ MyBatis-Plus（复杂查询）** 双轨持久化。
+Java 21 + Spring Boot 3.5 单体脚手架，面向高并发、高可用业务场景。默认开启虚拟线程，采用 **JPA（写/简单 CRUD）+ MyBatis-Plus（复杂查询）** 双轨持久化。
 
 | 项 | 说明 |
 |----|------|
@@ -28,7 +28,7 @@ Java 21 + Spring Boot 3.4 单体脚手架，面向高并发、高可用业务场
 | 层级 | 选型 |
 |------|------|
 | Runtime | Java 21 LTS + Virtual Threads |
-| Framework | Spring Boot 3.4 / Spring MVC |
+| Framework | Spring Boot 3.5 / Spring MVC |
 | Persistence | Spring Data JPA + MyBatis-Plus + MySQL 8 + dynamic-datasource（主从） |
 | Cache / Lock | Redis 7 |
 | Object Storage | Local / MinIO / 可插拔 OSS（默认 Local） |
@@ -127,7 +127,7 @@ flowchart TB
 3. 主从通过 `dynamic-datasource` + Druid；JPA 读默认仍走主库，避免复制延迟  
 4. **`*QueryMapper` 写方法**（`insert` / `delete` / `update` / `clear`）**留在主库**；仅 `find/list/search/count/...` 切从库（见 `ReadWriteDataSourceAspect`）  
 5. **同事务内 JPA 写后立刻 MyBatis 读/写关联**：必须 `repository.saveAndFlush(...)`，否则会出现外键失败或详情读空  
-6. Schema 由 JPA `ddl-auto=update` 维护（主库）；空库种子见 `db/seed.sql`；`update` 不删列/不改类型  
+6. Schema：开发 `ddl-auto=update`；生产 `validate` + `sql/` 审阅脚本；空库种子见 `db/seed.sql`
 7. 连接池监控：`/druid/*`；主+从各一池，勿为虚拟线程无脑放大  
 
 **单库怎么配：**
@@ -188,7 +188,7 @@ flowchart TB
 
 | 机制 | 说明 |
 |------|------|
-| JPA `ddl-auto=update` | 按 Entity 建表/补列；关联表需有轻量 Entity |
+| JPA Schema | 开发 `update` 建表/补列；生产 `validate`（DDL 走 `sql/`）；关联表需有轻量 Entity |
 | Quartz `initialize-schema=always` | 启用 Quartz 时自动建 `QRTZ_*` |
 | `db/seed.sql` + `DataSeedRunner` | 空库（无用户）写入 admin/菜单/字典等演示数据 |
 
@@ -237,7 +237,7 @@ flowchart TB
 - **Compose 默认**：库名 `omni`，账号 `omni` /（见 `.env`）  
 - **开发 profile**：以 `application-dev.yml` 的 `DB_*` 为准（可用环境变量覆盖）  
 - 字符集：`utf8mb4`；时区：`+08:00`  
-- Schema 由 JPA `ddl-auto=update` 维护（主库）；空库种子见 `db/seed.sql`  
+- Schema：开发 `update` / 生产 `validate`（见 [docs/ADOPT.md](./docs/ADOPT.md)）；空库种子见 `db/seed.sql`
 - JDBC URL 建议带 `openTelemetry=DISABLED`（Connector/J 9 默认 PREFERRED，有 OTel API 时会对 IP reverse DNS，建连极慢）  
 - 生产：`useSSL=true`，账号密码用环境变量注入  
 

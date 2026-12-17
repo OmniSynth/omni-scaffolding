@@ -9,7 +9,6 @@ import com.omni.scaffolding.modules.open.dto.endpoint.OpenEndpointView;
 import com.omni.scaffolding.modules.open.service.OpenApiEndpointService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,7 +19,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
 import java.util.List;
 
 /**
@@ -31,9 +29,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/api/open/admin/endpoints")
-@RequiredArgsConstructor
 public class OpenApiEndpointController {
-
     private final OpenApiEndpointService endpointService;
 
     /**
@@ -46,12 +42,9 @@ public class OpenApiEndpointController {
      * @return 分页结果
      */
     @GetMapping
-    @PreAuthorize("hasAnyAuthority('open:endpoint:query','open:client:add','open:client:edit')")
+    @PreAuthorize("hasAnyAuthority(\'open:endpoint:query\',\'open:client:add\',\'open:client:edit\')")
     @RateLimiter(name = "api")
-    public ApiResponse<PageResult<OpenEndpointView>> list(@RequestParam(required = false) String keyword,
-                                                          @RequestParam(required = false) Boolean status,
-                                                          @RequestParam(required = false) Long page,
-                                                          @RequestParam(required = false) Long size) {
+    public ApiResponse<PageResult<OpenEndpointView>> list(@RequestParam(required = false) String keyword, @RequestParam(required = false) Boolean status, @RequestParam(required = false) Long page, @RequestParam(required = false) Long size) {
         return ApiResponse.ok(endpointService.list(keyword, status, page, size));
     }
 
@@ -61,7 +54,7 @@ public class OpenApiEndpointController {
      * @return 启用接口列表
      */
     @GetMapping("/enabled")
-    @PreAuthorize("hasAnyAuthority('open:endpoint:query','open:client:add','open:client:edit')")
+    @PreAuthorize("hasAnyAuthority(\'open:endpoint:query\',\'open:client:add\',\'open:client:edit\')")
     @RateLimiter(name = "api")
     public ApiResponse<List<OpenEndpointView>> listEnabled() {
         return ApiResponse.ok(endpointService.listEnabled());
@@ -74,7 +67,7 @@ public class OpenApiEndpointController {
      * @return 读模型
      */
     @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('open:endpoint:query')")
+    @PreAuthorize("hasAuthority(\'open:endpoint:query\')")
     @RateLimiter(name = "api")
     public ApiResponse<OpenEndpointView> detail(@PathVariable Long id) {
         return ApiResponse.ok(endpointService.detail(id));
@@ -87,7 +80,7 @@ public class OpenApiEndpointController {
      * @return 新建读模型
      */
     @PostMapping
-    @PreAuthorize("hasAuthority('open:endpoint:add')")
+    @PreAuthorize("hasAuthority(\'open:endpoint:add\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "开放接口目录", action = "新增")
@@ -103,12 +96,11 @@ public class OpenApiEndpointController {
      * @return 更新后读模型
      */
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority('open:endpoint:edit')")
+    @PreAuthorize("hasAuthority(\'open:endpoint:edit\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "开放接口目录", action = "修改")
-    public ApiResponse<OpenEndpointView> update(@PathVariable Long id,
-                                                @Valid @RequestBody OpenEndpointSaveRequest request) {
+    public ApiResponse<OpenEndpointView> update(@PathVariable Long id, @Valid @RequestBody OpenEndpointSaveRequest request) {
         return ApiResponse.ok(endpointService.update(id, request));
     }
 
@@ -119,12 +111,16 @@ public class OpenApiEndpointController {
      * @return 空成功响应
      */
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('open:endpoint:remove')")
+    @PreAuthorize("hasAuthority(\'open:endpoint:remove\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "开放接口目录", action = "删除")
     public ApiResponse<Void> remove(@PathVariable Long id) {
         endpointService.remove(id);
         return ApiResponse.ok();
+    }
+
+    public OpenApiEndpointController(final OpenApiEndpointService endpointService) {
+        this.endpointService = endpointService;
     }
 }

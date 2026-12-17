@@ -8,12 +8,10 @@ import com.omni.scaffolding.modules.tool.gen.dto.GenConfigSummary;
 import com.omni.scaffolding.modules.tool.gen.dto.GenTableConfig;
 import com.omni.scaffolding.modules.tool.gen.entity.ToolGenConfig;
 import com.omni.scaffolding.modules.tool.gen.repository.ToolGenConfigRepository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
-
 import java.util.List;
 import java.util.Locale;
 
@@ -22,9 +20,7 @@ import java.util.Locale;
  */
 @Service
 @Profile("!test & !prod")
-@RequiredArgsConstructor
 public class GenConfigPersistService {
-
     private final ToolGenConfigRepository repository;
 
     /**
@@ -40,8 +36,7 @@ public class GenConfigPersistService {
      */
     @Transactional(readOnly = true)
     public GenTableConfig load(String tableName) {
-        ToolGenConfig row = repository.findByTableNameAndDeleted(requireTable(tableName), 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "未找到已保存配置: " + tableName));
+        ToolGenConfig row = repository.findByTableNameAndDeleted(requireTable(tableName), 0).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "未找到已保存配置: " + tableName));
         return parseConfig(row.getConfigJson());
     }
 
@@ -78,12 +73,14 @@ public class GenConfigPersistService {
      */
     @Transactional
     public void remove(String tableName) {
-        ToolGenConfig row = repository.findByTableNameAndDeleted(requireTable(tableName), 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "未找到已保存配置: " + tableName));
+        ToolGenConfig row = repository.findByTableNameAndDeleted(requireTable(tableName), 0).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "未找到已保存配置: " + tableName));
         row.setDeleted(1);
         repository.save(row);
     }
 
+    /**
+     * 持久化行转为列表摘要。
+     */
     private GenConfigSummary toSummary(ToolGenConfig row) {
         GenConfigSummary s = new GenConfigSummary();
         s.setId(row.getId());
@@ -94,6 +91,9 @@ public class GenConfigPersistService {
         return s;
     }
 
+    /**
+     * 反序列化配置 JSON；损坏时抛业务异常。
+     */
     private GenTableConfig parseConfig(String json) {
         GenTableConfig config = JsonUtils.fromJson(json, GenTableConfig.class);
         if (config == null || config.getColumns() == null || config.getColumns().isEmpty()) {
@@ -102,6 +102,9 @@ public class GenConfigPersistService {
         return config;
     }
 
+    /**
+     * 校验并 trim 表名。
+     */
     private static String requireTable(String tableName) {
         if (!StringUtils.hasText(tableName)) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "表名不能为空");
@@ -115,5 +118,9 @@ public class GenConfigPersistService {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "不支持的模板类型: " + tplType);
         }
         return t;
+    }
+
+    public GenConfigPersistService(final ToolGenConfigRepository repository) {
+        this.repository = repository;
     }
 }

@@ -3,7 +3,6 @@ package ${dtoPackage};
 <#if hasDictColumns>
 import com.omni.scaffolding.common.dict.DictText;
 </#if>
-import lombok.Data;
 <#if needBigDecimal>
 import java.math.BigDecimal;
 </#if>
@@ -18,7 +17,6 @@ import java.util.List;
  *
  * @author ${cfg.author}
  */
-@Data
 public class ${functionCamel}View {
 
 <#list viewColumns as col>
@@ -31,4 +29,22 @@ public class ${functionCamel}View {
 </#list>
     /** 子节点。 */
     private List<${functionCamel}View> children = new ArrayList<>();
+
+<#list viewColumns as col>
+    public ${col.javaType} get${col.javaField?cap_first}() {
+        return ${col.javaField};
+    }
+
+    public void set${col.javaField?cap_first}(${col.javaType} ${col.javaField}) {
+        this.${col.javaField} = ${col.javaField};
+    }
+
+</#list>
+    public List<${functionCamel}View> getChildren() {
+        return children;
+    }
+
+    public void setChildren(List<${functionCamel}View> children) {
+        this.children = children;
+    }
 }

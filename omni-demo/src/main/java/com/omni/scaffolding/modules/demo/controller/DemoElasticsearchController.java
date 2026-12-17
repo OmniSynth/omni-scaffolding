@@ -5,7 +5,6 @@ import com.omni.scaffolding.common.api.PageResult;
 import com.omni.scaffolding.common.web.RepeatSubmit;
 import com.omni.scaffolding.modules.demo.dto.ProductView;
 import com.omni.scaffolding.modules.demo.service.DemoProductEsService;
-import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,7 +12,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
 import java.util.Map;
 
 /**
@@ -21,10 +19,8 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/api/demo/es/products")
-@RequiredArgsConstructor
 @ConditionalOnProperty(prefix = "omni.elasticsearch", name = "enabled", havingValue = "true")
 public class DemoElasticsearchController {
-
     private final DemoProductEsService productEsService;
 
     /**
@@ -33,7 +29,7 @@ public class DemoElasticsearchController {
      * @return 索引文档数
      */
     @PostMapping("/reindex")
-    @PreAuthorize("hasAuthority('demo:product:write')")
+    @PreAuthorize("hasAuthority(\'demo:product:write\')")
     @RepeatSubmit
     public ApiResponse<Map<String, Integer>> reindex() {
         int count = productEsService.reindexAll();
@@ -51,12 +47,12 @@ public class DemoElasticsearchController {
      * @return 分页结果
      */
     @GetMapping("/search")
-    @PreAuthorize("hasAuthority('demo:product:read')")
-    public ApiResponse<PageResult<ProductView>> search(@RequestParam(required = false) String keyword,
-                                                       @RequestParam(required = false) String category,
-                                                       @RequestParam(required = false) String status,
-                                                       @RequestParam(required = false) Long page,
-                                                       @RequestParam(required = false) Long size) {
+    @PreAuthorize("hasAuthority(\'demo:product:read\')")
+    public ApiResponse<PageResult<ProductView>> search(@RequestParam(required = false) String keyword, @RequestParam(required = false) String category, @RequestParam(required = false) String status, @RequestParam(required = false) Long page, @RequestParam(required = false) Long size) {
         return ApiResponse.ok(productEsService.search(keyword, category, status, page, size));
+    }
+
+    public DemoElasticsearchController(final DemoProductEsService productEsService) {
+        this.productEsService = productEsService;
     }
 }

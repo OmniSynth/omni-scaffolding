@@ -1,6 +1,5 @@
 package ${subDtoPackage};
 
-import lombok.Data;
 <#if subNeedBigDecimal>
 import java.math.BigDecimal;
 </#if>
@@ -13,12 +12,21 @@ import java.time.Instant;
  *
  * @author ${cfg.author}
  */
-@Data
 public class ${subCamel}View {
 
 <#list subViewColumns as col>
     /** ${col.columnComment}。 */
     private ${col.javaType} ${col.javaField};
+
+</#list>
+<#list subViewColumns as col>
+    public ${col.javaType} get${col.javaField?cap_first}() {
+        return ${col.javaField};
+    }
+
+    public void set${col.javaField?cap_first}(${col.javaType} ${col.javaField}) {
+        this.${col.javaField} = ${col.javaField};
+    }
 
 </#list>
 }

@@ -3,7 +3,6 @@ package com.omni.scaffolding.security.password;
 import com.omni.scaffolding.common.api.ErrorCode;
 import com.omni.scaffolding.common.exception.BusinessException;
 import com.omni.scaffolding.config.OmniSecurityProperties;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
@@ -11,9 +10,7 @@ import org.springframework.util.StringUtils;
  * 按 {@link OmniSecurityProperties.PasswordPolicy} 校验明文密码。
  */
 @Component
-@RequiredArgsConstructor
 public class PasswordPolicyValidator {
-
     private final OmniSecurityProperties securityProperties;
 
     /**
@@ -57,5 +54,9 @@ public class PasswordPolicyValidator {
     public boolean isForceChangeOnReset() {
         OmniSecurityProperties.PasswordPolicy policy = securityProperties.getPasswordPolicy();
         return policy != null && policy.isForceChangeOnReset();
+    }
+
+    public PasswordPolicyValidator(final OmniSecurityProperties securityProperties) {
+        this.securityProperties = securityProperties;
     }
 }

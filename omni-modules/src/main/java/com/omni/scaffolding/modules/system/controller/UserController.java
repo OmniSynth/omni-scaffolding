@@ -16,7 +16,6 @@ import com.omni.scaffolding.modules.system.service.UserService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -36,9 +35,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/system/users")
-@RequiredArgsConstructor
 public class UserController {
-
     private final UserService userService;
 
     /**
@@ -50,11 +47,9 @@ public class UserController {
      * @return 分页结果
      */
     @GetMapping
-    @PreAuthorize("hasAuthority('system:user:query')")
+    @PreAuthorize("hasAuthority(\'system:user:query\')")
     @RateLimiter(name = "api")
-    public ApiResponse<PageResult<UserDetailView>> search(@RequestParam(required = false) String keyword,
-                                                          @RequestParam(required = false) Long page,
-                                                          @RequestParam(required = false) Long size) {
+    public ApiResponse<PageResult<UserDetailView>> search(@RequestParam(required = false) String keyword, @RequestParam(required = false) Long page, @RequestParam(required = false) Long size) {
         return ApiResponse.ok(userService.searchUsers(keyword, page, size));
     }
 
@@ -65,7 +60,7 @@ public class UserController {
      * @param response HTTP 响应，直接写入文件流
      */
     @GetMapping("/export")
-    @PreAuthorize("hasAuthority('system:user:export')")
+    @PreAuthorize("hasAuthority(\'system:user:export\')")
     @RateLimiter(name = "api")
     @OperLog(module = "用户管理", action = "导出")
     public void export(@RequestParam(required = false) String keyword, HttpServletResponse response) {
@@ -79,7 +74,7 @@ public class UserController {
      * @return 详情读模型（明文，供编辑回填）
      */
     @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('system:user:query')")
+    @PreAuthorize("hasAuthority(\'system:user:query\')")
     @RateLimiter(name = "api")
     @WithoutDesensitize
     public ApiResponse<UserDetailView> detail(@PathVariable Long id) {
@@ -93,7 +88,7 @@ public class UserController {
      * @return 新建用户详情
      */
     @PostMapping
-    @PreAuthorize("hasAuthority('system:user:add')")
+    @PreAuthorize("hasAuthority(\'system:user:add\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @WithoutDesensitize
@@ -110,7 +105,7 @@ public class UserController {
      * @return 更新后详情
      */
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority('system:user:edit')")
+    @PreAuthorize("hasAuthority(\'system:user:edit\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @WithoutDesensitize
@@ -127,13 +122,12 @@ public class UserController {
      * @return 更新后详情
      */
     @PutMapping("/{id}/status")
-    @PreAuthorize("hasAuthority('system:user:edit')")
+    @PreAuthorize("hasAuthority(\'system:user:edit\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @WithoutDesensitize
     @OperLog(module = "用户管理", action = "变更状态")
-    public ApiResponse<UserDetailView> changeEnabled(@PathVariable Long id,
-                                                     @Valid @RequestBody UserEnabledRequest request) {
+    public ApiResponse<UserDetailView> changeEnabled(@PathVariable Long id, @Valid @RequestBody UserEnabledRequest request) {
         return ApiResponse.ok(userService.changeEnabled(id, Boolean.TRUE.equals(request.getEnabled())));
     }
 
@@ -144,7 +138,7 @@ public class UserController {
      * @return 空成功响应
      */
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('system:user:remove')")
+    @PreAuthorize("hasAuthority(\'system:user:remove\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "用户管理", action = "删除")
@@ -161,12 +155,16 @@ public class UserController {
      * @return 空成功响应
      */
     @PutMapping("/{id}/password")
-    @PreAuthorize("hasAuthority('system:user:resetPwd')")
+    @PreAuthorize("hasAuthority(\'system:user:resetPwd\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "用户管理", action = "重置密码")
     public ApiResponse<Void> resetPassword(@PathVariable Long id, @Valid @RequestBody ResetPasswordRequest request) {
         userService.resetPassword(id, request);
         return ApiResponse.ok();
+    }
+
+    public UserController(final UserService userService) {
+        this.userService = userService;
     }
 }

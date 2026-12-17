@@ -2,7 +2,6 @@ package com.omni.scaffolding.quartz.support;
 
 import com.omni.scaffolding.quartz.job.BeanInvokeJob;
 import com.omni.scaffolding.quartz.job.DisallowConcurrentBeanInvokeJob;
-import lombok.RequiredArgsConstructor;
 import org.quartz.CronExpression;
 import org.quartz.CronScheduleBuilder;
 import org.quartz.JobBuilder;
@@ -15,7 +14,6 @@ import org.quartz.TriggerBuilder;
 import org.quartz.TriggerKey;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
-
 import java.text.ParseException;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -31,14 +29,11 @@ import java.util.Set;
  */
 @Component
 @ConditionalOnProperty(prefix = "omni.quartz", name = "enabled", havingValue = "true", matchIfMissing = true)
-@RequiredArgsConstructor
 public class QuartzJobScheduler {
-
     /**
      * 未指定任务组时的默认 Quartz Job 组名。
      */
     public static final String DEFAULT_GROUP = "omni-job";
-
     private final Scheduler scheduler;
 
     /**
@@ -52,33 +47,15 @@ public class QuartzJobScheduler {
     public void createOrUpdate(ManagedJobDefinition def) throws SchedulerException {
         JobKey jobKey = jobKey(def.jobId(), def.jobGroup());
         TriggerKey triggerKey = triggerKey(def.jobId(), def.jobGroup());
-
-        JobDetail jobDetail = JobBuilder.newJob(jobClass(def.concurrent()))
-                .withIdentity(jobKey)
-                .withDescription(def.jobName())
-                .usingJobData(JobDataKeys.JOB_ID, def.jobId())
-                .usingJobData(JobDataKeys.JOB_NAME, def.jobName())
-                .usingJobData(JobDataKeys.INVOKE_TARGET, def.invokeTarget())
-                .usingJobData(JobDataKeys.JOB_PARAMS, def.jobParams() == null ? "" : def.jobParams())
-                .storeDurably()
-                .build();
-
+        JobDetail jobDetail = JobBuilder.newJob(jobClass(def.concurrent())).withIdentity(jobKey).withDescription(def.jobName()).usingJobData(JobDataKeys.JOB_ID, def.jobId()).usingJobData(JobDataKeys.JOB_NAME, def.jobName()).usingJobData(JobDataKeys.INVOKE_TARGET, def.invokeTarget()).usingJobData(JobDataKeys.JOB_PARAMS, def.jobParams() == null ? "" : def.jobParams()).storeDurably().build();
         CronScheduleBuilder scheduleBuilder = CronScheduleBuilder.cronSchedule(def.cronExpression());
         applyMisfire(scheduleBuilder, def.misfirePolicy());
-
-        Trigger trigger = TriggerBuilder.newTrigger()
-                .withIdentity(triggerKey)
-                .withDescription("Cron: " + def.cronExpression())
-                .forJob(jobDetail)
-                .withSchedule(scheduleBuilder)
-                .build();
-
+        Trigger trigger = TriggerBuilder.newTrigger().withIdentity(triggerKey).withDescription("Cron: " + def.cronExpression()).forJob(jobDetail).withSchedule(scheduleBuilder).build();
         // 删除后重建，确保 Job 实现类（是否禁止并发）与 JobDataMap 始终与元数据一致
         if (scheduler.checkExists(jobKey)) {
             scheduler.deleteJob(jobKey);
         }
         scheduler.scheduleJob(jobDetail, Set.of(trigger), true);
-
         if (!def.enabled()) {
             scheduler.pauseJob(jobKey);
         }
@@ -241,5 +218,9 @@ public class QuartzJobScheduler {
      */
     private static String resolveGroup(String group) {
         return group == null || group.isBlank() ? DEFAULT_GROUP : group.trim();
+    }
+
+    public QuartzJobScheduler(final Scheduler scheduler) {
+        this.scheduler = scheduler;
     }
 }

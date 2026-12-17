@@ -16,10 +16,8 @@ import com.omni.scaffolding.modules.open.mapper.OpenApiClientQueryMapper;
 import com.omni.scaffolding.modules.open.repository.OpenApiClientRepository;
 import com.omni.scaffolding.modules.open.repository.OpenApiEndpointRepository;
 import com.omni.scaffolding.infra.redis.RedisService;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -34,12 +32,9 @@ import java.util.Set;
  * 关联表写路径须在主表 {@code saveAndFlush} 之后执行。
  */
 @Service
-@RequiredArgsConstructor
 public class OpenApiClientService {
-
     private static final DateTimeFormatter DAY = DateTimeFormatter.BASIC_ISO_DATE;
     private static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
-
     private final OpenApiClientRepository clientRepository;
     private final OpenApiEndpointRepository endpointRepository;
     private final OpenApiClientQueryMapper clientQueryMapper;
@@ -99,19 +94,16 @@ public class OpenApiClientService {
         client.setId(IdGenerator.nextId());
         applyMeta(client, request);
         client.setDeleted(0);
-
         String apiKey = "oak_" + UuidUtils.simpleUuid();
         String accessKey = "ak_" + UuidUtils.simpleUuid().substring(0, 16);
         String accessSecret = "sk_" + UuidUtils.simpleUuid();
         client.setApiKeyHash(DigestUtils.sha256Hex(apiKey));
         client.setAccessKey(accessKey);
         client.setSecretHash(DigestUtils.sha256Hex(accessSecret));
-
         // 须 flush：随后 MyBatis 写关联表
         clientRepository.saveAndFlush(client);
         replaceIps(client.getId(), request.getIpList());
         replaceEndpoints(client.getId(), request.getEndpointIds());
-
         return credentials(client.getId(), client.getName(), accessKey, apiKey, accessSecret);
     }
 
@@ -124,8 +116,7 @@ public class OpenApiClientService {
      */
     @Transactional
     public OpenClientView update(Long id, OpenClientSaveRequest request) {
-        OpenApiClient client = clientRepository.findByIdAndDeleted(id, 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "客户端不存在"));
+        OpenApiClient client = clientRepository.findByIdAndDeleted(id, 0).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "客户端不存在"));
         applyMeta(client, request);
         clientRepository.saveAndFlush(client);
         replaceIps(id, request.getIpList());
@@ -141,8 +132,7 @@ public class OpenApiClientService {
      */
     @Transactional
     public OpenClientCredentialsView resetKeys(Long id) {
-        OpenApiClient client = clientRepository.findByIdAndDeleted(id, 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "客户端不存在"));
+        OpenApiClient client = clientRepository.findByIdAndDeleted(id, 0).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "客户端不存在"));
         String apiKey = "oak_" + UuidUtils.simpleUuid();
         String accessKey = "ak_" + UuidUtils.simpleUuid().substring(0, 16);
         String accessSecret = "sk_" + UuidUtils.simpleUuid();
@@ -160,8 +150,7 @@ public class OpenApiClientService {
      */
     @Transactional
     public void remove(Long id) {
-        OpenApiClient client = clientRepository.findByIdAndDeleted(id, 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "客户端不存在"));
+        OpenApiClient client = clientRepository.findByIdAndDeleted(id, 0).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "客户端不存在"));
         client.setDeleted(1);
         clientRepository.saveAndFlush(client);
         clientQueryMapper.deleteIps(id);
@@ -220,12 +209,14 @@ public class OpenApiClientService {
             if (endpointId == null) {
                 continue;
             }
-            endpointRepository.findByIdAndDeleted(endpointId, 0)
-                    .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "接口不存在: " + endpointId));
+            endpointRepository.findByIdAndDeleted(endpointId, 0).orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "接口不存在: " + endpointId));
             clientQueryMapper.insertEndpoint(clientId, endpointId);
         }
     }
 
+    /**
+     * 将保存请求中的名称、限流、过期等元数据写入客户端实体。
+     */
     private static void applyMeta(OpenApiClient client, OpenClientSaveRequest request) {
         client.setName(request.getName().trim());
         client.setDailyLimit(normalizeLimit(request.getDailyLimit()));
@@ -245,8 +236,10 @@ public class OpenApiClientService {
         return value;
     }
 
-    private static OpenClientCredentialsView credentials(Long id, String name, String accessKey,
-                                                         String apiKey, String accessSecret) {
+    /**
+     * 组装含明文密钥的凭证视图（仅创建 / 重置时返回）。
+     */
+    private static OpenClientCredentialsView credentials(Long id, String name, String accessKey, String apiKey, String accessSecret) {
         OpenClientCredentialsView view = new OpenClientCredentialsView();
         view.setId(id);
         view.setName(name);
@@ -254,5 +247,12 @@ public class OpenApiClientService {
         view.setApiKey(apiKey);
         view.setAccessSecret(accessSecret);
         return view;
+    }
+
+    public OpenApiClientService(final OpenApiClientRepository clientRepository, final OpenApiEndpointRepository endpointRepository, final OpenApiClientQueryMapper clientQueryMapper, final RedisService redisService) {
+        this.clientRepository = clientRepository;
+        this.endpointRepository = endpointRepository;
+        this.clientQueryMapper = clientQueryMapper;
+        this.redisService = redisService;
     }
 }

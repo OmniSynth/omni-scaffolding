@@ -13,7 +13,6 @@ import com.omni.scaffolding.modules.system.service.RoleService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -34,9 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/system/roles")
-@RequiredArgsConstructor
 public class RoleController {
-
     private final RoleService roleService;
 
     /**
@@ -47,10 +44,9 @@ public class RoleController {
      * @return 分页结果
      */
     @GetMapping
-    @PreAuthorize("hasAnyAuthority('system:role:query','system:user:add','system:user:edit')")
+    @PreAuthorize("hasAnyAuthority(\'system:role:query\',\'system:user:add\',\'system:user:edit\')")
     @RateLimiter(name = "api")
-    public ApiResponse<PageResult<RoleView>> list(@RequestParam(required = false) Long page,
-                                                  @RequestParam(required = false) Long size) {
+    public ApiResponse<PageResult<RoleView>> list(@RequestParam(required = false) Long page, @RequestParam(required = false) Long size) {
         return ApiResponse.ok(roleService.list(page, size));
     }
 
@@ -60,7 +56,7 @@ public class RoleController {
      * @param response HTTP 响应，直接写入文件流
      */
     @GetMapping("/export")
-    @PreAuthorize("hasAuthority('system:role:export')")
+    @PreAuthorize("hasAuthority(\'system:role:export\')")
     @RateLimiter(name = "api")
     @OperLog(module = "角色管理", action = "导出")
     public void export(HttpServletResponse response) {
@@ -74,7 +70,7 @@ public class RoleController {
      * @return 读模型
      */
     @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('system:role:query')")
+    @PreAuthorize("hasAuthority(\'system:role:query\')")
     @RateLimiter(name = "api")
     public ApiResponse<RoleView> detail(@PathVariable Long id) {
         return ApiResponse.ok(roleService.detail(id));
@@ -87,7 +83,7 @@ public class RoleController {
      * @return 新建读模型
      */
     @PostMapping
-    @PreAuthorize("hasAuthority('system:role:add')")
+    @PreAuthorize("hasAuthority(\'system:role:add\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "角色管理", action = "新增")
@@ -103,7 +99,7 @@ public class RoleController {
      * @return 更新后读模型
      */
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority('system:role:edit')")
+    @PreAuthorize("hasAuthority(\'system:role:edit\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "角色管理", action = "修改")
@@ -119,7 +115,7 @@ public class RoleController {
      * @return 更新后读模型
      */
     @PutMapping("/{id}/status")
-    @PreAuthorize("hasAuthority('system:role:edit')")
+    @PreAuthorize("hasAuthority(\'system:role:edit\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "角色管理", action = "变更状态")
@@ -134,7 +130,7 @@ public class RoleController {
      * @return 空成功响应
      */
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('system:role:remove')")
+    @PreAuthorize("hasAuthority(\'system:role:remove\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "角色管理", action = "删除")
@@ -142,5 +138,8 @@ public class RoleController {
         roleService.remove(id);
         return ApiResponse.ok();
     }
-}
 
+    public RoleController(final RoleService roleService) {
+        this.roleService = roleService;
+    }
+}

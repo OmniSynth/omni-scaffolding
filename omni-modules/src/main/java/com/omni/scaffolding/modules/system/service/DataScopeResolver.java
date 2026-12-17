@@ -5,9 +5,7 @@ import com.omni.scaffolding.security.AuthUser;
 import com.omni.scaffolding.security.SecurityUtils;
 import com.omni.scaffolding.security.datascope.DataScopeQuery;
 import com.omni.scaffolding.security.datascope.DataScopeType;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-
 import java.util.List;
 
 /**
@@ -19,9 +17,7 @@ import java.util.List;
  * <p>范围语义：{@code ALL} &gt; {@code DEPT_AND_CHILD} &gt; {@code DEPT} &gt; {@code SELF}。
  */
 @Component
-@RequiredArgsConstructor
 public class DataScopeResolver {
-
     private final SysDeptQueryMapper deptQueryMapper;
 
     /**
@@ -66,5 +62,9 @@ public class DataScopeResolver {
             return SecurityUtils.requireUserId().equals(targetUserId);
         }
         return targetDeptId != null && ds.getDeptIds() != null && ds.getDeptIds().contains(targetDeptId);
+    }
+
+    public DataScopeResolver(final SysDeptQueryMapper deptQueryMapper) {
+        this.deptQueryMapper = deptQueryMapper;
     }
 }

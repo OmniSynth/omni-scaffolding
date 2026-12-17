@@ -17,6 +17,11 @@ import org.springframework.web.servlet.HandlerInterceptor;
 @Component
 public class DesensitizeInterceptor implements HandlerInterceptor {
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>若处理器标注 {@link WithoutDesensitize}，则开启跳过脱敏标记。
+     */
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
         if (handler instanceof HandlerMethod method && shouldSkip(method)) {
@@ -25,6 +30,11 @@ public class DesensitizeInterceptor implements HandlerInterceptor {
         return true;
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>清理脱敏 ThreadLocal，避免请求间串扰。
+     */
     @Override
     public void afterCompletion(HttpServletRequest request,
                                 HttpServletResponse response,

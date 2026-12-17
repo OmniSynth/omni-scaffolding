@@ -11,10 +11,8 @@ import com.omni.scaffolding.modules.system.dto.excel.PostExportRow;
 import com.omni.scaffolding.modules.system.entity.SysPost;
 import com.omni.scaffolding.modules.system.mapper.SysPostQueryMapper;
 import com.omni.scaffolding.modules.system.repository.SysPostRepository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.util.List;
 
 /**
@@ -24,11 +22,8 @@ import java.util.List;
  * 仍有用户绑定时不允许删除。
  */
 @Service
-@RequiredArgsConstructor
 public class PostService {
-
-    private static final long EXPORT_LIMIT = 10_000L;
-
+    private static final long EXPORT_LIMIT = 10000L;
     private final SysPostRepository postRepository;
     private final SysPostQueryMapper postQueryMapper;
 
@@ -58,9 +53,7 @@ public class PostService {
      */
     @Transactional(readOnly = true)
     public List<PostExportRow> exportPosts(String keyword) {
-        return postQueryMapper.listPosts(keyword, EXPORT_LIMIT, 0).stream()
-                .map(this::toExportRow)
-                .toList();
+        return postQueryMapper.listPosts(keyword, EXPORT_LIMIT, 0).stream().map(this::toExportRow).toList();
     }
 
     /**
@@ -123,8 +116,7 @@ public class PostService {
      */
     @Transactional
     public PostView update(Long postId, PostSaveRequest request) {
-        SysPost post = postRepository.findByIdAndDeleted(postId, 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "岗位不存在"));
+        SysPost post = postRepository.findByIdAndDeleted(postId, 0).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "岗位不存在"));
         postRepository.findByCodeAndDeleted(request.getCode().trim(), 0).ifPresent(other -> {
             if (!other.getId().equals(postId)) {
                 throw new BusinessException(ErrorCode.CONFLICT, "岗位编码已存在");
@@ -142,8 +134,7 @@ public class PostService {
      */
     @Transactional
     public void remove(Long postId) {
-        SysPost post = postRepository.findByIdAndDeleted(postId, 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "岗位不存在"));
+        SysPost post = postRepository.findByIdAndDeleted(postId, 0).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "岗位不存在"));
         if (postQueryMapper.countUsersByPostId(postId) > 0) {
             throw new BusinessException(ErrorCode.CONFLICT, "岗位已分配给用户，无法删除");
         }
@@ -159,5 +150,10 @@ public class PostService {
         post.setName(request.getName().trim());
         post.setSort(request.getSort());
         post.setStatus(request.getStatus());
+    }
+
+    public PostService(final SysPostRepository postRepository, final SysPostQueryMapper postQueryMapper) {
+        this.postRepository = postRepository;
+        this.postQueryMapper = postQueryMapper;
     }
 }

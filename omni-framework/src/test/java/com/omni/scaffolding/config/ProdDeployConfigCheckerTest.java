@@ -25,6 +25,9 @@ class ProdDeployConfigCheckerTest {
         assertThat(items.stream().filter(i -> !i.ok()).count()).isEqualTo(3);
         assertThat(report)
                 .contains("[FAIL] OMNI_JWT_SECRET")
+                .contains("当前长度=3")
+                .doesNotContain("OMNI_JWT_SECRET — 至少 32 字节，当前=123")
+                .doesNotContain("当前=123")
                 .contains("[OK]   LOGIN_TICKET")
                 .contains("[FAIL] OMNI_ADMIN_INITIAL_PASSWORD")
                 .contains("[FAIL] OMNI_CORS_ORIGINS")

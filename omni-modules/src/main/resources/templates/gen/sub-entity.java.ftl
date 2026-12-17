@@ -7,8 +7,6 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import lombok.Getter;
-import lombok.Setter;
 <#if subNeedBigDecimal>
 import java.math.BigDecimal;
 </#if>
@@ -21,8 +19,6 @@ import java.time.Instant;
  *
  * @author ${cfg.author}
  */
-@Getter
-@Setter
 @Entity
 @Table(name = "${cfg.subTableName}")
 public class ${cfg.subClassName}<#if cfg.extendsAudit> extends BaseAuditableEntity</#if> {
@@ -35,7 +31,17 @@ public class ${cfg.subClassName}<#if cfg.extendsAudit> extends BaseAuditableEnti
     @Id
 </#if>
     @Column(name = "${col.columnName}"<#if !col.nullable>, nullable = false</#if>)
-    private ${col.javaType} ${col.javaField};
+    private ${col.javaType} ${col.javaField}<#if col.logicDelete> = 0</#if>;
+
+</#list>
+<#list subEntityColumns as col>
+    public ${col.javaType} get${col.javaField?cap_first}() {
+        return ${col.javaField};
+    }
+
+    public void set${col.javaField?cap_first}(${col.javaType} ${col.javaField}) {
+        this.${col.javaField} = ${col.javaField};
+    }
 
 </#list>
 }

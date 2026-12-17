@@ -16,7 +16,6 @@ import ${cfg.packageName}.mapper.${cfg.className}QueryMapper;
 import ${cfg.packageName}.mapper.${cfg.subClassName}QueryMapper;
 import ${cfg.packageName}.repository.${cfg.className}Repository;
 import ${cfg.packageName}.repository.${cfg.subClassName}Repository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 <#if needInstant>
@@ -31,7 +30,6 @@ import java.util.List;
  * @author ${cfg.author}
  */
 @Service
-@RequiredArgsConstructor
 public class ${functionCamel}Service {
 
     private static final long EXPORT_LIMIT = 10_000L;
@@ -40,6 +38,16 @@ public class ${functionCamel}Service {
     private final ${cfg.subClassName}Repository ${subCamelLower}Repository;
     private final ${cfg.className}QueryMapper ${functionCamelLower}QueryMapper;
     private final ${cfg.subClassName}QueryMapper ${subCamelLower}QueryMapper;
+
+    public ${functionCamel}Service(${cfg.className}Repository ${functionCamelLower}Repository,
+                                   ${cfg.subClassName}Repository ${subCamelLower}Repository,
+                                   ${cfg.className}QueryMapper ${functionCamelLower}QueryMapper,
+                                   ${cfg.subClassName}QueryMapper ${subCamelLower}QueryMapper) {
+        this.${functionCamelLower}Repository = ${functionCamelLower}Repository;
+        this.${subCamelLower}Repository = ${subCamelLower}Repository;
+        this.${functionCamelLower}QueryMapper = ${functionCamelLower}QueryMapper;
+        this.${subCamelLower}QueryMapper = ${subCamelLower}QueryMapper;
+    }
 
     @Transactional(readOnly = true)
     public PageResult<${functionCamel}View> list(<#list queryColumns as col><#if col.queryType == "BETWEEN">${col.javaType} ${col.javaField}From,
@@ -120,13 +128,16 @@ public class ${functionCamel}Service {
         List<${cfg.subClassName}> rows = new ArrayList<>();
         for (${subCamel}SaveRequest line : children) {
             ${cfg.subClassName} child = new ${cfg.subClassName}();
-            child.setId(IdGenerator.nextId());
+            child.set${subPkField?cap_first}(IdGenerator.nextId());
             child.set${cfg.subFkField?cap_first}(${cfg.pkField});
 <#list subFormColumns as col>
-<#if col.javaField != cfg.subFkField>
+<#if col.javaField != cfg.subFkField && col.javaField != subPkField>
             child.set${col.javaField?cap_first}(line.get${col.javaField?cap_first}());
 </#if>
 </#list>
+<#if subHasDeleted>
+            child.setDeleted(0);
+</#if>
             rows.add(child);
         }
         ${subCamelLower}Repository.saveAll(rows);

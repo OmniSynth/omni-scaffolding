@@ -11,7 +11,6 @@ import com.omni.scaffolding.modules.system.dto.ip.IpWhitelistView;
 import com.omni.scaffolding.modules.system.service.IpWhitelistService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,9 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/system/ip-whitelist")
-@RequiredArgsConstructor
 public class IpWhitelistController {
-
     private final IpWhitelistService ipWhitelistService;
 
     /**
@@ -46,12 +43,9 @@ public class IpWhitelistController {
      * @return 分页结果
      */
     @GetMapping
-    @PreAuthorize("hasAuthority('system:ipWhitelist:query')")
+    @PreAuthorize("hasAuthority(\'system:ipWhitelist:query\')")
     @RateLimiter(name = "api")
-    public ApiResponse<PageResult<IpWhitelistView>> list(@RequestParam(required = false) String keyword,
-                                                         @RequestParam(required = false) Boolean status,
-                                                         @RequestParam(required = false) Long page,
-                                                         @RequestParam(required = false) Long size) {
+    public ApiResponse<PageResult<IpWhitelistView>> list(@RequestParam(required = false) String keyword, @RequestParam(required = false) Boolean status, @RequestParam(required = false) Long page, @RequestParam(required = false) Long size) {
         return ApiResponse.ok(ipWhitelistService.list(keyword, status, page, size));
     }
 
@@ -61,7 +55,7 @@ public class IpWhitelistController {
      * @return 合计与按 IP 明细
      */
     @GetMapping("/visits/today")
-    @PreAuthorize("hasAuthority('system:ipWhitelist:query')")
+    @PreAuthorize("hasAuthority(\'system:ipWhitelist:query\')")
     @RateLimiter(name = "api")
     public ApiResponse<IpVisitTodayView> todayVisits() {
         return ApiResponse.ok(ipWhitelistService.todayStats());
@@ -73,7 +67,7 @@ public class IpWhitelistController {
      * @return 空成功响应
      */
     @PostMapping("/cache/refresh")
-    @PreAuthorize("hasAuthority('system:ipWhitelist:refresh')")
+    @PreAuthorize("hasAuthority(\'system:ipWhitelist:refresh\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "IP白名单", action = "刷新缓存")
@@ -89,7 +83,7 @@ public class IpWhitelistController {
      * @return 读模型
      */
     @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('system:ipWhitelist:query')")
+    @PreAuthorize("hasAuthority(\'system:ipWhitelist:query\')")
     @RateLimiter(name = "api")
     public ApiResponse<IpWhitelistView> detail(@PathVariable Long id) {
         return ApiResponse.ok(ipWhitelistService.detail(id));
@@ -102,7 +96,7 @@ public class IpWhitelistController {
      * @return 新建读模型
      */
     @PostMapping
-    @PreAuthorize("hasAuthority('system:ipWhitelist:add')")
+    @PreAuthorize("hasAuthority(\'system:ipWhitelist:add\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "IP白名单", action = "新增")
@@ -118,7 +112,7 @@ public class IpWhitelistController {
      * @return 更新后读模型
      */
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority('system:ipWhitelist:edit')")
+    @PreAuthorize("hasAuthority(\'system:ipWhitelist:edit\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "IP白名单", action = "修改")
@@ -134,12 +128,11 @@ public class IpWhitelistController {
      * @return 更新后读模型
      */
     @PutMapping("/{id}/status")
-    @PreAuthorize("hasAuthority('system:ipWhitelist:edit')")
+    @PreAuthorize("hasAuthority(\'system:ipWhitelist:edit\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "IP白名单", action = "变更状态")
-    public ApiResponse<IpWhitelistView> changeStatus(@PathVariable Long id,
-                                                     @Valid @RequestBody IpWhitelistStatusRequest request) {
+    public ApiResponse<IpWhitelistView> changeStatus(@PathVariable Long id, @Valid @RequestBody IpWhitelistStatusRequest request) {
         return ApiResponse.ok(ipWhitelistService.changeStatus(id, Boolean.TRUE.equals(request.getStatus())));
     }
 
@@ -150,7 +143,7 @@ public class IpWhitelistController {
      * @return 空成功响应
      */
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('system:ipWhitelist:remove')")
+    @PreAuthorize("hasAuthority(\'system:ipWhitelist:remove\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "IP白名单", action = "删除")
@@ -158,5 +151,8 @@ public class IpWhitelistController {
         ipWhitelistService.remove(id);
         return ApiResponse.ok();
     }
-}
 
+    public IpWhitelistController(final IpWhitelistService ipWhitelistService) {
+        this.ipWhitelistService = ipWhitelistService;
+    }
+}

@@ -11,7 +11,6 @@ import com.omni.scaffolding.modules.system.service.DeptService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,7 +20,6 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
 import java.util.List;
 
 /**
@@ -32,9 +30,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/api/system/depts")
-@RequiredArgsConstructor
 public class DeptController {
-
     private final DeptService deptService;
 
     /**
@@ -43,7 +39,7 @@ public class DeptController {
      * @return 树形读模型列表
      */
     @GetMapping("/tree")
-    @PreAuthorize("hasAnyAuthority('system:dept:query','system:user:query','system:user:add','system:user:edit')")
+    @PreAuthorize("hasAnyAuthority(\'system:dept:query\',\'system:user:query\',\'system:user:add\',\'system:user:edit\')")
     @RateLimiter(name = "api")
     public ApiResponse<List<DeptView>> tree() {
         return ApiResponse.ok(deptService.tree());
@@ -55,7 +51,7 @@ public class DeptController {
      * @param response HTTP 响应，直接写入文件流
      */
     @GetMapping("/export")
-    @PreAuthorize("hasAuthority('system:dept:export')")
+    @PreAuthorize("hasAuthority(\'system:dept:export\')")
     @RateLimiter(name = "api")
     @OperLog(module = "部门管理", action = "导出")
     public void export(HttpServletResponse response) {
@@ -69,7 +65,7 @@ public class DeptController {
      * @return 新建读模型
      */
     @PostMapping
-    @PreAuthorize("hasAuthority('system:dept:add')")
+    @PreAuthorize("hasAuthority(\'system:dept:add\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "部门管理", action = "新增")
@@ -85,7 +81,7 @@ public class DeptController {
      * @return 更新后读模型
      */
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority('system:dept:edit')")
+    @PreAuthorize("hasAuthority(\'system:dept:edit\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "部门管理", action = "修改")
@@ -100,12 +96,16 @@ public class DeptController {
      * @return 空成功响应
      */
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('system:dept:remove')")
+    @PreAuthorize("hasAuthority(\'system:dept:remove\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "部门管理", action = "删除")
     public ApiResponse<Void> remove(@PathVariable Long id) {
         deptService.remove(id);
         return ApiResponse.ok();
+    }
+
+    public DeptController(final DeptService deptService) {
+        this.deptService = deptService;
     }
 }

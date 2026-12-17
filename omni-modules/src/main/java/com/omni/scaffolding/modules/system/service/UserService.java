@@ -23,13 +23,11 @@ import com.omni.scaffolding.security.SecurityUtils;
 import com.omni.scaffolding.security.datascope.DataScopeQuery;
 import com.omni.scaffolding.security.datascope.DataScopeType;
 import com.omni.scaffolding.security.password.PasswordPolicyValidator;
-import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
@@ -47,22 +45,17 @@ import java.util.stream.Collectors;
  * </ul>
  */
 @Service
-@RequiredArgsConstructor
 public class UserService {
-
     private static final Set<String> GENDERS = Set.of("UNKNOWN", "MALE", "FEMALE");
-
     /**
      * 内置超级管理员用户 / 角色 ID。
      */
     private static final long ADMIN_USER_ID = 1L;
     private static final long ADMIN_ROLE_ID = 1L;
-
     /**
      * 导出最大行数，避免一次拉取过大。
      */
-    private static final long EXPORT_LIMIT = 10_000L;
-
+    private static final long EXPORT_LIMIT = 10000L;
     private final SysUserRepository userRepository;
     private final SysDeptRepository deptRepository;
     private final SysRoleRepository roleRepository;
@@ -91,26 +84,17 @@ public class UserService {
         assertPostsExist(request.getPostIds());
         assertDeptInScope(request.getDeptId());
         assertUniqueContact(null, request.getMobile(), request.getEmail());
-
         userRepository.findByUsernameAndDeleted(request.getUsername(), 0).ifPresent(u -> {
             throw new BusinessException(ErrorCode.CONFLICT, "用户名已存在");
         });
-
         passwordPolicyValidator.validate(request.getPassword());
-
         SysUser user = new SysUser();
         user.setId(IdGenerator.nextId());
         user.setUsername(request.getUsername());
         user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
         user.setMustChangePwd(passwordPolicyValidator.isForceChangeOnCreate());
         user.setPwdChangedAt(Instant.now());
-        applyProfile(user,
-                request.getNickname(),
-                request.getRealName(),
-                request.getMobile(),
-                request.getEmail(),
-                request.getGender(),
-                request.getAvatarFileId());
+        applyProfile(user, request.getNickname(), request.getRealName(), request.getMobile(), request.getEmail(), request.getGender(), request.getAvatarFileId());
         user.setDeptId(request.getDeptId());
         user.setEnabled(request.getEnabled() == null || request.getEnabled());
         user.setDeleted(0);
@@ -134,9 +118,7 @@ public class UserService {
     @Transactional
     @CacheEvict(cacheNames = CacheNames.USERS, allEntries = true)
     public UserDetailView updateUser(Long userId, UpdateUserRequest request) {
-        SysUser user = userRepository.findById(userId)
-                .filter(u -> u.getDeleted() == 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "用户不存在"));
+        SysUser user = userRepository.findById(userId).filter(u -> u.getDeleted() == 0).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "用户不存在"));
         assertInScope(user);
         if (userId.equals(ADMIN_USER_ID) && Boolean.FALSE.equals(request.getEnabled())) {
             throw new BusinessException(ErrorCode.FORBIDDEN, "不能停用管理员账号");
@@ -148,14 +130,7 @@ public class UserService {
         assertPostsExist(request.getPostIds());
         assertDeptInScope(request.getDeptId());
         assertUniqueContact(userId, request.getMobile(), request.getEmail());
-
-        applyProfile(user,
-                request.getNickname(),
-                request.getRealName(),
-                request.getMobile(),
-                request.getEmail(),
-                request.getGender(),
-                request.getAvatarFileId());
+        applyProfile(user, request.getNickname(), request.getRealName(), request.getMobile(), request.getEmail(), request.getGender(), request.getAvatarFileId());
         user.setDeptId(request.getDeptId());
         user.setEnabled(request.getEnabled());
         userRepository.saveAndFlush(user);
@@ -175,9 +150,7 @@ public class UserService {
     @Transactional
     @CacheEvict(cacheNames = CacheNames.USERS, allEntries = true)
     public UserDetailView changeEnabled(Long userId, boolean enabled) {
-        SysUser user = userRepository.findById(userId)
-                .filter(u -> u.getDeleted() == 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "用户不存在"));
+        SysUser user = userRepository.findById(userId).filter(u -> u.getDeleted() == 0).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "用户不存在"));
         assertInScope(user);
         if (!enabled && userId.equals(ADMIN_USER_ID)) {
             throw new BusinessException(ErrorCode.FORBIDDEN, "不能停用管理员账号");
@@ -199,9 +172,7 @@ public class UserService {
     @Transactional
     @CacheEvict(cacheNames = CacheNames.USERS, allEntries = true)
     public void removeUser(Long userId) {
-        SysUser user = userRepository.findById(userId)
-                .filter(u -> u.getDeleted() == 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "用户不存在"));
+        SysUser user = userRepository.findById(userId).filter(u -> u.getDeleted() == 0).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "用户不存在"));
         assertInScope(user);
         if (userId.equals(ADMIN_USER_ID)) {
             throw new BusinessException(ErrorCode.FORBIDDEN, "不能删除管理员账号");
@@ -225,9 +196,7 @@ public class UserService {
     @Transactional
     @CacheEvict(cacheNames = CacheNames.USERS, allEntries = true)
     public void resetPassword(Long userId, ResetPasswordRequest request) {
-        SysUser user = userRepository.findById(userId)
-                .filter(u -> u.getDeleted() == 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "用户不存在"));
+        SysUser user = userRepository.findById(userId).filter(u -> u.getDeleted() == 0).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "用户不存在"));
         assertInScope(user);
         passwordPolicyValidator.validate(request.getPassword());
         user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
@@ -272,8 +241,7 @@ public class UserService {
         if (total == 0) {
             return pq.toResult(0, List.of());
         }
-        return pq.toResult(total, userQueryMapper.searchUsers(keyword, ds, pq.getSize(), pq.getOffset())
-                .stream().peek(this::fillAvatarUrl).toList());
+        return pq.toResult(total, userQueryMapper.searchUsers(keyword, ds, pq.getSize(), pq.getOffset()).stream().peek(this::fillAvatarUrl).toList());
     }
 
     /**
@@ -285,9 +253,7 @@ public class UserService {
     @Transactional(readOnly = true)
     public List<UserExportRow> exportUsers(String keyword) {
         var ds = dataScopeResolver.resolve();
-        return userQueryMapper.searchUsers(keyword, ds, EXPORT_LIMIT, 0).stream()
-                .map(this::toExportRow)
-                .toList();
+        return userQueryMapper.searchUsers(keyword, ds, EXPORT_LIMIT, 0).stream().map(this::toExportRow).toList();
     }
 
     /**
@@ -345,13 +311,7 @@ public class UserService {
     /**
      * 写入昵称、姓名、手机、邮箱、性别、头像等档案字段。
      */
-    private void applyProfile(SysUser user,
-                              String nickname,
-                              String realName,
-                              String mobile,
-                              String email,
-                              String gender,
-                              Long avatarFileId) {
+    private void applyProfile(SysUser user, String nickname, String realName, String mobile, String email, String gender, Long avatarFileId) {
         user.setNickname(nickname);
         user.setRealName(blankToNull(realName));
         user.setMobile(blankToNull(mobile));
@@ -404,6 +364,9 @@ public class UserService {
         return detail;
     }
 
+    /**
+     * 按头像文件 ID 签发短时访问 URL 填入视图。
+     */
     private void fillAvatarUrl(UserDetailView detail) {
         if (detail == null || detail.getAvatarFileId() == null) {
             return;
@@ -446,8 +409,7 @@ public class UserService {
      * 部门存在且未删除。
      */
     private void assertDeptExists(Long deptId) {
-        deptRepository.findByIdAndDeleted(deptId, 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "部门不存在"));
+        deptRepository.findByIdAndDeleted(deptId, 0).orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "部门不存在"));
     }
 
     /**
@@ -455,8 +417,7 @@ public class UserService {
      */
     private void assertRolesExist(List<Long> roleIds) {
         for (Long roleId : roleIds) {
-            SysRole role = roleRepository.findByIdAndDeleted(roleId, 0)
-                    .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "角色不存在: " + roleId));
+            SysRole role = roleRepository.findByIdAndDeleted(roleId, 0).orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "角色不存在: " + roleId));
             if (!Boolean.TRUE.equals(role.getStatus())) {
                 throw new BusinessException(ErrorCode.BAD_REQUEST, "角色已停用: " + role.getName());
             }
@@ -507,8 +468,7 @@ public class UserService {
             return;
         }
         for (Long postId : postIds) {
-            postRepository.findByIdAndDeleted(postId, 0)
-                    .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "岗位不存在: " + postId));
+            postRepository.findByIdAndDeleted(postId, 0).orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "岗位不存在: " + postId));
         }
     }
 
@@ -545,5 +505,18 @@ public class UserService {
             return null;
         }
         return value.trim();
+    }
+
+    public UserService(final SysUserRepository userRepository, final SysDeptRepository deptRepository, final SysRoleRepository roleRepository, final SysPostRepository postRepository, final SysUserQueryMapper userQueryMapper, final PasswordEncoder passwordEncoder, final DataScopeResolver dataScopeResolver, final PermissionCacheEvictor permissionCacheEvictor, final FileContentSigner fileContentSigner, final PasswordPolicyValidator passwordPolicyValidator) {
+        this.userRepository = userRepository;
+        this.deptRepository = deptRepository;
+        this.roleRepository = roleRepository;
+        this.postRepository = postRepository;
+        this.userQueryMapper = userQueryMapper;
+        this.passwordEncoder = passwordEncoder;
+        this.dataScopeResolver = dataScopeResolver;
+        this.permissionCacheEvictor = permissionCacheEvictor;
+        this.fileContentSigner = fileContentSigner;
+        this.passwordPolicyValidator = passwordPolicyValidator;
     }
 }

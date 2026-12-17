@@ -64,6 +64,10 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <!-- Windows IDE/终端中文乱码：控制台编码由应用对齐 stdout；此处保证源码字符串为 UTF-8 -->
+                    <jvmArguments>-Dfile.encoding=UTF-8 -Duser.timezone=Asia/Shanghai</jvmArguments>
+                </configuration>
                 <executions>
                     <execution>
                         <goals>

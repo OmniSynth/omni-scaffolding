@@ -12,7 +12,6 @@ import ${cfg.packageName}.service.${functionCamel}Service;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -39,10 +38,13 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("${apiPath}")
-@RequiredArgsConstructor
 public class ${functionCamel}Controller {
 
     private final ${functionCamel}Service ${functionCamelLower}Service;
+
+    public ${functionCamel}Controller(${functionCamel}Service ${functionCamelLower}Service) {
+        this.${functionCamelLower}Service = ${functionCamelLower}Service;
+    }
 
     /**
      * 分页列表。

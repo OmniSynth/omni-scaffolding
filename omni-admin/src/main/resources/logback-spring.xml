@@ -10,10 +10,11 @@
     <property name="LOG_DIR" value="${LOG_HOME}/${appName}/${activeProfile}"/>
     <property name="LOG_FILE" value="${LOG_DIR}/${appName}.log"/>
 
+    <!-- 控制台编码跟随 JVM stdout（Windows 常见 GBK）；可用 -DCONSOLE_LOG_CHARSET=UTF-8 覆盖 -->
     <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
         <encoder>
             <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] [%X{traceId}] %-5level %logger{36} - %msg%n</pattern>
-            <charset>UTF-8</charset>
+            <charset>${CONSOLE_LOG_CHARSET:-UTF-8}</charset>
         </encoder>
     </appender>
 

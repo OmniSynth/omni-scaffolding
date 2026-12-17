@@ -16,11 +16,9 @@ import com.omni.scaffolding.modules.system.mapper.SysNoticeQueryMapper;
 import com.omni.scaffolding.modules.system.repository.SysNoticeReadRepository;
 import com.omni.scaffolding.modules.system.repository.SysNoticeRepository;
 import com.omni.scaffolding.security.SecurityUtils;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
-
 import java.time.Instant;
 import java.util.List;
 
@@ -28,11 +26,8 @@ import java.util.List;
  * 通知公告：管理端维护，用户端未读提示与已读标记。
  */
 @Service
-@RequiredArgsConstructor
 public class NoticeService {
-
     private static final long INBOX_LIMIT = 50L;
-
     private final SysNoticeRepository noticeRepository;
     private final SysNoticeReadRepository noticeReadRepository;
     private final SysNoticeQueryMapper noticeQueryMapper;
@@ -230,8 +225,7 @@ public class NoticeService {
      * @return 未删除的公告实体
      */
     private SysNotice requireNotice(Long noticeId) {
-        return noticeRepository.findByIdAndDeleted(noticeId, 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "公告不存在"));
+        return noticeRepository.findByIdAndDeleted(noticeId, 0).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "公告不存在"));
     }
 
     /**
@@ -264,12 +258,7 @@ public class NoticeService {
      * 公告首次发布时走通知 SPI（默认日志通道；可扩展邮件/短信）。
      */
     private void dispatchPublished(SysNotice notice) {
-        notifyDispatcher.dispatch(NotifyMessage.of(
-                NotifyEvents.NOTICE_PUBLISHED,
-                notice.getTitle(),
-                notice.getContent(),
-                notice.getType(),
-                notice.getId()));
+        notifyDispatcher.dispatch(NotifyMessage.of(NotifyEvents.NOTICE_PUBLISHED, notice.getTitle(), notice.getContent(), notice.getType(), notice.getId()));
     }
 
     /**
@@ -280,5 +269,12 @@ public class NoticeService {
      */
     private static String blankToNull(String value) {
         return StringUtils.hasText(value) ? value.trim() : null;
+    }
+
+    public NoticeService(final SysNoticeRepository noticeRepository, final SysNoticeReadRepository noticeReadRepository, final SysNoticeQueryMapper noticeQueryMapper, final NotifyDispatcher notifyDispatcher) {
+        this.noticeRepository = noticeRepository;
+        this.noticeReadRepository = noticeReadRepository;
+        this.noticeQueryMapper = noticeQueryMapper;
+        this.notifyDispatcher = notifyDispatcher;
     }
 }

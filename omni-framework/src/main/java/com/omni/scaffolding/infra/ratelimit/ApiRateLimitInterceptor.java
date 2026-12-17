@@ -6,7 +6,6 @@ import com.omni.scaffolding.common.util.IpUtils;
 import com.omni.scaffolding.security.AuthUser;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -20,14 +19,10 @@ import org.springframework.web.servlet.HandlerInterceptor;
  * 与方法上的 Resilience4j {@code @RateLimiter} 互补：前者管集群入口，后者管单实例方法级。
  */
 @Component
-@RequiredArgsConstructor
 public class ApiRateLimitInterceptor implements HandlerInterceptor {
-
     private final RedisRateLimiter redisRateLimiter;
-
     @Value("${omni.rate-limit.enabled:true}")
     private boolean enabled;
-
     @Value("${omni.rate-limit.limit-for-period:100}")
     private int limitForPeriod;
 
@@ -62,9 +57,10 @@ public class ApiRateLimitInterceptor implements HandlerInterceptor {
         if (auth != null && auth.getPrincipal() instanceof AuthUser user) {
             return "user:" + user.getId();
         }
-        return "ip:" + IpUtils.resolveClientIp(
-                request.getHeader("X-Forwarded-For"),
-                request.getHeader("X-Real-IP"),
-                request.getRemoteAddr());
+        return "ip:" + IpUtils.resolveClientIp(request.getHeader("X-Forwarded-For"), request.getHeader("X-Real-IP"), request.getRemoteAddr());
+    }
+
+    public ApiRateLimitInterceptor(final RedisRateLimiter redisRateLimiter) {
+        this.redisRateLimiter = redisRateLimiter;
     }
 }

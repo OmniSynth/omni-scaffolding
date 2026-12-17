@@ -4,9 +4,7 @@ import com.omni.scaffolding.config.OmniSecurityProperties;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -29,9 +27,7 @@ import java.util.UUID;
  * </ul>
  */
 @Service
-@RequiredArgsConstructor
 public class JwtService {
-
     private final OmniSecurityProperties securityProperties;
 
     /**
@@ -45,27 +41,11 @@ public class JwtService {
      * @param permissions 权限码列表
      * @return 含 accessToken / jti / expireAt
      */
-    public IssuedToken generateToken(String username,
-                                     Long userId,
-                                     Long deptId,
-                                     String dataScope,
-                                     List<String> roles,
-                                     List<String> permissions) {
+    public IssuedToken generateToken(String username, Long userId, Long deptId, String dataScope, List<String> roles, List<String> permissions) {
         Date now = new Date();
         Date expiry = new Date(now.getTime() + securityProperties.getJwt().getExpirationMs());
         String jti = UUID.randomUUID().toString().replace("-", "");
-        String token = Jwts.builder()
-                .id(jti)
-                .subject(username)
-                .claim("uid", userId)
-                .claim("deptId", deptId)
-                .claim("dataScope", dataScope)
-                .claim("roles", roles)
-                .claim("perms", permissions)
-                .issuedAt(now)
-                .expiration(expiry)
-                .signWith(secretKey())
-                .compact();
+        String token = Jwts.builder().id(jti).subject(username).claim("uid", userId).claim("deptId", deptId).claim("dataScope", dataScope).claim("roles", roles).claim("perms", permissions).issuedAt(now).expiration(expiry).signWith(secretKey()).compact();
         return new IssuedToken(token, jti, expiry.toInstant());
     }
 
@@ -76,11 +56,7 @@ public class JwtService {
      * @return 已验签的 Claims
      */
     public Claims parseClaims(String token) {
-        return Jwts.parser()
-                .verifyWith(secretKey())
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
+        return Jwts.parser().verifyWith(secretKey()).build().parseSignedClaims(token).getPayload();
     }
 
     /**
@@ -122,5 +98,9 @@ public class JwtService {
     private SecretKey secretKey() {
         byte[] keyBytes = securityProperties.getJwt().getSecret().getBytes(StandardCharsets.UTF_8);
         return Keys.hmacShaKeyFor(keyBytes);
+    }
+
+    public JwtService(final OmniSecurityProperties securityProperties) {
+        this.securityProperties = securityProperties;
     }
 }

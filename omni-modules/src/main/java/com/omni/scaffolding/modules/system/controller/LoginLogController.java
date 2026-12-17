@@ -7,7 +7,6 @@ import com.omni.scaffolding.common.web.RepeatSubmit;
 import com.omni.scaffolding.modules.system.dto.log.LoginLogView;
 import com.omni.scaffolding.modules.system.service.LoginLogService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
-import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,9 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/system/login-logs")
-@RequiredArgsConstructor
 public class LoginLogController {
-
     private final LoginLogService loginLogService;
 
     /**
@@ -39,13 +36,9 @@ public class LoginLogController {
      * @return 分页结果
      */
     @GetMapping
-    @PreAuthorize("hasAuthority('system:loginLog:query')")
+    @PreAuthorize("hasAuthority(\'system:loginLog:query\')")
     @RateLimiter(name = "api")
-    public ApiResponse<PageResult<LoginLogView>> search(@RequestParam(required = false) String username,
-                                                        @RequestParam(required = false) String status,
-                                                        @RequestParam(required = false) String ip,
-                                                        @RequestParam(required = false) Long page,
-                                                        @RequestParam(required = false) Long size) {
+    public ApiResponse<PageResult<LoginLogView>> search(@RequestParam(required = false) String username, @RequestParam(required = false) String status, @RequestParam(required = false) String ip, @RequestParam(required = false) Long page, @RequestParam(required = false) Long size) {
         return ApiResponse.ok(loginLogService.search(username, status, ip, page, size));
     }
 
@@ -56,12 +49,16 @@ public class LoginLogController {
      * @return 空成功响应
      */
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('system:loginLog:remove')")
+    @PreAuthorize("hasAuthority(\'system:loginLog:remove\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "登录日志", action = "删除")
     public ApiResponse<Void> remove(@PathVariable Long id) {
         loginLogService.remove(id);
         return ApiResponse.ok();
+    }
+
+    public LoginLogController(final LoginLogService loginLogService) {
+        this.loginLogService = loginLogService;
     }
 }

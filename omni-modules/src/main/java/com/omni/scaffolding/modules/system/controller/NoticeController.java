@@ -10,7 +10,6 @@ import com.omni.scaffolding.modules.system.dto.notice.NoticeView;
 import com.omni.scaffolding.modules.system.service.NoticeService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,7 +20,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
 import java.util.List;
 import java.util.Map;
 
@@ -33,9 +31,7 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/api/system/notices")
-@RequiredArgsConstructor
 public class NoticeController {
-
     private final NoticeService noticeService;
 
     /**
@@ -114,13 +110,9 @@ public class NoticeController {
      * @return 分页结果
      */
     @GetMapping
-    @PreAuthorize("hasAuthority('system:notice:query')")
+    @PreAuthorize("hasAuthority(\'system:notice:query\')")
     @RateLimiter(name = "api")
-    public ApiResponse<PageResult<NoticeView>> list(@RequestParam(required = false) String keyword,
-                                                    @RequestParam(required = false) Boolean status,
-                                                    @RequestParam(required = false) String type,
-                                                    @RequestParam(required = false) Long page,
-                                                    @RequestParam(required = false) Long size) {
+    public ApiResponse<PageResult<NoticeView>> list(@RequestParam(required = false) String keyword, @RequestParam(required = false) Boolean status, @RequestParam(required = false) String type, @RequestParam(required = false) Long page, @RequestParam(required = false) Long size) {
         return ApiResponse.ok(noticeService.list(keyword, status, type, page, size));
     }
 
@@ -131,7 +123,7 @@ public class NoticeController {
      * @return 读模型
      */
     @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('system:notice:query')")
+    @PreAuthorize("hasAuthority(\'system:notice:query\')")
     @RateLimiter(name = "api")
     public ApiResponse<NoticeView> detail(@PathVariable Long id) {
         return ApiResponse.ok(noticeService.detail(id));
@@ -144,7 +136,7 @@ public class NoticeController {
      * @return 新建公告读模型
      */
     @PostMapping
-    @PreAuthorize("hasAuthority('system:notice:add')")
+    @PreAuthorize("hasAuthority(\'system:notice:add\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "通知公告", action = "新增")
@@ -160,7 +152,7 @@ public class NoticeController {
      * @return 更新后的读模型
      */
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority('system:notice:edit')")
+    @PreAuthorize("hasAuthority(\'system:notice:edit\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "通知公告", action = "修改")
@@ -176,7 +168,7 @@ public class NoticeController {
      * @return 更新后的读模型
      */
     @PutMapping("/{id}/status")
-    @PreAuthorize("hasAuthority('system:notice:edit')")
+    @PreAuthorize("hasAuthority(\'system:notice:edit\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "通知公告", action = "变更状态")
@@ -191,7 +183,7 @@ public class NoticeController {
      * @return 空成功响应
      */
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('system:notice:remove')")
+    @PreAuthorize("hasAuthority(\'system:notice:remove\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "通知公告", action = "删除")
@@ -199,5 +191,8 @@ public class NoticeController {
         noticeService.remove(id);
         return ApiResponse.ok();
     }
-}
 
+    public NoticeController(final NoticeService noticeService) {
+        this.noticeService = noticeService;
+    }
+}

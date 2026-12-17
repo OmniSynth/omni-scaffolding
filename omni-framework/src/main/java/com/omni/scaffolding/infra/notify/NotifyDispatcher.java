@@ -2,10 +2,7 @@ package com.omni.scaffolding.infra.notify;
 
 import com.omni.scaffolding.common.notify.NotifyChannel;
 import com.omni.scaffolding.common.notify.NotifyMessage;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-
 import java.util.List;
 
 /**
@@ -13,11 +10,9 @@ import java.util.List;
  *
  * <p>单通道失败不影响其它通道与业务主流程。
  */
-@Slf4j
 @Component
-@RequiredArgsConstructor
 public class NotifyDispatcher {
-
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(NotifyDispatcher.class);
     private final List<NotifyChannel> channels;
 
     /**
@@ -34,9 +29,12 @@ public class NotifyDispatcher {
                 }
                 channel.send(message);
             } catch (Exception ex) {
-                log.warn("Notify channel [{}] failed for event={}: {}",
-                        channel.channelId(), message.getEvent(), ex.getMessage());
+                log.warn("Notify channel [{}] failed for event={}: {}", channel.channelId(), message.getEvent(), ex.getMessage());
             }
         }
+    }
+
+    public NotifyDispatcher(final List<NotifyChannel> channels) {
+        this.channels = channels;
     }
 }

@@ -4,26 +4,21 @@ import com.omni.scaffolding.modules.system.entity.SysJob;
 import com.omni.scaffolding.modules.system.repository.SysJobRepository;
 import com.omni.scaffolding.modules.system.service.JobService;
 import com.omni.scaffolding.quartz.support.QuartzJobScheduler;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
-
 import java.util.List;
 
 /**
  * 启动时将启用中的 {@code sys_job} 同步到 Quartz Scheduler。
  */
-@Slf4j
 @Component
 @Order(200)
 @ConditionalOnProperty(prefix = "omni.quartz", name = "enabled", havingValue = "true", matchIfMissing = true)
-@RequiredArgsConstructor
 public class SysJobSyncRunner implements ApplicationRunner {
-
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(SysJobSyncRunner.class);
     private final SysJobRepository jobRepository;
     private final JobService jobService;
     private final QuartzJobScheduler quartzJobScheduler;
@@ -46,5 +41,11 @@ public class SysJobSyncRunner implements ApplicationRunner {
             }
         }
         log.info("定时任务同步完成: enabled={}, synced={}", jobs.size(), ok);
+    }
+
+    public SysJobSyncRunner(final SysJobRepository jobRepository, final JobService jobService, final QuartzJobScheduler quartzJobScheduler) {
+        this.jobRepository = jobRepository;
+        this.jobService = jobService;
+        this.quartzJobScheduler = quartzJobScheduler;
     }
 }

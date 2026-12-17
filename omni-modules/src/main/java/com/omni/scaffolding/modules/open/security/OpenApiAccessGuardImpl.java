@@ -12,10 +12,8 @@ import com.omni.scaffolding.modules.open.mapper.OpenApiEndpointQueryMapper;
 import com.omni.scaffolding.modules.open.repository.OpenApiClientRepository;
 import com.omni.scaffolding.security.open.OpenApiAccessGuard;
 import com.omni.scaffolding.security.open.OpenApiClientPrincipal;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.AntPathMatcher;
-
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -32,13 +30,10 @@ import java.util.Set;
  * 失败抛 {@link BusinessException}，由过滤器写成统一 JSON。
  */
 @Service
-@RequiredArgsConstructor
 public class OpenApiAccessGuardImpl implements OpenApiAccessGuard {
-
     private static final DateTimeFormatter DAY = DateTimeFormatter.BASIC_ISO_DATE;
     private static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
     private static final AntPathMatcher PATH_MATCHER = new AntPathMatcher();
-
     private final OpenApiClientRepository clientRepository;
     private final OpenApiClientQueryMapper clientQueryMapper;
     private final OpenApiEndpointQueryMapper endpointQueryMapper;
@@ -53,15 +48,13 @@ public class OpenApiAccessGuardImpl implements OpenApiAccessGuard {
             throw new BusinessException(ErrorCode.UNAUTHORIZED, "缺少 X-Api-Key");
         }
         String hash = DigestUtils.sha256Hex(apiKey.trim());
-        OpenApiClient client = clientRepository.findByApiKeyHashAndDeleted(hash, 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHORIZED, "无效的 API Key"));
+        OpenApiClient client = clientRepository.findByApiKeyHashAndDeleted(hash, 0).orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHORIZED, "无效的 API Key"));
         if (!Boolean.TRUE.equals(client.getStatus())) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED, "客户端已停用");
         }
         if (client.getExpireAt() != null && client.getExpireAt().isBefore(java.time.Instant.now())) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED, "客户端已过期");
         }
-
         List<String> ips = clientQueryMapper.listIpsByClientId(client.getId());
         if (!ips.isEmpty()) {
             String ip = clientIp == null ? "" : clientIp.trim();
@@ -70,19 +63,16 @@ public class OpenApiAccessGuardImpl implements OpenApiAccessGuard {
                 throw new BusinessException(ErrorCode.FORBIDDEN, "IP 不在白名单内");
             }
         }
-
         List<OpenEndpointView> endpoints = endpointQueryMapper.listEnabledByClientId(client.getId());
         if (!isPathAuthorized(endpoints, method, path)) {
             throw new BusinessException(ErrorCode.FORBIDDEN, "未授权访问该接口");
         }
-
         Integer qps = client.getQpsLimit();
         if (qps != null && qps > 0) {
             if (!redisRateLimiter.tryAcquire(RedisKeys.openApiQps(client.getId()), qps, 1)) {
                 throw new BusinessException(ErrorCode.TOO_MANY_REQUESTS, "超过 QPS 限制");
             }
         }
-
         Integer daily = client.getDailyLimit();
         if (daily != null && daily > 0) {
             String day = LocalDate.now(ZONE).format(DAY);
@@ -91,7 +81,6 @@ public class OpenApiAccessGuardImpl implements OpenApiAccessGuard {
                 throw new BusinessException(ErrorCode.TOO_MANY_REQUESTS, "超过当日调用次数限制");
             }
         }
-
         return new OpenApiClientPrincipal(client.getId(), client.getName(), client.getAccessKey(), Set.of());
     }
 
@@ -121,5 +110,12 @@ public class OpenApiAccessGuardImpl implements OpenApiAccessGuard {
         LocalDateTime tomorrow = now.toLocalDate().plusDays(1).atStartOfDay();
         long seconds = Duration.between(now, tomorrow).getSeconds();
         return (int) Math.max(60, Math.min(seconds + 60, Integer.MAX_VALUE));
+    }
+
+    public OpenApiAccessGuardImpl(final OpenApiClientRepository clientRepository, final OpenApiClientQueryMapper clientQueryMapper, final OpenApiEndpointQueryMapper endpointQueryMapper, final RedisRateLimiter redisRateLimiter) {
+        this.clientRepository = clientRepository;
+        this.clientQueryMapper = clientQueryMapper;
+        this.endpointQueryMapper = endpointQueryMapper;
+        this.redisRateLimiter = redisRateLimiter;
     }
 }

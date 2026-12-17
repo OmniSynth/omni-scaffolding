@@ -9,10 +9,8 @@ import com.omni.scaffolding.modules.system.entity.SysMenu;
 import com.omni.scaffolding.modules.system.mapper.SysMenuQueryMapper;
 import com.omni.scaffolding.modules.system.repository.SysMenuRepository;
 import com.omni.scaffolding.modules.system.support.TreeBuilder;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.util.List;
 import java.util.Set;
 
@@ -23,11 +21,8 @@ import java.util.Set;
  * 因菜单 {@code perms}、状态变更会影响全站权限汇总。
  */
 @Service
-@RequiredArgsConstructor
 public class MenuService {
-
     private static final Set<String> TYPES = Set.of("DIR", "MENU", "BUTTON");
-
     private final SysMenuRepository menuRepository;
     private final SysMenuQueryMapper menuQueryMapper;
     private final PermissionCacheEvictor permissionCacheEvictor;
@@ -52,8 +47,7 @@ public class MenuService {
     public MenuTreeNode create(MenuSaveRequest request) {
         validate(request);
         if (request.getParentId() != null && request.getParentId() != 0L) {
-            menuRepository.findByIdAndDeleted(request.getParentId(), 0)
-                    .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "上级菜单不存在"));
+            menuRepository.findByIdAndDeleted(request.getParentId(), 0).orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "上级菜单不存在"));
         }
         SysMenu menu = new SysMenu();
         menu.setId(IdGenerator.nextId());
@@ -75,14 +69,12 @@ public class MenuService {
     @Transactional
     public MenuTreeNode update(Long menuId, MenuSaveRequest request) {
         validate(request);
-        SysMenu menu = menuRepository.findByIdAndDeleted(menuId, 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "菜单不存在"));
+        SysMenu menu = menuRepository.findByIdAndDeleted(menuId, 0).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "菜单不存在"));
         if (menuId.equals(request.getParentId())) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "上级菜单不能是自己");
         }
         if (request.getParentId() != null && request.getParentId() != 0L) {
-            menuRepository.findByIdAndDeleted(request.getParentId(), 0)
-                    .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "上级菜单不存在"));
+            menuRepository.findByIdAndDeleted(request.getParentId(), 0).orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "上级菜单不存在"));
         }
         apply(menu, request);
         menuRepository.saveAndFlush(menu);
@@ -97,8 +89,7 @@ public class MenuService {
      */
     @Transactional
     public void remove(Long menuId) {
-        SysMenu menu = menuRepository.findByIdAndDeleted(menuId, 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "菜单不存在"));
+        SysMenu menu = menuRepository.findByIdAndDeleted(menuId, 0).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "菜单不存在"));
         if (menuRepository.countByParentIdAndDeleted(menuId, 0) > 0) {
             throw new BusinessException(ErrorCode.CONFLICT, "请先删除子菜单");
         }
@@ -137,10 +128,7 @@ public class MenuService {
      * 从读模型列表中取回刚写入的节点。
      */
     private MenuTreeNode findNode(Long id) {
-        return menuQueryMapper.listAll().stream()
-                .filter(m -> m.getId().equals(id))
-                .findFirst()
-                .orElseThrow(() -> new BusinessException(ErrorCode.INTERNAL_ERROR, "菜单读取失败"));
+        return menuQueryMapper.listAll().stream().filter(m -> m.getId().equals(id)).findFirst().orElseThrow(() -> new BusinessException(ErrorCode.INTERNAL_ERROR, "菜单读取失败"));
     }
 
     /**
@@ -154,5 +142,11 @@ public class MenuService {
             return null;
         }
         return value.trim();
+    }
+
+    public MenuService(final SysMenuRepository menuRepository, final SysMenuQueryMapper menuQueryMapper, final PermissionCacheEvictor permissionCacheEvictor) {
+        this.menuRepository = menuRepository;
+        this.menuQueryMapper = menuQueryMapper;
+        this.permissionCacheEvictor = permissionCacheEvictor;
     }
 }

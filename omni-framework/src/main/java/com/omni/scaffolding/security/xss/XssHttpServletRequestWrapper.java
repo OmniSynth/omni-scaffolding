@@ -146,6 +146,9 @@ public class XssHttpServletRequestWrapper extends HttpServletRequestWrapper {
                 // 非异步场景不需要
             }
 
+            /**
+             * {@inheritDoc}
+             */
             @Override
             public int read() {
                 return inputStream.read();

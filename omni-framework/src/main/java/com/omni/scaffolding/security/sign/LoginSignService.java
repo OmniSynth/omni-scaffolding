@@ -6,10 +6,8 @@ import com.omni.scaffolding.common.exception.BusinessException;
 import com.omni.scaffolding.config.OmniSecurityProperties;
 import com.omni.scaffolding.infra.ratelimit.RedisRateLimiter;
 import com.omni.scaffolding.infra.redis.RedisService;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-
 import java.time.Duration;
 import java.util.UUID;
 
@@ -20,9 +18,7 @@ import java.util.UUID;
  * 不再使用浏览器侧 HMAC 共享密钥。
  */
 @Service
-@RequiredArgsConstructor
 public class LoginSignService {
-
     private final OmniSecurityProperties securityProperties;
     private final RedisService redisService;
     private final RedisRateLimiter redisRateLimiter;
@@ -43,10 +39,7 @@ public class LoginSignService {
         assertIpRate(clientIp, cfg);
         long ttlSeconds = Math.max(30L, cfg.getSkewSeconds());
         String ticket = UUID.randomUUID().toString().replace("-", "");
-        boolean stored = redisService.setIfAbsent(
-                RedisKeys.loginTicket(ticket),
-                "1",
-                Duration.ofSeconds(ttlSeconds));
+        boolean stored = redisService.setIfAbsent(RedisKeys.loginTicket(ticket), "1", Duration.ofSeconds(ttlSeconds));
         if (!stored) {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "登录凭证签发失败");
         }
@@ -91,5 +84,11 @@ public class LoginSignService {
         if (!redisRateLimiter.tryAcquire(RedisKeys.loginIpRate(ip), cfg.getIpLimit(), cfg.getIpWindowSeconds())) {
             throw new BusinessException(ErrorCode.TOO_MANY_REQUESTS, "登录过于频繁，请稍后再试");
         }
+    }
+
+    public LoginSignService(final OmniSecurityProperties securityProperties, final RedisService redisService, final RedisRateLimiter redisRateLimiter) {
+        this.securityProperties = securityProperties;
+        this.redisService = redisService;
+        this.redisRateLimiter = redisRateLimiter;
     }
 }

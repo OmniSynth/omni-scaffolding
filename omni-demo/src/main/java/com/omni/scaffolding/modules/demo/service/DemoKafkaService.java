@@ -4,20 +4,16 @@ import com.omni.scaffolding.config.OmniKafkaProperties;
 import com.omni.scaffolding.infra.kafka.KafkaEventPublisher;
 import com.omni.scaffolding.modules.demo.kafka.DemoKafkaEvent;
 import com.omni.scaffolding.modules.demo.kafka.DemoKafkaPublishRequest;
-import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
-
 import java.time.Instant;
 
 /**
  * Kafka 演示业务：封装 Topic 与事件构造。
  */
 @Service
-@RequiredArgsConstructor
 @ConditionalOnProperty(prefix = "omni.kafka", name = "enabled", havingValue = "true")
 public class DemoKafkaService {
-
     private final KafkaEventPublisher publisher;
     private final OmniKafkaProperties kafkaProperties;
 
@@ -29,10 +25,13 @@ public class DemoKafkaService {
      */
     public DemoKafkaEvent publish(DemoKafkaPublishRequest request) {
         DemoKafkaEvent event = new DemoKafkaEvent(request.getType(), request.getMessage(), Instant.now());
-        String key = (request.getKey() == null || request.getKey().isBlank())
-                ? request.getType()
-                : request.getKey();
+        String key = (request.getKey() == null || request.getKey().isBlank()) ? request.getType() : request.getKey();
         publisher.publishSync(kafkaProperties.getDemoTopic(), key, event);
         return event;
+    }
+
+    public DemoKafkaService(final KafkaEventPublisher publisher, final OmniKafkaProperties kafkaProperties) {
+        this.publisher = publisher;
+        this.kafkaProperties = kafkaProperties;
     }
 }

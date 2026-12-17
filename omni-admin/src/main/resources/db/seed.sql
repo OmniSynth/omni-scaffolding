@@ -1,8 +1,10 @@
--- Omni empty-DB seed (INSERT only). Tables are created by JPA ddl-auto=update.
+-- Omni empty-DB seed (INSERT only).
+-- Dev：表可由 JPA ddl-auto=update 创建；Prod：先用 sql/ 审阅脚本建表，再启动（ddl-auto=validate）。
 -- Executed once by DataSeedRunner when sys_user has no rows.
+-- admin 演示口令 admin123，首次登录须改密（must_change_pwd=TRUE）。
 
 INSERT INTO sys_user (id, username, password_hash, nickname, real_name, mobile, email, gender, avatar_file_id, dept_id, enabled, must_change_pwd, pwd_changed_at, deleted, created_at, updated_at, version)
-VALUES (1, 'admin', '$2a$10$7JB720yubVSZvUI0rEqK/.VqGOZTH.ulu33dHOiBE8ByOhJIrdAu2', 'Administrator', '系统管理员', '13800000001', 'admin@omni.local', 'MALE', NULL, 1, TRUE, FALSE, NULL, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0);
+VALUES (1, 'admin', '$2a$10$7JB720yubVSZvUI0rEqK/.VqGOZTH.ulu33dHOiBE8ByOhJIrdAu2', 'Administrator', '系统管理员', '13800000001', 'admin@omni.local', 'MALE', NULL, 1, TRUE, TRUE, NULL, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0);
 
 INSERT INTO sys_role (id, code, name, data_scope, status, deleted, created_at, updated_at, version)
 VALUES (1, 'ADMIN', 'Administrator', 'ALL', TRUE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0);

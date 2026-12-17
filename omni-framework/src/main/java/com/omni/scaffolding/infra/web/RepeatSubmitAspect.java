@@ -11,7 +11,6 @@ import com.omni.scaffolding.security.AuthUser;
 import com.omni.scaffolding.security.SecurityUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import lombok.RequiredArgsConstructor;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
@@ -23,7 +22,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.multipart.MultipartFile;
-
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -41,15 +39,11 @@ import java.util.Map;
 @Aspect
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 40)
-@RequiredArgsConstructor
 public class RepeatSubmitAspect {
-
     private final RedisService redisService;
     private final ObjectMapper objectMapper;
-
     @Value("${omni.repeat-submit.enabled:true}")
     private boolean enabled;
-
     @Value("${omni.repeat-submit.interval-millis:5000}")
     private int defaultIntervalMillis;
 
@@ -71,17 +65,14 @@ public class RepeatSubmitAspect {
         if (ann == null) {
             return pjp.proceed();
         }
-
         int interval = ann.intervalMillis() > 0 ? ann.intervalMillis() : defaultIntervalMillis;
         if (interval <= 0) {
             return pjp.proceed();
         }
-
         HttpServletRequest request = currentRequest();
         String actor = resolveActor(request);
         String fingerprint = buildFingerprint(request, signature, pjp.getArgs(), ann.includeParams());
         String key = RedisKeys.repeatSubmit(actor, fingerprint);
-
         if (!redisService.setIfAbsent(key, "1", Duration.ofMillis(interval))) {
             throw new BusinessException(ErrorCode.CONFLICT, ann.message());
         }
@@ -104,19 +95,13 @@ public class RepeatSubmitAspect {
         if (request == null) {
             return "anon";
         }
-        return "ip:" + IpUtils.resolveClientIp(
-                request.getHeader("X-Forwarded-For"),
-                request.getHeader("X-Real-IP"),
-                request.getRemoteAddr());
+        return "ip:" + IpUtils.resolveClientIp(request.getHeader("X-Forwarded-For"), request.getHeader("X-Real-IP"), request.getRemoteAddr());
     }
 
     /**
      * 组装请求指纹并做 MD5，避免 Key 过长。
      */
-    private String buildFingerprint(HttpServletRequest request,
-                                    MethodSignature signature,
-                                    Object[] args,
-                                    boolean includeParams) {
+    private String buildFingerprint(HttpServletRequest request, MethodSignature signature, Object[] args, boolean includeParams) {
         StringBuilder raw = new StringBuilder();
         if (request != null) {
             raw.append(request.getMethod()).append(':').append(request.getRequestURI());
@@ -140,10 +125,7 @@ public class RepeatSubmitAspect {
             Map<String, Object> map = new LinkedHashMap<>();
             for (int i = 0; i < args.length; i++) {
                 Object val = args[i];
-                if (val == null
-                        || val instanceof HttpServletRequest
-                        || val instanceof HttpServletResponse
-                        || val instanceof MultipartFile) {
+                if (val == null || val instanceof HttpServletRequest || val instanceof HttpServletResponse || val instanceof MultipartFile) {
                     if (val instanceof MultipartFile file) {
                         String key = names != null && i < names.length ? names[i] : ("arg" + i);
                         map.put(key, file.getOriginalFilename() + ":" + file.getSize());
@@ -162,6 +144,7 @@ public class RepeatSubmitAspect {
         }
     }
 
+    /** 指纹原文 MD5 十六进制；算法不可用时回落 hashCode。 */
     private static String md5Hex(String raw) {
         try {
             MessageDigest md = MessageDigest.getInstance("MD5");
@@ -173,8 +156,14 @@ public class RepeatSubmitAspect {
         }
     }
 
+    /** 取当前 HTTP 请求；非 Web 线程返回 null。 */
     private static HttpServletRequest currentRequest() {
         ServletRequestAttributes attrs = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
         return attrs == null ? null : attrs.getRequest();
+    }
+
+    public RepeatSubmitAspect(final RedisService redisService, final ObjectMapper objectMapper) {
+        this.redisService = redisService;
+        this.objectMapper = objectMapper;
     }
 }

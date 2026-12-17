@@ -231,12 +231,14 @@ public final class RsaUtils {
         }
     }
 
+    /** 非空校验；{@code null} 时抛异常（{@code name} 用于报错）。 */
     private static void require(Object value, String name) {
         if (value == null) {
             throw new IllegalArgumentException(name + " must not be null");
         }
     }
 
+    /** 校验 Base64 字符串非空并原样返回。 */
     private static String requireBase64(String value, String name) {
         if (value == null || value.isBlank()) {
             throw new IllegalArgumentException(name + " must not be blank");
@@ -244,6 +246,7 @@ public final class RsaUtils {
         return value;
     }
 
+    /** 文本转 UTF-8 字节；{@code null} 按空串。 */
     private static byte[] bytes(String text) {
         return (text == null ? "" : text).getBytes(StandardCharsets.UTF_8);
     }

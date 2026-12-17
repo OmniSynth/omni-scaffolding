@@ -19,12 +19,10 @@ import com.omni.scaffolding.modules.system.mapper.SysDictDataQueryMapper;
 import com.omni.scaffolding.modules.system.mapper.SysDictTypeQueryMapper;
 import com.omni.scaffolding.modules.system.repository.SysDictDataRepository;
 import com.omni.scaffolding.modules.system.repository.SysDictTypeRepository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.util.List;
 
 /**
@@ -34,14 +32,11 @@ import java.util.List;
  * 类型 / 数据写操作会失效对应 {@code dictOptions} 缓存。
  */
 @Service
-@RequiredArgsConstructor
 public class DictService {
-
     /**
      * 导出最大行数，避免一次拉取过大。
      */
-    private static final long EXPORT_LIMIT = 10_000L;
-
+    private static final long EXPORT_LIMIT = 10000L;
     private final SysDictTypeRepository dictTypeRepository;
     private final SysDictDataRepository dictDataRepository;
     private final SysDictTypeQueryMapper dictTypeQueryMapper;
@@ -50,7 +45,6 @@ public class DictService {
     // -------------------------------------------------------------------------
     // 类型
     // -------------------------------------------------------------------------
-
     /**
      * 分页查询字典类型；{@code keyword} 匹配编码或名称，可为空。
      *
@@ -92,9 +86,7 @@ public class DictService {
      */
     @Transactional(readOnly = true)
     public List<DictTypeExportRow> exportTypes(String keyword) {
-        return dictTypeQueryMapper.listTypes(keyword, EXPORT_LIMIT, 0).stream()
-                .map(this::toTypeExportRow)
-                .toList();
+        return dictTypeQueryMapper.listTypes(keyword, EXPORT_LIMIT, 0).stream().map(this::toTypeExportRow).toList();
     }
 
     /**
@@ -133,8 +125,7 @@ public class DictService {
     @Transactional
     @CacheEvict(cacheNames = CacheNames.DICT_OPTIONS, key = "#result.code")
     public DictTypeView updateType(Long typeId, DictTypeSaveRequest request) {
-        SysDictType type = dictTypeRepository.findByIdAndDeleted(typeId, 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "字典类型不存在"));
+        SysDictType type = dictTypeRepository.findByIdAndDeleted(typeId, 0).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "字典类型不存在"));
         String newCode = request.getCode().trim();
         if (!type.getCode().equals(newCode)) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "字典编码创建后不可修改");
@@ -157,8 +148,7 @@ public class DictService {
     @Transactional
     @CacheEvict(cacheNames = CacheNames.DICT_OPTIONS, key = "#result.code")
     public DictTypeView changeTypeStatus(Long typeId, boolean status) {
-        SysDictType type = dictTypeRepository.findByIdAndDeleted(typeId, 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "字典类型不存在"));
+        SysDictType type = dictTypeRepository.findByIdAndDeleted(typeId, 0).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "字典类型不存在"));
         type.setStatus(status);
         dictTypeRepository.saveAndFlush(type);
         return getType(typeId);
@@ -173,8 +163,7 @@ public class DictService {
     @Transactional
     @CacheEvict(cacheNames = CacheNames.DICT_OPTIONS, key = "#result")
     public String removeType(Long typeId) {
-        SysDictType type = dictTypeRepository.findByIdAndDeleted(typeId, 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "字典类型不存在"));
+        SysDictType type = dictTypeRepository.findByIdAndDeleted(typeId, 0).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "字典类型不存在"));
         if (dictTypeQueryMapper.countDataByTypeCode(type.getCode()) > 0) {
             throw new BusinessException(ErrorCode.CONFLICT, "请先删除该类型下的字典数据");
         }
@@ -186,7 +175,6 @@ public class DictService {
     // -------------------------------------------------------------------------
     // 数据
     // -------------------------------------------------------------------------
-
     /**
      * 分页查询某类型下的字典数据；{@code typeCode} 必填，{@code keyword} 匹配标签或键值。
      *
@@ -232,9 +220,7 @@ public class DictService {
     @Transactional(readOnly = true)
     public List<DictDataExportRow> exportData(String typeCode, String keyword) {
         requireTypeCode(typeCode);
-        return dictDataQueryMapper.listData(typeCode, keyword, EXPORT_LIMIT, 0).stream()
-                .map(this::toDataExportRow)
-                .toList();
+        return dictDataQueryMapper.listData(typeCode, keyword, EXPORT_LIMIT, 0).stream().map(this::toDataExportRow).toList();
     }
 
     /**
@@ -273,8 +259,7 @@ public class DictService {
     @Transactional
     @CacheEvict(cacheNames = CacheNames.DICT_OPTIONS, key = "#result.typeCode")
     public DictDataView updateData(Long dataId, DictDataSaveRequest request) {
-        SysDictData data = dictDataRepository.findByIdAndDeleted(dataId, 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "字典数据不存在"));
+        SysDictData data = dictDataRepository.findByIdAndDeleted(dataId, 0).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "字典数据不存在"));
         String typeCode = request.getTypeCode().trim();
         if (!data.getTypeCode().equals(typeCode)) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "不可变更所属字典类型");
@@ -303,8 +288,7 @@ public class DictService {
     @Transactional
     @CacheEvict(cacheNames = CacheNames.DICT_OPTIONS, key = "#result.typeCode")
     public DictDataView changeDataStatus(Long dataId, boolean status) {
-        SysDictData data = dictDataRepository.findByIdAndDeleted(dataId, 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "字典数据不存在"));
+        SysDictData data = dictDataRepository.findByIdAndDeleted(dataId, 0).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "字典数据不存在"));
         data.setStatus(status);
         dictDataRepository.saveAndFlush(data);
         return getData(dataId);
@@ -319,8 +303,7 @@ public class DictService {
     @Transactional
     @CacheEvict(cacheNames = CacheNames.DICT_OPTIONS, key = "#result")
     public String removeData(Long dataId) {
-        SysDictData data = dictDataRepository.findByIdAndDeleted(dataId, 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "字典数据不存在"));
+        SysDictData data = dictDataRepository.findByIdAndDeleted(dataId, 0).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "字典数据不存在"));
         String typeCode = data.getTypeCode();
         data.setDeleted(1);
         dictDataRepository.save(data);
@@ -343,7 +326,6 @@ public class DictService {
     // -------------------------------------------------------------------------
     // helpers
     // -------------------------------------------------------------------------
-
     /**
      * 将请求字段应用到字典数据实体。
      *
@@ -369,8 +351,7 @@ public class DictService {
      * @param typeCode 字典类型编码
      */
     private void assertTypeExists(String typeCode) {
-        dictTypeRepository.findByCodeAndDeleted(typeCode, 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "字典类型不存在"));
+        dictTypeRepository.findByCodeAndDeleted(typeCode, 0).orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "字典类型不存在"));
     }
 
     /**
@@ -433,5 +414,12 @@ public class DictService {
             return null;
         }
         return value.trim();
+    }
+
+    public DictService(final SysDictTypeRepository dictTypeRepository, final SysDictDataRepository dictDataRepository, final SysDictTypeQueryMapper dictTypeQueryMapper, final SysDictDataQueryMapper dictDataQueryMapper) {
+        this.dictTypeRepository = dictTypeRepository;
+        this.dictDataRepository = dictDataRepository;
+        this.dictTypeQueryMapper = dictTypeQueryMapper;
+        this.dictDataQueryMapper = dictDataQueryMapper;
     }
 }

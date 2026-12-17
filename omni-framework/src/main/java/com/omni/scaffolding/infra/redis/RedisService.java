@@ -1,12 +1,10 @@
 package com.omni.scaffolding.infra.redis;
 
-import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.Cursor;
 import org.springframework.data.redis.core.ScanOptions;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.stereotype.Service;
-
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.Collection;
@@ -23,9 +21,7 @@ import java.util.concurrent.TimeUnit;
  * 运维控制台、复杂 SCAN 等仍可通过 {@link #template()} 取底层模板。
  */
 @Service
-@RequiredArgsConstructor
 public class RedisService {
-
     private final StringRedisTemplate stringRedisTemplate;
 
     /**
@@ -40,7 +36,6 @@ public class RedisService {
     // -------------------------------------------------------------------------
     // String / 通用 Key
     // -------------------------------------------------------------------------
-
     /**
      * 读取字符串值。
      *
@@ -190,7 +185,6 @@ public class RedisService {
     // -------------------------------------------------------------------------
     // 计数
     // -------------------------------------------------------------------------
-
     /**
      * 自增 1。
      *
@@ -243,7 +237,6 @@ public class RedisService {
     // -------------------------------------------------------------------------
     // Set
     // -------------------------------------------------------------------------
-
     /**
      * Set 添加成员。
      *
@@ -299,7 +292,6 @@ public class RedisService {
     // -------------------------------------------------------------------------
     // Hash
     // -------------------------------------------------------------------------
-
     /**
      * Hash 读字段。
      *
@@ -350,7 +342,6 @@ public class RedisService {
     // -------------------------------------------------------------------------
     // 脚本 / SCAN
     // -------------------------------------------------------------------------
-
     /**
      * 执行 Lua 脚本。
      *
@@ -406,5 +397,9 @@ public class RedisService {
      */
     public static String[] args(String... values) {
         return values == null ? new String[0] : Arrays.copyOf(values, values.length);
+    }
+
+    public RedisService(final StringRedisTemplate stringRedisTemplate) {
+        this.stringRedisTemplate = stringRedisTemplate;
     }
 }

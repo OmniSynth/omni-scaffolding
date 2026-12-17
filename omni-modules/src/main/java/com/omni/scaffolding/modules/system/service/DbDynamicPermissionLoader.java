@@ -5,10 +5,8 @@ import com.omni.scaffolding.modules.system.dto.auth.UserAuthView;
 import com.omni.scaffolding.modules.system.mapper.SysUserQueryMapper;
 import com.omni.scaffolding.security.DynamicPermissionLoader;
 import com.omni.scaffolding.security.DynamicPermissionSnapshot;
-import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,9 +22,7 @@ import java.util.List;
  * 以便与 {@code disableCachingNullValues} 兼容），过滤器据此拒绝建立认证上下文。
  */
 @Service
-@RequiredArgsConstructor
 public class DbDynamicPermissionLoader implements DynamicPermissionLoader {
-
     private final SysUserQueryMapper userQueryMapper;
 
     /**
@@ -48,13 +44,10 @@ public class DbDynamicPermissionLoader implements DynamicPermissionLoader {
         List<String> roles = new ArrayList<>(userQueryMapper.findRoleCodesByUserId(userId));
         List<String> permissions = new ArrayList<>(userQueryMapper.findPermissionCodesByUserId(userId));
         String dataScope = AuthService.mergeDataScope(userQueryMapper.findDataScopesByUserId(userId)).name();
-        return new DynamicPermissionSnapshot(
-                user.getId(),
-                user.getUsername(),
-                user.getDeptId(),
-                dataScope,
-                true,
-                roles,
-                permissions);
+        return new DynamicPermissionSnapshot(user.getId(), user.getUsername(), user.getDeptId(), dataScope, true, roles, permissions);
+    }
+
+    public DbDynamicPermissionLoader(final SysUserQueryMapper userQueryMapper) {
+        this.userQueryMapper = userQueryMapper;
     }
 }

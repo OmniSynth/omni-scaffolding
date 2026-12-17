@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox, type UploadRequestOptions } from 'element-plus'
-import { listFiles, removeFile, uploadFile, type FileView } from '@/api/system/file'
+import { getFilePreviewUrl, listFiles, removeFile, uploadFile, type FileView } from '@/api/system/file'
 import { useUserStore } from '@/stores/user'
 
 const userStore = useUserStore()
@@ -54,6 +54,19 @@ async function load() {
     })
     rows.value = result.records
     total.value = result.total
+    // 列表不再批量带签名 URL：仅对当前页图片按需签发缩略图
+    await Promise.all(
+      rows.value
+        .filter((row) => isImage(row.contentType))
+        .map(async (row) => {
+          try {
+            const preview = await getFilePreviewUrl(row.id)
+            row.previewUrl = preview.url
+          } catch {
+            row.previewUrl = undefined
+          }
+        }),
+    )
   } finally {
     loading.value = false
   }

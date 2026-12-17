@@ -18,7 +18,6 @@ import com.omni.scaffolding.modules.tool.gen.service.GenService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -30,7 +29,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -43,10 +41,8 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/api/tool/gen")
-@RequiredArgsConstructor
 @Profile("!test & !prod")
 public class GenController {
-
     private final GenService genService;
     private final GenConfigPersistService persistService;
     private final DictService dictService;
@@ -55,12 +51,9 @@ public class GenController {
      * 可生成的业务表列表（始终排除 QRTZ_*）。
      */
     @GetMapping("/tables")
-    @PreAuthorize("hasAuthority('tool:gen:query')")
+    @PreAuthorize("hasAuthority(\'tool:gen:query\')")
     @RateLimiter(name = "api")
-    public ApiResponse<PageResult<MysqlTableView>> tables(@RequestParam(required = false) String keyword,
-                                                          @RequestParam(required = false) Long page,
-                                                          @RequestParam(required = false) Long size,
-                                                          @RequestParam(required = false) Boolean hideSysTables) {
+    public ApiResponse<PageResult<MysqlTableView>> tables(@RequestParam(required = false) String keyword, @RequestParam(required = false) Long page, @RequestParam(required = false) Long size, @RequestParam(required = false) Boolean hideSysTables) {
         return ApiResponse.ok(genService.listTables(keyword, page, size, hideSysTables));
     }
 
@@ -68,12 +61,10 @@ public class GenController {
      * 代码生成字段可选的启用字典类型。
      */
     @GetMapping("/dict-types")
-    @PreAuthorize("hasAuthority('tool:gen:query')")
+    @PreAuthorize("hasAuthority(\'tool:gen:query\')")
     @RateLimiter(name = "api")
     public ApiResponse<List<DictTypeView>> dictTypes() {
-        List<DictTypeView> types = dictService.listTypes(null, 1L, 200L).getRecords().stream()
-                .filter(type -> Boolean.TRUE.equals(type.getStatus()))
-                .toList();
+        List<DictTypeView> types = dictService.listTypes(null, 1L, 200L).getRecords().stream().filter(type -> Boolean.TRUE.equals(type.getStatus())).toList();
         return ApiResponse.ok(types);
     }
 
@@ -81,7 +72,7 @@ public class GenController {
      * 按表名返回默认生成配置（含列推断）。
      */
     @GetMapping("/tables/{table}/columns")
-    @PreAuthorize("hasAuthority('tool:gen:query')")
+    @PreAuthorize("hasAuthority(\'tool:gen:query\')")
     @RateLimiter(name = "api")
     public ApiResponse<GenTableConfig> columns(@PathVariable String table) {
         return ApiResponse.ok(genService.defaultConfig(table));
@@ -91,7 +82,7 @@ public class GenController {
      * 已保存的生成配置列表。
      */
     @GetMapping("/configs")
-    @PreAuthorize("hasAuthority('tool:gen:query')")
+    @PreAuthorize("hasAuthority(\'tool:gen:query\')")
     @RateLimiter(name = "api")
     public ApiResponse<List<GenConfigSummary>> listConfigs() {
         return ApiResponse.ok(persistService.listSaved());
@@ -101,7 +92,7 @@ public class GenController {
      * 加载已保存配置。
      */
     @GetMapping("/configs/{table}")
-    @PreAuthorize("hasAuthority('tool:gen:query')")
+    @PreAuthorize("hasAuthority(\'tool:gen:query\')")
     @RateLimiter(name = "api")
     public ApiResponse<GenTableConfig> loadConfig(@PathVariable String table) {
         return ApiResponse.ok(persistService.load(table));
@@ -111,7 +102,7 @@ public class GenController {
      * 保存生成配置。
      */
     @PutMapping("/configs")
-    @PreAuthorize("hasAuthority('tool:gen:edit')")
+    @PreAuthorize("hasAuthority(\'tool:gen:edit\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "代码生成", action = "保存配置")
@@ -123,7 +114,7 @@ public class GenController {
      * 删除已保存配置。
      */
     @DeleteMapping("/configs/{table}")
-    @PreAuthorize("hasAuthority('tool:gen:remove')")
+    @PreAuthorize("hasAuthority(\'tool:gen:remove\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "代码生成", action = "删除配置")
@@ -136,7 +127,7 @@ public class GenController {
      * 可反向生成的 Entity 列表。
      */
     @GetMapping("/entities")
-    @PreAuthorize("hasAuthority('tool:gen:query')")
+    @PreAuthorize("hasAuthority(\'tool:gen:query\')")
     @RateLimiter(name = "api")
     public ApiResponse<List<GenEntityRef>> entities() {
         return ApiResponse.ok(genService.listEntities());
@@ -148,7 +139,7 @@ public class GenController {
      * @param className 全限定类名
      */
     @GetMapping("/entities/config")
-    @PreAuthorize("hasAuthority('tool:gen:query')")
+    @PreAuthorize("hasAuthority(\'tool:gen:query\')")
     @RateLimiter(name = "api")
     public ApiResponse<GenTableConfig> entityConfig(@RequestParam String className) {
         return ApiResponse.ok(genService.configFromEntity(className));
@@ -158,7 +149,7 @@ public class GenController {
      * 预览全部生成文件。
      */
     @PostMapping("/preview")
-    @PreAuthorize("hasAuthority('tool:gen:preview')")
+    @PreAuthorize("hasAuthority(\'tool:gen:preview\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     public ApiResponse<List<GenFileView>> preview(@Valid @RequestBody GenTableConfig config) {
@@ -169,7 +160,7 @@ public class GenController {
      * 下载生成代码 ZIP。
      */
     @PostMapping("/download")
-    @PreAuthorize("hasAuthority('tool:gen:code')")
+    @PreAuthorize("hasAuthority(\'tool:gen:code\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     public void download(@Valid @RequestBody GenTableConfig config, HttpServletResponse response) {
@@ -179,11 +170,17 @@ public class GenController {
             response.setContentType("application/zip");
             response.setCharacterEncoding(StandardCharsets.UTF_8.name());
             String encoded = URLEncoder.encode(filename, StandardCharsets.UTF_8).replace("+", "%20");
-            response.setHeader("Content-Disposition", "attachment; filename*=UTF-8''" + encoded);
+            response.setHeader("Content-Disposition", "attachment; filename*=UTF-8\'\'" + encoded);
             response.getOutputStream().write(zip);
             response.flushBuffer();
         } catch (Exception ex) {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "下载 ZIP 失败: " + ex.getMessage());
         }
+    }
+
+    public GenController(final GenService genService, final GenConfigPersistService persistService, final DictService dictService) {
+        this.genService = genService;
+        this.persistService = persistService;
+        this.dictService = dictService;
     }
 }

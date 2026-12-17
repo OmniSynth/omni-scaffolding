@@ -9,9 +9,7 @@ import com.omni.scaffolding.common.file.StoredObject;
 import com.omni.scaffolding.common.file.StoredObjectRef;
 import com.omni.scaffolding.config.OmniFileProperties;
 import jakarta.annotation.PostConstruct;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-
 import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
@@ -25,11 +23,12 @@ import java.util.stream.Collectors;
  * （例如 MinIO 仅在 {@code storage-type=minio} 时装配）。
  */
 @Component
-@RequiredArgsConstructor
 public class FileStorageEngine {
-
+    /** 文件存储配置（含激活类型）。 */
     private final OmniFileProperties fileProperties;
+    /** 已注册的全部 {@link ObjectStorage} 实现。 */
     private final List<ObjectStorage> storages;
+    /** 库表类型常量 → 存储实现。 */
     private Map<String, ObjectStorage> storageMap;
 
     /**
@@ -37,13 +36,10 @@ public class FileStorageEngine {
      */
     @PostConstruct
     void init() {
-        storageMap = storages.stream()
-                .collect(Collectors.toMap(ObjectStorage::type, Function.identity(), (a, b) -> a));
+        storageMap = storages.stream().collect(Collectors.toMap(ObjectStorage::type, Function.identity(), (a, b) -> a));
         String active = StorageTypes.fromConfig(fileProperties.getStorageType());
         if (!storageMap.containsKey(active)) {
-            throw new IllegalStateException("激活的存储类型不可用: " + active
-                    + "，已注册: " + storageMap.keySet()
-                    + "（MinIO 需配置 omni.file.storage-type=minio 及凭证）");
+            throw new IllegalStateException("激活的存储类型不可用: " + active + "，已注册: " + storageMap.keySet() + "（MinIO 需配置 omni.file.storage-type=minio 及凭证）");
         }
         if (StorageTypes.OSS.equals(active) && storages.stream().noneMatch(s -> StorageTypes.OSS.equals(s.type()))) {
             throw new IllegalStateException("storage-type=oss 但未注册 OssObjectStorage");
@@ -100,10 +96,21 @@ public class FileStorageEngine {
         return fileProperties.getOss().getProvider();
     }
 
+    /**
+     * 当前配置激活的写入存储。
+     *
+     * @return 存储实现
+     */
     private ObjectStorage active() {
         return resolve(activeType());
     }
 
+    /**
+     * 按库表存储类型解析实现；未启用则抛业务异常。
+     *
+     * @param storageType {@link StorageTypes} 或原始串
+     * @return 存储实现
+     */
     private ObjectStorage resolve(String storageType) {
         String key = StorageTypes.normalize(storageType);
         ObjectStorage storage = storageMap.get(key);
@@ -111,5 +118,14 @@ public class FileStorageEngine {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "存储类型未启用: " + key);
         }
         return storage;
+    }
+
+    /**
+     * @param fileProperties 文件配置
+     * @param storages       全部 ObjectStorage Bean
+     */
+    public FileStorageEngine(final OmniFileProperties fileProperties, final List<ObjectStorage> storages) {
+        this.fileProperties = fileProperties;
+        this.storages = storages;
     }
 }

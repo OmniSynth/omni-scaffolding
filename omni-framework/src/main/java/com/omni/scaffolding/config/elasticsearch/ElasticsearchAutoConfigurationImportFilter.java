@@ -35,6 +35,11 @@ public class ElasticsearchAutoConfigurationImportFilter implements AutoConfigura
         this.environment = environment;
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>关闭 ES 开关时过滤掉 Elasticsearch 相关自动配置类。
+     */
     @Override
     public boolean[] match(String[] autoConfigurationClasses, AutoConfigurationMetadata metadata) {
         boolean enabled = environment.getProperty(

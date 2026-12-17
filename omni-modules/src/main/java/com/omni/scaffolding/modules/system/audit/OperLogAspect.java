@@ -8,7 +8,6 @@ import com.omni.scaffolding.modules.system.service.OperLogService;
 import com.omni.scaffolding.security.AuthUser;
 import com.omni.scaffolding.security.SecurityUtils;
 import jakarta.servlet.http.HttpServletRequest;
-import lombok.RequiredArgsConstructor;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
@@ -17,7 +16,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.multipart.MultipartFile;
-
 import java.lang.reflect.Method;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -30,14 +28,10 @@ import java.util.Set;
  */
 @Aspect
 @Component
-@RequiredArgsConstructor
 public class OperLogAspect {
-
     private static final int MAX_PARAMS = 2000;
     private static final int MAX_ERROR = 1000;
-    private static final Set<String> SENSITIVE_KEYS = Set.of(
-            "password", "oldpassword", "newpassword", "confirmpassword", "passwordhash");
-
+    private static final Set<String> SENSITIVE_KEYS = Set.of("password", "oldpassword", "newpassword", "confirmpassword", "passwordhash");
     private final OperLogService operLogService;
     private final ObjectMapper objectMapper;
 
@@ -54,7 +48,6 @@ public class OperLogAspect {
         MethodSignature signature = (MethodSignature) pjp.getSignature();
         Method method = signature.getMethod();
         OperLog ann = method.getAnnotation(OperLog.class);
-
         Throwable error = null;
         Object result;
         try {
@@ -77,11 +70,7 @@ public class OperLogAspect {
      * @param costMs    执行耗时（毫秒）
      * @param error     业务异常，成功时为 {@code null}
      */
-    private void persist(ProceedingJoinPoint pjp,
-                         MethodSignature signature,
-                         OperLog ann,
-                         long costMs,
-                         Throwable error) {
+    private void persist(ProceedingJoinPoint pjp, MethodSignature signature, OperLog ann, long costMs, Throwable error) {
         if (ann == null) {
             return;
         }
@@ -94,29 +83,22 @@ public class OperLogAspect {
         if (error != null) {
             row.setErrorMsg(truncate(error.getMessage(), MAX_ERROR));
         }
-
         try {
             AuthUser user = SecurityUtils.requireAuthUser();
             row.setUserId(user.getId());
             row.setUsername(user.getUsername());
         } catch (Exception ignored) {
-            // 匿名或未登录场景
         }
-
+        // 匿名或未登录场景
         HttpServletRequest request = currentRequest();
         if (request != null) {
             row.setRequestUri(truncate(request.getRequestURI(), 255));
             row.setRequestMethod(request.getMethod());
-            row.setIp(IpUtils.resolveClientIp(
-                    request.getHeader("X-Forwarded-For"),
-                    request.getHeader("X-Real-IP"),
-                    request.getRemoteAddr()));
+            row.setIp(IpUtils.resolveClientIp(request.getHeader("X-Forwarded-For"), request.getHeader("X-Real-IP"), request.getRemoteAddr()));
         }
-
         if (ann.saveParams()) {
             row.setParams(buildParams(signature.getParameterNames(), pjp.getArgs()));
         }
-
         operLogService.save(row);
     }
 
@@ -158,9 +140,7 @@ public class OperLogAspect {
         if (json == null || json.isBlank()) {
             return json;
         }
-        return json.replaceAll(
-                "(?i)(\"(?:password|oldPassword|newPassword|confirmPassword|passwordHash)\"\\s*:\\s*)\"[^\"]*\"",
-                "$1\"******\"");
+        return json.replaceAll("(?i)(\"(?:password|oldPassword|newPassword|confirmPassword|passwordHash)\"\\s*:\\s*)\"[^\"]*\"", "$1\"******\"");
     }
 
     /**
@@ -185,5 +165,10 @@ public class OperLogAspect {
             return null;
         }
         return value.length() > max ? value.substring(0, max) : value;
+    }
+
+    public OperLogAspect(final OperLogService operLogService, final ObjectMapper objectMapper) {
+        this.operLogService = operLogService;
+        this.objectMapper = objectMapper;
     }
 }

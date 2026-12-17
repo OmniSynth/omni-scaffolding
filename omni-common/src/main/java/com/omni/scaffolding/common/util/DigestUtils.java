@@ -89,6 +89,7 @@ public final class DigestUtils {
         return HEX.formatHex(digest(algorithm, data));
     }
 
+    /** 按指定算法计算消息摘要；数据不可为 null。 */
     private static byte[] digest(String algorithm, byte[] data) {
         if (data == null) {
             throw new IllegalArgumentException("digest data must not be null");
@@ -100,6 +101,7 @@ public final class DigestUtils {
         }
     }
 
+    /** 文本转 UTF-8 字节；{@code null} 按空串。 */
     private static byte[] bytes(String text) {
         return (text == null ? "" : text).getBytes(StandardCharsets.UTF_8);
     }

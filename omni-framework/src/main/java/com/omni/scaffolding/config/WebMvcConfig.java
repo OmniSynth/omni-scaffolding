@@ -1,7 +1,6 @@
 package com.omni.scaffolding.config;
 
 import com.omni.scaffolding.infra.ratelimit.ApiRateLimitInterceptor;
-import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -13,9 +12,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  * 文件内容不再走匿名静态映射，统一经 {@code /api/system/files/{id}/content}（JWT 或短时签名）。
  */
 @Configuration
-@RequiredArgsConstructor
 public class WebMvcConfig implements WebMvcConfigurer {
-
     private final ApiRateLimitInterceptor apiRateLimitInterceptor;
     private final DesensitizeInterceptor desensitizeInterceptor;
 
@@ -26,9 +23,13 @@ public class WebMvcConfig implements WebMvcConfigurer {
      */
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(apiRateLimitInterceptor)
-                .addPathPatterns("/api/**")
-                .excludePathPatterns("/api/auth/login", "/api/auth/login-ticket", "/api/open/**");
+        // /api/open/** 不走全局入口限流：由 OpenApiAccessGuardImpl 按客户端 QPS/日限（Redis）控制
+        registry.addInterceptor(apiRateLimitInterceptor).addPathPatterns("/api/**").excludePathPatterns("/api/auth/login", "/api/auth/login-ticket", "/api/open/**");
         registry.addInterceptor(desensitizeInterceptor).addPathPatterns("/api/**");
+    }
+
+    public WebMvcConfig(final ApiRateLimitInterceptor apiRateLimitInterceptor, final DesensitizeInterceptor desensitizeInterceptor) {
+        this.apiRateLimitInterceptor = apiRateLimitInterceptor;
+        this.desensitizeInterceptor = desensitizeInterceptor;
     }
 }

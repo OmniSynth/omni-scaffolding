@@ -16,7 +16,6 @@ import com.omni.scaffolding.security.sign.LoginTicketView;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -33,9 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/auth")
-@RequiredArgsConstructor
 public class AuthController {
-
     private final AuthService authService;
 
     /**
@@ -61,10 +58,7 @@ public class AuthController {
     @GetMapping("/login-ticket")
     @RateLimiter(name = "api")
     public ApiResponse<LoginTicketView> loginTicket(HttpServletRequest httpRequest) {
-        String ip = IpUtils.resolveClientIp(
-                httpRequest.getHeader("X-Forwarded-For"),
-                httpRequest.getHeader("X-Real-IP"),
-                httpRequest.getRemoteAddr());
+        String ip = IpUtils.resolveClientIp(httpRequest.getHeader("X-Forwarded-For"), httpRequest.getHeader("X-Real-IP"), httpRequest.getRemoteAddr());
         return ApiResponse.ok(authService.createLoginTicket(ip));
     }
 
@@ -78,17 +72,9 @@ public class AuthController {
     @PostMapping("/login")
     @RateLimiter(name = "api")
     @RepeatSubmit
-    public ApiResponse<LoginResponse> login(@Valid @RequestBody LoginRequest request,
-                                            HttpServletRequest httpRequest) {
-        String ip = IpUtils.resolveClientIp(
-                httpRequest.getHeader("X-Forwarded-For"),
-                httpRequest.getHeader("X-Real-IP"),
-                httpRequest.getRemoteAddr());
-        return ApiResponse.ok(authService.login(
-                request,
-                ip,
-                httpRequest.getHeader("User-Agent"),
-                httpRequest.getHeader(LoginSignHeaders.TICKET)));
+    public ApiResponse<LoginResponse> login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
+        String ip = IpUtils.resolveClientIp(httpRequest.getHeader("X-Forwarded-For"), httpRequest.getHeader("X-Real-IP"), httpRequest.getRemoteAddr());
+        return ApiResponse.ok(authService.login(request, ip, httpRequest.getHeader("User-Agent"), httpRequest.getHeader(LoginSignHeaders.TICKET)));
     }
 
     /**
@@ -130,5 +116,9 @@ public class AuthController {
     public ApiResponse<Void> logout() {
         authService.logout();
         return ApiResponse.ok();
+    }
+
+    public AuthController(final AuthService authService) {
+        this.authService = authService;
     }
 }

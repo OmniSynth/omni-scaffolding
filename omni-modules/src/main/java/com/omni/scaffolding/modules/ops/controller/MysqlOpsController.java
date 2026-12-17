@@ -12,7 +12,6 @@ import com.omni.scaffolding.modules.ops.dto.MysqlTableView;
 import com.omni.scaffolding.modules.ops.service.MysqlOpsService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -23,7 +22,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
 import java.util.List;
 import java.util.Map;
 
@@ -34,10 +32,8 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/api/ops/mysql")
-@RequiredArgsConstructor
 @Profile("!test")
 public class MysqlOpsController {
-
     private final MysqlOpsService mysqlOpsService;
 
     /**
@@ -46,7 +42,7 @@ public class MysqlOpsController {
      * @return 版本、表数量、空间占用等
      */
     @GetMapping("/overview")
-    @PreAuthorize("hasAuthority('ops:mysql:query')")
+    @PreAuthorize("hasAuthority(\'ops:mysql:query\')")
     @RateLimiter(name = "api")
     public ApiResponse<MysqlOverviewView> overview() {
         return ApiResponse.ok(mysqlOpsService.overview());
@@ -59,7 +55,7 @@ public class MysqlOpsController {
      * @return 表列表
      */
     @GetMapping("/tables")
-    @PreAuthorize("hasAuthority('ops:mysql:query')")
+    @PreAuthorize("hasAuthority(\'ops:mysql:query\')")
     @RateLimiter(name = "api")
     public ApiResponse<List<MysqlTableView>> tables(@RequestParam(required = false) String keyword) {
         return ApiResponse.ok(mysqlOpsService.listTables(keyword));
@@ -72,7 +68,7 @@ public class MysqlOpsController {
      * @return 表详情
      */
     @GetMapping("/tables/{table}")
-    @PreAuthorize("hasAuthority('ops:mysql:query')")
+    @PreAuthorize("hasAuthority(\'ops:mysql:query\')")
     @RateLimiter(name = "api")
     public ApiResponse<MysqlTableDetailView> tableDetail(@PathVariable String table) {
         return ApiResponse.ok(mysqlOpsService.tableDetail(table));
@@ -85,7 +81,7 @@ public class MysqlOpsController {
      * @return 更新后的表详情
      */
     @PostMapping("/indexes")
-    @PreAuthorize("hasAuthority('ops:mysql:edit')")
+    @PreAuthorize("hasAuthority(\'ops:mysql:edit\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "MySQL运维", action = "创建索引")
@@ -100,7 +96,7 @@ public class MysqlOpsController {
      * @return 更新后的表详情
      */
     @DeleteMapping("/indexes")
-    @PreAuthorize("hasAuthority('ops:mysql:remove')")
+    @PreAuthorize("hasAuthority(\'ops:mysql:remove\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "MySQL运维", action = "删除索引")
@@ -115,7 +111,7 @@ public class MysqlOpsController {
      * @return 执行结果消息
      */
     @PostMapping("/tables/{table}/analyze")
-    @PreAuthorize("hasAuthority('ops:mysql:edit')")
+    @PreAuthorize("hasAuthority(\'ops:mysql:edit\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "MySQL运维", action = "ANALYZE表")
@@ -129,7 +125,7 @@ public class MysqlOpsController {
      * @return 连接进程列表
      */
     @GetMapping("/processes")
-    @PreAuthorize("hasAuthority('ops:mysql:query')")
+    @PreAuthorize("hasAuthority(\'ops:mysql:query\')")
     @RateLimiter(name = "api")
     public ApiResponse<List<MysqlProcessView>> processes() {
         return ApiResponse.ok(mysqlOpsService.listProcesses());
@@ -142,11 +138,15 @@ public class MysqlOpsController {
      * @return 执行结果
      */
     @DeleteMapping("/processes/{id}")
-    @PreAuthorize("hasAuthority('ops:mysql:remove')")
+    @PreAuthorize("hasAuthority(\'ops:mysql:remove\')")
     @RateLimiter(name = "api")
     @RepeatSubmit
     @OperLog(module = "MySQL运维", action = "Kill连接")
     public ApiResponse<Map<String, Object>> kill(@PathVariable long id) {
         return ApiResponse.ok(mysqlOpsService.killProcess(id));
+    }
+
+    public MysqlOpsController(final MysqlOpsService mysqlOpsService) {
+        this.mysqlOpsService = mysqlOpsService;
     }
 }

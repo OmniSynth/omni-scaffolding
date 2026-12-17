@@ -28,6 +28,11 @@ public class KafkaEnableEnvironmentPostProcessor implements EnvironmentPostProce
     private static final String EXCLUDE_KEY = "spring.autoconfigure.exclude";
     private static final String KAFKA_AUTO_CONFIG = KafkaAutoConfiguration.class.getName();
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>{@code omni.kafka.enabled=false} 时排除 Kafka 自动配置。
+     */
     @Override
     public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
         boolean enabled = environment.getProperty(ENABLED_KEY, Boolean.class, false);

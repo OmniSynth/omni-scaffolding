@@ -15,11 +15,9 @@ import com.omni.scaffolding.modules.tool.gen.support.GenEntityIntrospector;
 import com.omni.scaffolding.modules.tool.gen.support.GenNaming;
 import com.omni.scaffolding.modules.tool.gen.support.GenTemplateEngine;
 import com.omni.scaffolding.modules.tool.gen.support.GenTypeMapper;
-import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-
 import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -35,11 +33,8 @@ import java.util.zip.ZipOutputStream;
  */
 @Service
 @Profile("!test & !prod")
-@RequiredArgsConstructor
 public class GenService {
-
     private static final Set<String> QUERY_TYPES = Set.of("NONE", "EQ", "LIKE", "BETWEEN", "IN", "GT", "LT");
-
     private final MysqlOpsService mysqlOpsService;
     private final GenTemplateEngine templateEngine;
     private final GenEntityIntrospector entityIntrospector;
@@ -68,7 +63,6 @@ public class GenService {
         MysqlTableDetailView detail = mysqlOpsService.tableDetail(tableName);
         MysqlTableView table = detail.getTable();
         String name = table != null ? table.getName() : tableName;
-
         GenTableConfig cfg = new GenTableConfig();
         cfg.setTableName(name);
         cfg.setTableComment(table != null && StringUtils.hasText(table.getComment()) ? table.getComment() : name);
@@ -85,14 +79,12 @@ public class GenService {
         cfg.setMenuParentId(200L);
         cfg.setMenuIdStart(5000L);
         cfg.setMenuSort(99);
-
         List<GenColumnConfig> columns = new ArrayList<>();
         boolean hasDeleted = false;
         boolean extendsAudit = false;
         String pkField = "id";
         String pkJavaType = "Long";
         String pkColumn = "id";
-
         for (MysqlColumnView col : detail.getColumns()) {
             GenColumnConfig c = new GenColumnConfig();
             c.setColumnName(col.getName());
@@ -138,14 +130,8 @@ public class GenService {
         cfg.setPkJavaType(pkJavaType);
         cfg.setPkColumn(pkColumn);
         // 常见树字段默认推断
-        columns.stream()
-                .filter(c -> "parentId".equals(c.getJavaField()) || "parent_id".equalsIgnoreCase(c.getColumnName()))
-                .findFirst()
-                .ifPresent(c -> cfg.setTreeParentField(c.getJavaField()));
-        columns.stream()
-                .filter(c -> "name".equals(c.getJavaField()) || "title".equals(c.getJavaField()))
-                .findFirst()
-                .ifPresent(c -> cfg.setTreeLabelField(c.getJavaField()));
+        columns.stream().filter(c -> "parentId".equals(c.getJavaField()) || "parent_id".equalsIgnoreCase(c.getColumnName())).findFirst().ifPresent(c -> cfg.setTreeParentField(c.getJavaField()));
+        columns.stream().filter(c -> "name".equals(c.getJavaField()) || "title".equals(c.getJavaField())).findFirst().ifPresent(c -> cfg.setTreeLabelField(c.getJavaField()));
         return cfg;
     }
 
@@ -170,9 +156,7 @@ public class GenService {
      * @return 文件列表
      */
     public List<GenFileView> preview(GenTableConfig config) {
-        return renderAll(normalize(config)).entrySet().stream()
-                .map(e -> new GenFileView(e.getKey(), e.getValue()))
-                .toList();
+        return renderAll(normalize(config)).entrySet().stream().map(e -> new GenFileView(e.getKey(), e.getValue())).toList();
     }
 
     /**
@@ -183,8 +167,9 @@ public class GenService {
      */
     public byte[] downloadZip(GenTableConfig config) {
         Map<String, String> files = renderAll(normalize(config));
-        try (ByteArrayOutputStream baos = new ByteArrayOutputStream();
-             ZipOutputStream zos = new ZipOutputStream(baos)) {
+        try (
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            ZipOutputStream zos = new ZipOutputStream(baos)) {
             for (Map.Entry<String, String> e : files.entrySet()) {
                 zos.putNextEntry(new ZipEntry(e.getKey()));
                 zos.write(e.getValue().getBytes(java.nio.charset.StandardCharsets.UTF_8));
@@ -197,6 +182,9 @@ public class GenService {
         }
     }
 
+    /**
+     * 校验列/模板并补全业务名、权限前缀等默认值。
+     */
     private GenTableConfig normalize(GenTableConfig config) {
         if (config == null || !StringUtils.hasText(config.getTableName())) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "表名不能为空");
@@ -206,22 +194,15 @@ public class GenService {
         }
         config.getColumns().forEach(column -> {
             column.setDictType(StringUtils.hasText(column.getDictType()) ? column.getDictType().trim() : null);
-            String qt = StringUtils.hasText(column.getQueryType())
-                    ? column.getQueryType().trim().toUpperCase(Locale.ROOT)
-                    : "NONE";
+            String qt = StringUtils.hasText(column.getQueryType()) ? column.getQueryType().trim().toUpperCase(Locale.ROOT) : "NONE";
             if (!QUERY_TYPES.contains(qt)) {
                 throw new BusinessException(ErrorCode.BAD_REQUEST, "不支持的查询方式: " + column.getQueryType());
             }
             column.setQueryType(qt);
         });
-        config.getColumns().stream()
-                .map(GenColumnConfig::getDictType)
-                .filter(StringUtils::hasText)
-                .filter(type -> !type.matches("[A-Za-z0-9_.:-]+"))
-                .findFirst()
-                .ifPresent(type -> {
-                    throw new BusinessException(ErrorCode.BAD_REQUEST, "字典类型编码包含非法字符: " + type);
-                });
+        config.getColumns().stream().map(GenColumnConfig::getDictType).filter(StringUtils::hasText).filter(type -> !type.matches("[A-Za-z0-9_.:-]+")).findFirst().ifPresent(type -> {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "字典类型编码包含非法字符: " + type);
+        });
         boolean hasDeleted = config.getColumns().stream().anyMatch(GenColumnConfig::isLogicDelete);
         boolean extendsAudit = config.getColumns().stream().anyMatch(GenColumnConfig::isAudit);
         config.setHasDeleted(hasDeleted);
@@ -248,11 +229,7 @@ public class GenService {
             }
         }
         if ("master".equals(tplType)) {
-            if (!StringUtils.hasText(config.getSubTableName())
-                    || !StringUtils.hasText(config.getSubBusinessName())
-                    || !StringUtils.hasText(config.getSubClassName())
-                    || !StringUtils.hasText(config.getSubFkField())
-                    || config.getSubColumns() == null || config.getSubColumns().isEmpty()) {
+            if (!StringUtils.hasText(config.getSubTableName()) || !StringUtils.hasText(config.getSubBusinessName()) || !StringUtils.hasText(config.getSubClassName()) || !StringUtils.hasText(config.getSubFkField()) || config.getSubColumns() == null || config.getSubColumns().isEmpty()) {
                 throw new BusinessException(ErrorCode.BAD_REQUEST, "主子表模板需配置子表名/业务名/类名/外键/列");
             }
             if (!StringUtils.hasText(config.getSubFunctionName())) {
@@ -263,18 +240,32 @@ public class GenService {
             }
             config.getSubColumns().forEach(column -> {
                 column.setDictType(StringUtils.hasText(column.getDictType()) ? column.getDictType().trim() : null);
-                String qt = StringUtils.hasText(column.getQueryType())
-                        ? column.getQueryType().trim().toUpperCase(Locale.ROOT)
-                        : "NONE";
+                String qt = StringUtils.hasText(column.getQueryType()) ? column.getQueryType().trim().toUpperCase(Locale.ROOT) : "NONE";
                 if (!QUERY_TYPES.contains(qt)) {
                     throw new BusinessException(ErrorCode.BAD_REQUEST, "子表不支持的查询方式: " + column.getQueryType());
                 }
                 column.setQueryType(qt);
             });
+            GenColumnConfig subPk = config.getSubColumns().stream()
+                    .filter(GenColumnConfig::isPk)
+                    .findFirst()
+                    .orElse(null);
+            if (subPk == null) {
+                throw new BusinessException(ErrorCode.BAD_REQUEST, "主子表子表需配置主键列");
+            }
+            if (!"Long".equals(subPk.getJavaType())) {
+                throw new BusinessException(ErrorCode.BAD_REQUEST, "主子表 MVP 要求子表主键 Java 类型为 Long");
+            }
+            if (!StringUtils.hasText(subPk.getJavaField())) {
+                throw new BusinessException(ErrorCode.BAD_REQUEST, "主子表子表主键字段名不能为空");
+            }
         }
         return config;
     }
 
+    /**
+     * 按模板类型渲染全部前后端文件，返回相对路径 → 内容。
+     */
     private Map<String, String> renderAll(GenTableConfig config) {
         Map<String, Object> model = buildModel(config);
         String pkgPath = config.getPackageName().replace('.', '/');
@@ -285,57 +276,40 @@ public class GenService {
         String tplType = config.getTplType();
         boolean tree = "tree".equals(tplType);
         boolean master = "master".equals(tplType);
-
         Map<String, String> files = new LinkedHashMap<>();
-        files.put("java/" + pkgPath + "/entity/" + className + ".java",
-                templateEngine.render("entity.java.ftl", model));
-        files.put("java/" + pkgPath + "/repository/" + className + "Repository.java",
-                templateEngine.render("repository.java.ftl", model));
-        files.put("java/" + pkgPath + "/mapper/" + className + "QueryMapper.java",
-                templateEngine.render(tree ? "tree-mapper.java.ftl" : "mapper.java.ftl", model));
-        files.put("resources/mapper/" + module + "/" + className + "QueryMapper.xml",
-                templateEngine.render(tree ? "tree-mapper.xml.ftl" : "mapper.xml.ftl", model));
+        files.put("java/" + pkgPath + "/entity/" + className + ".java", templateEngine.render("entity.java.ftl", model));
+        files.put("java/" + pkgPath + "/repository/" + className + "Repository.java", templateEngine.render("repository.java.ftl", model));
+        files.put("java/" + pkgPath + "/mapper/" + className + "QueryMapper.java", templateEngine.render(tree ? "tree-mapper.java.ftl" : "mapper.java.ftl", model));
+        files.put("resources/mapper/" + module + "/" + className + "QueryMapper.xml", templateEngine.render(tree ? "tree-mapper.xml.ftl" : "mapper.xml.ftl", model));
         String dtoPkg = "dto/" + biz + "/";
-        files.put("java/" + pkgPath + "/" + dtoPkg + functionCamel + "View.java",
-                templateEngine.render(tree ? "tree-view.java.ftl" : "view.java.ftl", model));
-        files.put("java/" + pkgPath + "/" + dtoPkg + functionCamel + "SaveRequest.java",
-                templateEngine.render(master ? "master-saveRequest.java.ftl" : "saveRequest.java.ftl", model));
-        files.put("java/" + pkgPath + "/dto/excel/" + functionCamel + "ExportRow.java",
-                templateEngine.render("exportRow.java.ftl", model));
-        files.put("java/" + pkgPath + "/service/" + functionCamel + "Service.java",
-                templateEngine.render(tree ? "tree-service.java.ftl" : (master ? "master-service.java.ftl" : "service.java.ftl"), model));
-        files.put("java/" + pkgPath + "/controller/" + functionCamel + "Controller.java",
-                templateEngine.render(tree ? "tree-controller.java.ftl" : (master ? "master-controller.java.ftl" : "controller.java.ftl"), model));
-        files.put("omni-web/src/api/" + module + "/" + biz + ".ts",
-                templateEngine.render(tree ? "tree-api.ts.ftl" : (master ? "master-api.ts.ftl" : "api.ts.ftl"), model));
-        files.put("omni-web/src/views/" + module + "/" + biz + "/index.vue",
-                templateEngine.render(tree ? "tree-index.vue.ftl" : (master ? "master-index.vue.ftl" : "index.vue.ftl"), model));
+        files.put("java/" + pkgPath + "/" + dtoPkg + functionCamel + "View.java", templateEngine.render(tree ? "tree-view.java.ftl" : "view.java.ftl", model));
+        files.put("java/" + pkgPath + "/" + dtoPkg + functionCamel + "SaveRequest.java", templateEngine.render(master ? "master-saveRequest.java.ftl" : "saveRequest.java.ftl", model));
+        files.put("java/" + pkgPath + "/dto/excel/" + functionCamel + "ExportRow.java", templateEngine.render("exportRow.java.ftl", model));
+        files.put("java/" + pkgPath + "/service/" + functionCamel + "Service.java", templateEngine.render(tree ? "tree-service.java.ftl" : (master ? "master-service.java.ftl" : "service.java.ftl"), model));
+        files.put("java/" + pkgPath + "/controller/" + functionCamel + "Controller.java", templateEngine.render(tree ? "tree-controller.java.ftl" : (master ? "master-controller.java.ftl" : "controller.java.ftl"), model));
+        files.put("omni-web/src/api/" + module + "/" + biz + ".ts", templateEngine.render(tree ? "tree-api.ts.ftl" : (master ? "master-api.ts.ftl" : "api.ts.ftl"), model));
+        files.put("omni-web/src/views/" + module + "/" + biz + "/index.vue", templateEngine.render(tree ? "tree-index.vue.ftl" : (master ? "master-index.vue.ftl" : "index.vue.ftl"), model));
         if (master) {
             String subBiz = config.getSubBusinessName();
             String subCamel = GenNaming.toCamel(subBiz, true);
             String subClass = config.getSubClassName();
-            files.put("java/" + pkgPath + "/entity/" + subClass + ".java",
-                    templateEngine.render("sub-entity.java.ftl", model));
-            files.put("java/" + pkgPath + "/repository/" + subClass + "Repository.java",
-                    templateEngine.render("sub-repository.java.ftl", model));
-            files.put("java/" + pkgPath + "/mapper/" + subClass + "QueryMapper.java",
-                    templateEngine.render("sub-mapper.java.ftl", model));
-            files.put("resources/mapper/" + module + "/" + subClass + "QueryMapper.xml",
-                    templateEngine.render("sub-mapper.xml.ftl", model));
-            files.put("java/" + pkgPath + "/dto/" + subBiz + "/" + subCamel + "View.java",
-                    templateEngine.render("sub-view.java.ftl", model));
-            files.put("java/" + pkgPath + "/dto/" + subBiz + "/" + subCamel + "SaveRequest.java",
-                    templateEngine.render("sub-saveRequest.java.ftl", model));
+            files.put("java/" + pkgPath + "/entity/" + subClass + ".java", templateEngine.render("sub-entity.java.ftl", model));
+            files.put("java/" + pkgPath + "/repository/" + subClass + "Repository.java", templateEngine.render("sub-repository.java.ftl", model));
+            files.put("java/" + pkgPath + "/mapper/" + subClass + "QueryMapper.java", templateEngine.render("sub-mapper.java.ftl", model));
+            files.put("resources/mapper/" + module + "/" + subClass + "QueryMapper.xml", templateEngine.render("sub-mapper.xml.ftl", model));
+            files.put("java/" + pkgPath + "/dto/" + subBiz + "/" + subCamel + "View.java", templateEngine.render("sub-view.java.ftl", model));
+            files.put("java/" + pkgPath + "/dto/" + subBiz + "/" + subCamel + "SaveRequest.java", templateEngine.render("sub-saveRequest.java.ftl", model));
         }
-        files.put("omni-web/src/router.snippet.ts",
-                templateEngine.render("router.snippet.ts.ftl", model));
-        files.put("omni-web/src/types.snippet.ts",
-                templateEngine.render("types.snippet.ts.ftl", model));
+        files.put("omni-web/src/router.snippet.ts", templateEngine.render("router.snippet.ts.ftl", model));
+        files.put("omni-web/src/types.snippet.ts", templateEngine.render("types.snippet.ts.ftl", model));
         files.put("sql/menu.sql", templateEngine.render("menu.sql.ftl", model));
         files.put("README_GEN.md", templateEngine.render("README_GEN.md.ftl", model));
         return files;
     }
 
+    /**
+     * 驼峰字段名转下划线列名。
+     */
     private static String toSnake(String camel) {
         if (!StringUtils.hasText(camel)) {
             return camel;
@@ -355,6 +329,9 @@ public class GenService {
         return sb.toString();
     }
 
+    /**
+     * 构建 FreeMarker 模板模型（列分组、权限、API 路径等）。
+     */
     private Map<String, Object> buildModel(GenTableConfig config) {
         Map<String, Object> model = new LinkedHashMap<>();
         model.put("cfg", config);
@@ -364,27 +341,17 @@ public class GenService {
         model.put("apiPath", "/api/" + config.getModuleName() + "/" + config.getApiResource());
         model.put("apiBase", "/" + config.getModuleName() + "/" + config.getApiResource());
         model.put("perm", config.getPermissionPrefix());
-        model.put("queryColumns", config.getColumns().stream()
-                .filter(c -> c.getQueryType() != null && !"NONE".equalsIgnoreCase(c.getQueryType()))
-                .toList());
+        model.put("queryColumns", config.getColumns().stream().filter(c -> c.getQueryType() != null && !"NONE".equalsIgnoreCase(c.getQueryType())).toList());
         model.put("listColumns", config.getColumns().stream().filter(GenColumnConfig::isList).toList());
         model.put("formColumns", config.getColumns().stream().filter(GenColumnConfig::isForm).toList());
         model.put("viewColumns", config.getColumns().stream().filter(c -> !c.isLogicDelete()).toList());
-        model.put("exportColumns", config.getColumns().stream()
-                .filter(c -> !c.isLogicDelete() && (c.isList() || c.isPk()))
-                .toList());
-        List<GenColumnConfig> dictColumns = config.getColumns().stream()
-                .filter(c -> StringUtils.hasText(c.getDictType()))
-                .toList();
+        model.put("exportColumns", config.getColumns().stream().filter(c -> !c.isLogicDelete() && (c.isList() || c.isPk())).toList());
+        List<GenColumnConfig> dictColumns = config.getColumns().stream().filter(c -> StringUtils.hasText(c.getDictType())).toList();
         model.put("dictColumns", dictColumns);
         model.put("hasDictColumns", !dictColumns.isEmpty());
-        List<String> dictTypes = dictColumns.stream()
-                .map(GenColumnConfig::getDictType)
-                .distinct()
-                .toList();
+        List<String> dictTypes = dictColumns.stream().map(GenColumnConfig::getDictType).distinct().toList();
         model.put("dictTypes", dictTypes);
-        boolean hasInQuery = config.getColumns().stream()
-                .anyMatch(c -> "IN".equalsIgnoreCase(c.getQueryType()));
+        boolean hasInQuery = config.getColumns().stream().anyMatch(c -> "IN".equalsIgnoreCase(c.getQueryType()));
         model.put("hasInQuery", hasInQuery);
         // 继承审计基类时，实体不再重复声明 created_at/updated_at/version
         List<GenColumnConfig> entityCols = new ArrayList<>();
@@ -417,6 +384,15 @@ public class GenService {
             model.put("subFormColumns", config.getSubColumns().stream().filter(GenColumnConfig::isForm).toList());
             model.put("subListColumns", config.getSubColumns().stream().filter(GenColumnConfig::isList).toList());
             model.put("subViewColumns", config.getSubColumns().stream().filter(c -> !c.isLogicDelete()).toList());
+            GenColumnConfig subPk = config.getSubColumns().stream()
+                    .filter(GenColumnConfig::isPk)
+                    .findFirst()
+                    .orElseThrow();
+            model.put("subPkField", subPk.getJavaField());
+            model.put("subPkJavaType", subPk.getJavaType());
+            model.put("subPkColumn", subPk.getColumnName());
+            boolean subHasDeleted = config.getSubColumns().stream().anyMatch(GenColumnConfig::isLogicDelete);
+            model.put("subHasDeleted", subHasDeleted);
             List<GenColumnConfig> subEntityCols = new ArrayList<>();
             for (GenColumnConfig c : config.getSubColumns()) {
                 if (config.isExtendsAudit() && c.isAudit()) {
@@ -433,5 +409,11 @@ public class GenService {
             model.put("needInstant", needInstant || subNeedInstant);
         }
         return model;
+    }
+
+    public GenService(final MysqlOpsService mysqlOpsService, final GenTemplateEngine templateEngine, final GenEntityIntrospector entityIntrospector) {
+        this.mysqlOpsService = mysqlOpsService;
+        this.templateEngine = templateEngine;
+        this.entityIntrospector = entityIntrospector;
     }
 }

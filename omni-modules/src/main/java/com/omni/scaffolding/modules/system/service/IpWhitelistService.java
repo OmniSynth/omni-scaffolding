@@ -16,7 +16,6 @@ import com.omni.scaffolding.modules.system.dto.ip.IpWhitelistView;
 import com.omni.scaffolding.modules.system.entity.SysIpWhitelist;
 import com.omni.scaffolding.modules.system.mapper.SysIpWhitelistQueryMapper;
 import com.omni.scaffolding.modules.system.repository.SysIpWhitelistRepository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.CacheEvict;
@@ -26,7 +25,6 @@ import org.springframework.data.redis.core.ScanOptions;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
-
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -49,11 +47,8 @@ import java.util.Set;
  * </ul>
  */
 @Service
-@RequiredArgsConstructor
 public class IpWhitelistService {
-
     private static final DateTimeFormatter DAY = DateTimeFormatter.BASIC_ISO_DATE;
-
     private final SysIpWhitelistRepository whitelistRepository;
     private final SysIpWhitelistQueryMapper whitelistQueryMapper;
     private final OmniSecurityProperties securityProperties;
@@ -250,7 +245,6 @@ public class IpWhitelistService {
         IpVisitTodayView view = new IpVisitTodayView();
         view.setDate(day);
         view.setTotal(parseLong(redisService.get(RedisKeys.ipWhitelistVisitTotal(day))));
-
         List<IpVisitItemView> items = new ArrayList<>();
         String dayPrefix = RedisKeys.ipWhitelistVisitDayPrefix(day);
         ScanOptions options = ScanOptions.scanOptions().match(RedisKeys.ipWhitelistVisitDayPattern(day)).count(200).build();
@@ -320,8 +314,7 @@ public class IpWhitelistService {
      * @return 未删除的白名单实体
      */
     private SysIpWhitelist requireEntity(Long id) {
-        return whitelistRepository.findByIdAndDeleted(id, 0)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "白名单记录不存在"));
+        return whitelistRepository.findByIdAndDeleted(id, 0).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "白名单记录不存在"));
     }
 
     /**
@@ -429,5 +422,13 @@ public class IpWhitelistService {
         } catch (NumberFormatException ex) {
             return 0L;
         }
+    }
+
+    public IpWhitelistService(final SysIpWhitelistRepository whitelistRepository, final SysIpWhitelistQueryMapper whitelistQueryMapper, final OmniSecurityProperties securityProperties, final RedisService redisService, final CacheManager cacheManager) {
+        this.whitelistRepository = whitelistRepository;
+        this.whitelistQueryMapper = whitelistQueryMapper;
+        this.securityProperties = securityProperties;
+        this.redisService = redisService;
+        this.cacheManager = cacheManager;
     }
 }

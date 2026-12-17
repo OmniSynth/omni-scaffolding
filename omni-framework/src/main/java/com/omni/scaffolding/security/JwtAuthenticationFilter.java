@@ -7,7 +7,6 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -15,7 +14,6 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
-
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -32,9 +30,7 @@ import java.util.List;
  * <p>若令牌带 {@code jti}，还会校验在线会话是否仍有效（未踢下线）。
  */
 @Component
-@RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
-
     private final JwtService jwtService;
     private final OmniSecurityProperties securityProperties;
     private final ObjectProvider<DynamicPermissionLoader> dynamicPermissionLoader;
@@ -48,8 +44,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
      * @param filterChain 过滤链
      */
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
-            throws ServletException, IOException {
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
         String header = request.getHeader(HttpHeaders.AUTHORIZATION);
         if (header != null && header.startsWith("Bearer ")) {
             String token = header.substring(7);
@@ -59,8 +54,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 if (onlineSessionService.isActive(jti)) {
                     AuthUser principal = buildPrincipal(claims);
                     if (principal != null) {
-                        UsernamePasswordAuthenticationToken authentication =
-                                new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
+                        UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
                         SecurityContextHolder.getContext().setAuthentication(authentication);
                     }
                 }
@@ -86,25 +80,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 if (snap == null || !snap.isEnabled()) {
                     return null;
                 }
-                return new AuthUser(
-                        snap.getUserId(),
-                        snap.getDeptId(),
-                        snap.getDataScope(),
-                        jti,
-                        snap.getUsername() != null ? snap.getUsername() : username,
-                        "",
-                        toAuthorities(snap.getRoles(), snap.getPermissions()));
+                return new AuthUser(snap.getUserId(), snap.getDeptId(), snap.getDataScope(), jti, snap.getUsername() != null ? snap.getUsername() : username, "", toAuthorities(snap.getRoles(), snap.getPermissions()));
             }
         }
         Collection<SimpleGrantedAuthority> authorities = extractAuthorities(claims);
-        return new AuthUser(
-                userId,
-                claims.get("deptId", Long.class),
-                claims.get("dataScope", String.class),
-                jti,
-                username,
-                "",
-                authorities);
+        return new AuthUser(userId, claims.get("deptId", Long.class), claims.get("dataScope", String.class), jti, username, "", authorities);
     }
 
     /**
@@ -140,5 +120,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             permList.forEach(perm -> authorities.add(new SimpleGrantedAuthority(String.valueOf(perm))));
         }
         return authorities;
+    }
+
+    public JwtAuthenticationFilter(final JwtService jwtService, final OmniSecurityProperties securityProperties, final ObjectProvider<DynamicPermissionLoader> dynamicPermissionLoader, final OnlineSessionService onlineSessionService) {
+        this.jwtService = jwtService;
+        this.securityProperties = securityProperties;
+        this.dynamicPermissionLoader = dynamicPermissionLoader;
+        this.onlineSessionService = onlineSessionService;
     }
 }

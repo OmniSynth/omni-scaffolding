@@ -1,8 +1,6 @@
 package com.omni.scaffolding.config;
 
 import com.omni.scaffolding.modules.system.repository.SysUserRepository;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.annotation.Order;
@@ -10,29 +8,31 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-
 import javax.sql.DataSource;
 
 /**
- * 空库种子：表由 JPA {@code ddl-auto=update} 创建后，若尚无用户则执行 {@code classpath:db/seed.sql}。
+ * 空库种子：开发环境表多由 JPA {@code ddl-auto=update} 创建；生产为 {@code validate}，须先用 {@code sql/} 脚本建表。
+ * 若尚无用户则执行 {@code classpath:db/seed.sql}。
  *
  * <p>须早于 {@link AdminPasswordInitializer} / {@link AdminPasswordBootstrapInitializer}，
  * 以便后续密码对齐逻辑能找到演示账号。
  */
-@Slf4j
 @Component
 @Order(DataSeedRunner.ORDER)
-@RequiredArgsConstructor
 public class DataSeedRunner implements ApplicationRunner {
-
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(DataSeedRunner.class);
     /**
      * 早于 AdminPasswordInitializer(100)
      */
     public static final int ORDER = 50;
-
     private final DataSource dataSource;
     private final SysUserRepository userRepository;
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>空库时执行 {@code db/seed.sql} 写入演示数据。
+     */
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
@@ -51,5 +51,10 @@ public class DataSeedRunner implements ApplicationRunner {
         populator.setSeparator(";");
         populator.execute(dataSource);
         log.info("db/seed.sql 执行完成");
+    }
+
+    public DataSeedRunner(final DataSource dataSource, final SysUserRepository userRepository) {
+        this.dataSource = dataSource;
+        this.userRepository = userRepository;
     }
 }

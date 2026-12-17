@@ -4,12 +4,10 @@ import com.omni.scaffolding.quartz.support.JobDataKeys;
 import com.omni.scaffolding.quartz.support.JobExecutionRecord;
 import com.omni.scaffolding.quartz.support.JobExecutionRecorder;
 import com.omni.scaffolding.quartz.support.QuartzJobRegistry;
-import lombok.extern.slf4j.Slf4j;
 import org.quartz.JobExecutionContext;
 import org.quartz.JobExecutionException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.quartz.QuartzJobBean;
-
 import java.time.Instant;
 
 /**
@@ -18,15 +16,16 @@ import java.time.Instant;
  * <p>从 JobDataMap 读取调用目标，经 {@link QuartzJobRegistry} 白名单执行；
  * 若存在 {@link JobExecutionRecorder} 则记录执行日志。
  */
-@Slf4j
 public class BeanInvokeJob extends QuartzJobBean {
-
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(BeanInvokeJob.class);
     @Autowired
     private QuartzJobRegistry quartzJobRegistry;
-
     @Autowired(required = false)
     private JobExecutionRecorder executionRecorder;
 
+    /**
+     * 从 JobData 解析调用目标并反射执行，失败时记录日志并抛出。
+     */
     @Override
     protected void executeInternal(JobExecutionContext context) throws JobExecutionException {
         var data = context.getMergedJobDataMap();
@@ -34,7 +33,6 @@ public class BeanInvokeJob extends QuartzJobBean {
         String jobName = data.getString(JobDataKeys.JOB_NAME);
         String invokeTarget = data.getString(JobDataKeys.INVOKE_TARGET);
         String jobParams = data.getString(JobDataKeys.JOB_PARAMS);
-
         Instant start = Instant.now();
         boolean success = true;
         String message = "OK";
@@ -49,17 +47,7 @@ public class BeanInvokeJob extends QuartzJobBean {
         } finally {
             Instant end = Instant.now();
             if (executionRecorder != null && jobId != null && jobId > 0) {
-                executionRecorder.record(new JobExecutionRecord(
-                        jobId,
-                        jobName,
-                        invokeTarget,
-                        jobParams,
-                        success,
-                        truncate(message, 2000),
-                        start,
-                        end,
-                        Math.max(0, end.toEpochMilli() - start.toEpochMilli())
-                ));
+                executionRecorder.record(new JobExecutionRecord(jobId, jobName, invokeTarget, jobParams, success, truncate(message, 2000), start, end, Math.max(0, end.toEpochMilli() - start.toEpochMilli())));
             }
         }
         if (failure != null) {

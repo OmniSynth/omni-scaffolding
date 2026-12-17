@@ -1,16 +1,13 @@
 package com.omni.scaffolding.common.exception;
 
 import com.omni.scaffolding.common.api.ErrorCode;
-import lombok.Getter;
 
 /**
  * 可预期的业务异常，由 {@link GlobalExceptionHandler} 转换为统一响应。
  *
  * <p>Service 层遇到“用户可见、可恢复”的错误时抛出本异常，勿直接吞掉或返回 null。
  */
-@Getter
 public class BusinessException extends RuntimeException {
-
     /**
      * 对应 {@link ApiResponse#getCode()} 的业务错误码。
      */
@@ -45,5 +42,12 @@ public class BusinessException extends RuntimeException {
     public BusinessException(String message) {
         super(message);
         this.errorCode = ErrorCode.BUSINESS_ERROR;
+    }
+
+    /**
+     * 对应 {@link ApiResponse#getCode()} 的业务错误码。
+     */
+    public ErrorCode getErrorCode() {
+        return this.errorCode;
     }
 }

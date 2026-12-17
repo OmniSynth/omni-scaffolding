@@ -10,12 +10,9 @@ import com.omni.scaffolding.modules.system.dto.log.OperLogView;
 import com.omni.scaffolding.modules.system.entity.SysOperLog;
 import com.omni.scaffolding.modules.system.mapper.SysOperLogQueryMapper;
 import com.omni.scaffolding.modules.system.repository.SysOperLogRepository;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.time.Instant;
 import java.util.List;
 
@@ -24,11 +21,9 @@ import java.util.List;
  *
  * <p>由 {@link com.omni.scaffolding.modules.system.audit.OperLogAspect} 调用写入；查询供管理端使用。
  */
-@Slf4j
 @Service
-@RequiredArgsConstructor
 public class OperLogService {
-
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(OperLogService.class);
     private final SysOperLogRepository operLogRepository;
     private final SysOperLogQueryMapper operLogQueryMapper;
 
@@ -102,5 +97,10 @@ public class OperLogService {
             return null;
         }
         return value.trim();
+    }
+
+    public OperLogService(final SysOperLogRepository operLogRepository, final SysOperLogQueryMapper operLogQueryMapper) {
+        this.operLogRepository = operLogRepository;
+        this.operLogQueryMapper = operLogQueryMapper;
     }
 }
