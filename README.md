@@ -35,7 +35,7 @@ Java 21 + Spring Boot 3.5 单体脚手架，面向高并发、高可用业务场
 | Messaging | Kafka（可选，默认关闭 `omni.kafka.enabled=false`） |
 | Search | Elasticsearch（可选，默认关闭 `omni.elasticsearch.enabled=false`） |
 | Scheduling | Quartz JDBC 集群（默认开启，多实例互斥） |
-| Security | Spring Security + JWT + RBAC + 数据范围 + XSS |
+| Security | Spring Security + JWT + RBAC + 数据范围 + XSS + WAF 探针拦截 |
 | Resilience | Resilience4j RateLimiter + Redis 分布式限流 / 防重复提交 |
 | Observability | Actuator + Micrometer/Prometheus + TraceId 日志 |
 | Frontend | Vue 3 + Vite + Element Plus + Pinia + Vue Router |
@@ -50,7 +50,7 @@ Java 21 + Spring Boot 3.5 单体脚手架，面向高并发、高可用业务场
 ```text
 omni-scaffolding/                 # 父 POM（packaging=pom）
 ├── omni-common                   # 统一响应、异常、审计基类、缓存/Redis Key、Excel、文件 SPI 等
-├── omni-framework                # VT、Security/JWT、Redis、限流、锁、XSS、可选 Kafka/ES、JPA/MyBatis、存储实现
+├── omni-framework                # VT、Security/JWT、Redis、限流、锁、XSS、WAF、可选 Kafka/ES、JPA/MyBatis、存储实现
 ├── omni-modules                  # 业务模块：system / open（开放 API）/ ops / tool.gen
 ├── omni-demo                     # 双轨持久化 / Kafka / ES 演示（可从 omni-admin 去掉依赖）
 ├── omni-quartz                   # Quartz JDBC 集群定时任务
@@ -113,7 +113,7 @@ flowchart TB
 ### 请求链路
 
 1. Tomcat 虚拟线程接收请求  
-2. XSS 过滤 → JWT 认证（管理端）或开放 API Key 过滤（`/api/open/**`）→ 权限 / 数据范围  
+2. WAF 探针拦截 → XSS 过滤 → JWT 认证（管理端）或开放 API Key 过滤（`/api/open/**`）→ 权限 / 数据范围  
 3. Resilience4j + Redis 限流（按配置；开放 API 走独立 QPS / 日限额）  
 4. Controller → Service  
 5. **写**：JPA（审计、`@Version` 乐观锁）→ 主库  
@@ -160,6 +160,7 @@ flowchart TB
 - **登录锁定**：连续失败按用户名锁定；`omni.security.login-lock.*`  
 - **并发登录**：同账号最大同时在线设备数，超限踢最旧；YAML `omni.security.session-limit.*`，运行时可由系统参数 `sys.security.session-limit.enabled` / `sys.security.session-limit.max-devices` 覆盖（关闭或 `max-devices≤0` 不限制）  
 - **密码策略**：复杂度 + 新建/重置强制改密；`omni.security.password-policy.*`  
+- **WAF 探针**：脚本/注入/常见 CVE·RCE 特征拦截（`omni.security.waf.*`，命中 403；与 XSS 清洗并存）  
 - **授权**：菜单 / 按钮权限码（如 `system:config:edit`），与前端 `v-permission`、`@PreAuthorize` 同字符串  
 - **数据范围**：`ALL` / `DEPT_AND_CHILD` / `DEPT` / `SELF`  
 - **登录 ticket**：服务端一次性凭证（防重放 + IP 限流；密钥不下发前端）  

@@ -309,6 +309,7 @@ boolean existsByCodeAndDeleted(String code, Integer deleted);
 | 树形 | `Dept*` / `Menu*` |
 | 主表 + 关联表 | `UserService`（角色/岗位）+ `RoleService`（菜单） |
 | 开放 API | `modules/open/**` + `OpenApiAuthFilter` + `omni-web/views/open/` |
+| WAF 探针拦截 | `security/waf/AttackGuardFilter`；配置 `omni.security.waf.*`（命中 403，在 XSS 之前） |
 | Redis 读写 | `RedisService`；限流 `RedisRateLimiter`；锁 `DistributedLockService` |
 | 慢 SQL 日志 | `SlowSqlDruidFilter` + `SlowSqlPersist`；管理端 `system/slow-sql`；权限 `system:slowSql:query/remove` |
 | 字典/参数缓存 | `DictService` / `ConfigService`；前端 `useDict` + `DictTag` |

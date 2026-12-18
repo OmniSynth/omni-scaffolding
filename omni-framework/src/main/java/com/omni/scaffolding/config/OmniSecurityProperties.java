@@ -24,6 +24,10 @@ public class OmniSecurityProperties {
      */
     private Xss xss = new Xss();
     /**
+     * 请求攻击拦截（WAF 探针）配置。
+     */
+    private Waf waf = new Waf();
+    /**
      * 动态权限：开启后每次请求从库/缓存重载权限，角色变更无需重新登录；关闭则仅信任 JWT（性能更好）。
      */
     private DynamicPermission dynamicPermission = new DynamicPermission();
@@ -236,6 +240,106 @@ public class OmniSecurityProperties {
         @java.lang.Override
         public java.lang.String toString() {
             return "OmniSecurityProperties.Xss(enabled=" + this.isEnabled() + ", mode=" + this.getMode() + ", excludePathPatterns=" + this.getExcludePathPatterns() + ")";
+        }
+    }
+
+
+    /**
+     * 请求攻击拦截（WAF 探针）配置。
+     */
+    public static class Waf {
+        /**
+         * 是否启用攻击拦截过滤器，默认开启。
+         */
+        private boolean enabled = true;
+        /**
+         * 不经过 WAF 拦截的路径 Ant 模式（健康检查、大文件上传等）。
+         */
+        private List<String> excludePathPatterns = new ArrayList<>(List.of(
+                "/actuator/health/**",
+                "/actuator/info"));
+        /**
+         * 正文扫描字节上限；超出则仅扫描 URI / Query / Header。
+         */
+        private int maxBodyScanBytes = 65536;
+        /**
+         * 拦截时对外统一文案（不回显具体规则）。
+         */
+        private String blockMessage = "请求包含非法内容";
+
+        public Waf() {
+        }
+
+        public boolean isEnabled() {
+            return this.enabled;
+        }
+
+        public List<String> getExcludePathPatterns() {
+            return this.excludePathPatterns;
+        }
+
+        public int getMaxBodyScanBytes() {
+            return this.maxBodyScanBytes;
+        }
+
+        public String getBlockMessage() {
+            return this.blockMessage;
+        }
+
+        public void setEnabled(final boolean enabled) {
+            this.enabled = enabled;
+        }
+
+        public void setExcludePathPatterns(final List<String> excludePathPatterns) {
+            this.excludePathPatterns = excludePathPatterns;
+        }
+
+        public void setMaxBodyScanBytes(final int maxBodyScanBytes) {
+            this.maxBodyScanBytes = maxBodyScanBytes;
+        }
+
+        public void setBlockMessage(final String blockMessage) {
+            this.blockMessage = blockMessage;
+        }
+
+        @java.lang.Override
+        public boolean equals(final java.lang.Object o) {
+            if (o == this) return true;
+            if (!(o instanceof OmniSecurityProperties.Waf)) return false;
+            final OmniSecurityProperties.Waf other = (OmniSecurityProperties.Waf) o;
+            if (!other.canEqual((java.lang.Object) this)) return false;
+            if (this.isEnabled() != other.isEnabled()) return false;
+            if (this.getMaxBodyScanBytes() != other.getMaxBodyScanBytes()) return false;
+            final java.lang.Object this$excludePathPatterns = this.getExcludePathPatterns();
+            final java.lang.Object other$excludePathPatterns = other.getExcludePathPatterns();
+            if (this$excludePathPatterns == null ? other$excludePathPatterns != null : !this$excludePathPatterns.equals(other$excludePathPatterns)) return false;
+            final java.lang.Object this$blockMessage = this.getBlockMessage();
+            final java.lang.Object other$blockMessage = other.getBlockMessage();
+            if (this$blockMessage == null ? other$blockMessage != null : !this$blockMessage.equals(other$blockMessage)) return false;
+            return true;
+        }
+
+        protected boolean canEqual(final java.lang.Object other) {
+            return other instanceof OmniSecurityProperties.Waf;
+        }
+
+        @java.lang.Override
+        public int hashCode() {
+            final int PRIME = 59;
+            int result = 1;
+            result = result * PRIME + (this.isEnabled() ? 79 : 97);
+            result = result * PRIME + this.getMaxBodyScanBytes();
+            final java.lang.Object $excludePathPatterns = this.getExcludePathPatterns();
+            result = result * PRIME + ($excludePathPatterns == null ? 43 : $excludePathPatterns.hashCode());
+            final java.lang.Object $blockMessage = this.getBlockMessage();
+            result = result * PRIME + ($blockMessage == null ? 43 : $blockMessage.hashCode());
+            return result;
+        }
+
+        @java.lang.Override
+        public java.lang.String toString() {
+            return "OmniSecurityProperties.Waf(enabled=" + this.isEnabled() + ", excludePathPatterns=" + this.getExcludePathPatterns()
+                    + ", maxBodyScanBytes=" + this.getMaxBodyScanBytes() + ", blockMessage=" + this.getBlockMessage() + ")";
         }
     }
 
@@ -928,6 +1032,13 @@ public class OmniSecurityProperties {
     }
 
     /**
+     * 请求攻击拦截（WAF 探针）配置。
+     */
+    public Waf getWaf() {
+        return this.waf;
+    }
+
+    /**
      * 动态权限：开启后每次请求从库/缓存重载权限，角色变更无需重新登录；关闭则仅信任 JWT（性能更好）。
      */
     public DynamicPermission getDynamicPermission() {
@@ -1011,6 +1122,13 @@ public class OmniSecurityProperties {
     }
 
     /**
+     * 请求攻击拦截（WAF 探针）配置。
+     */
+    public void setWaf(final Waf waf) {
+        this.waf = waf;
+    }
+
+    /**
      * 动态权限：开启后每次请求从库/缓存重载权限，角色变更无需重新登录；关闭则仅信任 JWT（性能更好）。
      */
     public void setDynamicPermission(final DynamicPermission dynamicPermission) {
@@ -1090,6 +1208,9 @@ public class OmniSecurityProperties {
         final java.lang.Object this$xss = this.getXss();
         final java.lang.Object other$xss = other.getXss();
         if (this$xss == null ? other$xss != null : !this$xss.equals(other$xss)) return false;
+        final java.lang.Object this$waf = this.getWaf();
+        final java.lang.Object other$waf = other.getWaf();
+        if (this$waf == null ? other$waf != null : !this$waf.equals(other$waf)) return false;
         final java.lang.Object this$dynamicPermission = this.getDynamicPermission();
         final java.lang.Object other$dynamicPermission = other.getDynamicPermission();
         if (this$dynamicPermission == null ? other$dynamicPermission != null : !this$dynamicPermission.equals(other$dynamicPermission)) return false;
@@ -1134,6 +1255,8 @@ public class OmniSecurityProperties {
         result = result * PRIME + ($permitAll == null ? 43 : $permitAll.hashCode());
         final java.lang.Object $xss = this.getXss();
         result = result * PRIME + ($xss == null ? 43 : $xss.hashCode());
+        final java.lang.Object $waf = this.getWaf();
+        result = result * PRIME + ($waf == null ? 43 : $waf.hashCode());
         final java.lang.Object $dynamicPermission = this.getDynamicPermission();
         result = result * PRIME + ($dynamicPermission == null ? 43 : $dynamicPermission.hashCode());
         final java.lang.Object $sign = this.getSign();
@@ -1157,6 +1280,10 @@ public class OmniSecurityProperties {
 
     @java.lang.Override
     public java.lang.String toString() {
-        return "OmniSecurityProperties(jwt=" + this.getJwt() + ", permitAll=" + this.getPermitAll() + ", xss=" + this.getXss() + ", dynamicPermission=" + this.getDynamicPermission() + ", sign=" + this.getSign() + ", captcha=" + this.getCaptcha() + ", loginLock=" + this.getLoginLock() + ", sessionLimit=" + this.getSessionLimit() + ", passwordPolicy=" + this.getPasswordPolicy() + ", ipWhitelist=" + this.getIpWhitelist() + ", cors=" + this.getCors() + ", bootstrapAdminPassword=" + this.getBootstrapAdminPassword() + ")";
+        return "OmniSecurityProperties(jwt=" + this.getJwt() + ", permitAll=" + this.getPermitAll() + ", xss=" + this.getXss()
+                + ", waf=" + this.getWaf() + ", dynamicPermission=" + this.getDynamicPermission() + ", sign=" + this.getSign()
+                + ", captcha=" + this.getCaptcha() + ", loginLock=" + this.getLoginLock() + ", sessionLimit=" + this.getSessionLimit()
+                + ", passwordPolicy=" + this.getPasswordPolicy() + ", ipWhitelist=" + this.getIpWhitelist() + ", cors=" + this.getCors()
+                + ", bootstrapAdminPassword=" + this.getBootstrapAdminPassword() + ")";
     }
 }
